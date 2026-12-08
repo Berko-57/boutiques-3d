@@ -4,9 +4,16 @@ dist
 .env*.local
 .DS_Store
 
-# Scène Blender : recréée par blender/boutique_sity.py
+# Scènes Blender : recréées par blender/boutique.py
 blender/*.blend
 blender/*.blend1
 
 # Copies de travail des textures, recréées par le script Blender
 blender/textures/web/
+
+# Images de réglage rapides
+blender/rendus/*/apercu-*.png
+
+# Images de contrôle : seule la vue depuis l'entrée est gardée dans le dépôt
+blender/rendus/*/2-*.png
+blender/rendus/*/3-*.png

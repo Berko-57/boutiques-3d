@@ -23,9 +23,9 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Barre du haut, fiche produit, panier, vue classique | `index.html`, `src/style.css`, `src/interface.js` |
 | Liste des boutiques et des articles | `src/produits.js` |
 | Rue, façades, mobilier urbain | `src/monde.js`, `src/rue.js` |
-| Intérieur d'une boutique d'exemple (construit en code) | `src/boutique.js` |
-| Intérieur d'une boutique modélisée dans Blender (style « Galerie », celle de Sity) | `src/galerie.js`, `public/boutiques/sity/` |
-| La scène Blender de la boutique Sity | `blender/boutique_sity.py` |
+| Intérieur des boutiques, fabriqué dans Blender | `src/galerie.js`, `src/plans.json`, `public/boutiques/<boutique>/` |
+| Le script Blender qui fabrique les boutiques | `blender/boutique.py` |
+| Intérieur simple construit en code (pour une boutique sans modèle Blender) | `src/boutique.js` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
 
@@ -39,17 +39,36 @@ Tout l'écran d'entrée tient dans trois endroits, et rien d'autre n'a besoin d'
 
 Une seule règle : garder les identifiants `accueil`, `entrer`, `entrer-classique` et `consigne`, et les deux appels `surEntrer` et `surClassique` dans `accueil.js`. C'est ce qui relie l'entrée au reste du site. Les couleurs et polices communes sont en haut de `src/style.css`.
 
-## La boutique Sity et Blender
+## Les boutiques et Blender
 
-La boutique Sity n'est pas construite en code comme les autres : elle est modélisée dans Blender par le script `blender/boutique_sity.py`. Le site charge le résultat, rangé dans `public/boutiques/sity/` : le modèle (`boutique.glb`), la lumière déjà calculée (`lumiere-grande.webp`, `lumiere-petite.webp` pour les téléphones) et les photos des articles.
+On ne modélise pas chaque boutique à la main. Un seul script, `blender/boutique.py`, fabrique l'intérieur d'une boutique à partir de deux choses :
 
-Pas besoin de Blender pour lancer le site : ces fichiers sont dans le dépôt. Blender ne sert que pour modifier la boutique, puis refaire les fichiers :
+- un **style**, parmi trois : `galerie` (clair, béton ciré, mobilier noir), `salon` (chaleureux, parquet, laiton) et `nuit` (sombre, noyer, lumière sur les articles) ;
+- une **fiche** par marque : son nom ou son logo, ses couleurs, ses trois articles.
+
+Les styles et les fiches sont en tête du script (`STYLES` et `FICHES`). Le plan de la pièce est toujours le même : un article par mur, une table au centre, une cabine, un comptoir.
+
+| Boutique | Style | Articles |
+| --- | --- | --- |
+| Sity (vraie marque) | galerie | ses photos, dans `marque/` |
+| Maison Colette | salon | vêtements d'exemple |
+| Bleu Minuit | nuit | vêtements d'exemple |
+| Grand Air | galerie | vêtements d'exemple |
+
+Les vêtements d'exemple reprennent les formes et les couleurs du site (`src/formes.js`, `src/produits.js`).
+
+Pas besoin de Blender pour lancer le site : le résultat est dans le dépôt. Pour chaque boutique, `public/boutiques/<boutique>/` contient le modèle (`boutique.glb`) et la lumière déjà calculée (`lumiere-grande.webp`, et `lumiere-petite.webp` pour les téléphones et pour les boutiques où l'on n'est pas). `src/plans.json` dit au site où sont les articles et les meubles.
+
+Blender ne sert que pour modifier une boutique ou en ajouter une, puis refaire ses fichiers (8 minutes environ par boutique) :
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique_sity.py -- web
+node blender/donnees.mjs   # seulement si src/produits.js ou src/formes.js a changé
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique.py -- maison-colette web
 ```
 
-Sans le mot `web`, le même script calcule les images de contrôle de `blender/rendus/`. Tout ce qui est propre à la marque (logo, couleur, articles) est dans la fiche en tête du script ; le reste est le style « Galerie », réutilisable pour une autre marque.
+Sans le mot `web`, le même script calcule les images de contrôle de `blender/rendus/<boutique>/`. Avec `apercu` en plus, le calcul est rapide et moins fin, pour régler.
+
+Pour ajouter une marque : l'ajouter dans `src/produits.js` (avec son `dossier`), lui écrire une fiche dans `FICHES`, puis lancer les deux commandes ci-dessus.
 
 ## Travailler à plusieurs
 

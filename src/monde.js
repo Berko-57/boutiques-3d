@@ -25,6 +25,7 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
   const ancres = {};     // pour chaque article : repère, point à regarder, endroit où se placer
   const cibles = [];     // zones cliquables des articles
   const lieux = [];      // boutiques où l'on entre
+  const finitions = {};  // pour chaque boutique : de quoi affiner son image de lumière quand on y entre
 
   scene.background = textureDegrade(['#a6cbe9', '#d5e6f0', '#eef4f5']);
   scene.fog = new THREE.Fog('#e6eef1', 38, 100);
@@ -70,7 +71,8 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
       return;
     }
 
-    const interieur = boutique.style === 'galerie'
+    // Avec un dossier : intérieur fabriqué dans Blender. Sans : intérieur simple, construit en code.
+    const interieur = boutique.dossier
       ? construireGalerie(kit, boutique, { leger, surPret: surChangement })
       : construireInterieur(kit, boutique);
     lot.add(interieur.groupe);
@@ -92,6 +94,7 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
       };
     }
     cibles.push(...interieur.cibles);
+    if (interieur.preciser) finitions[boutique.id] = interieur.preciser;
 
     const demiL = PIECE.largeur / 2, demiP = PIECE.profondeur / 2;
     zones.push(
@@ -141,5 +144,10 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
   soleil.shadow.radius = leger ? 3 : 5;
   scene.add(soleil, soleil.target);
 
-  return { kit, zones, obstacles, ecrans, masques, ancres, cibles, lieux, depart: { x: 0, z: 2.2, cap: Math.PI } };
+  // À appeler quand le personnage change de lieu (identifiant de la boutique, ou null dans la rue).
+  const surLieu = (id) => {
+    for (const [boutique, preciser] of Object.entries(finitions)) preciser(boutique === id);
+  };
+
+  return { kit, zones, obstacles, ecrans, masques, ancres, cibles, lieux, surLieu, depart: { x: 0, z: 2.2, cap: Math.PI } };
 }

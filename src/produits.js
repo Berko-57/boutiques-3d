@@ -13,26 +13,25 @@ export const BOUTIQUES = [
     genre: 'Marque indépendante · Worldwide Sityzen',
     accent: '#161616',
     mur: '#eef1ea',
-    // Boutique modélisée dans Blender (style « Galerie », voir galerie.js). Ses fichiers sont dans public/boutiques/sity.
-    style: 'galerie',
+    // dossier : les fichiers de l'intérieur, fabriqués dans Blender (voir blender/boutique.py et src/galerie.js).
     dossier: 'boutiques/sity/',
     enseigne: { texte: 'SITY', police: 'sans', graisse: 500, espacement: 44, taille: 0.56 },
     logo: 'boutiques/sity/logo-clair.webp',
     produits: [
       {
-        id: 'camo-shirt', emplacement: 'portant', nom: 'Camo Shirt', prix: 44.95,
+        id: 'camo-shirt', nom: 'Camo Shirt', prix: 44.95,
         photo: 'boutiques/sity/camo-shirt.webp', nomCouleur: 'Blanc',
         description: 'T-shirt blanc à coupe ample. Neuf logos Sity en camouflage imprimés sur le devant.',
         tailles: ['S', 'M', 'L', 'XL'], tailleParDefaut: 'M',
       },
       {
-        id: 'chapka', emplacement: 'buffet', nom: 'Chapka', prix: 29.95,
+        id: 'chapka', nom: 'Chapka', prix: 29.95,
         photo: 'boutiques/sity/chapka.webp', nomCouleur: 'Noir',
         description: 'Chapka noire à l’aspect fourrure, avec le logo Sity en métal sur le devant.',
         tailles: ['Taille unique'], tailleParDefaut: 'Taille unique',
       },
       {
-        id: 'travel-wallet', emplacement: 'socle', nom: 'Travel Wallet', prix: 39.95,
+        id: 'travel-wallet', nom: 'Travel Wallet', prix: 39.95,
         photo: 'boutiques/sity/travel-wallet.webp', nomCouleur: 'Gris clair',
         description: 'Pochette de voyage gris clair au format passeport, marquée « SITY World Access ».',
         tailles: ['Taille unique'], tailleParDefaut: 'Taille unique',
@@ -45,6 +44,7 @@ export const BOUTIQUES = [
     genre: 'Prêt-à-porter féminin',
     accent: '#a34d3f',
     mur: '#f5ece6',
+    dossier: 'boutiques/maison-colette/',
     produits: [
       {
         id: 'robe', forme: 'robe', nom: 'Robe évasée en lin', prix: 79,
@@ -74,7 +74,8 @@ export const BOUTIQUES = [
     nom: 'Bleu Minuit',
     genre: 'Laines et denim',
     accent: '#1f2a44',
-    mur: '#eef0f1',
+    mur: '#232f4b',
+    dossier: 'boutiques/bleu-minuit/',
     produits: [
       {
         id: 'manteau', forme: 'manteau', nom: 'Manteau long en laine', prix: 169,
@@ -105,6 +106,7 @@ export const BOUTIQUES = [
     genre: 'Sport et plein air',
     accent: '#b07a1f',
     mur: '#f4efe2',
+    dossier: 'boutiques/grand-air/',
     produits: [
       {
         id: 'sweat', forme: 'sweat', nom: 'Sweat à capuche', prix: 65,

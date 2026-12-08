@@ -1,17 +1,23 @@
-# Boutique Sity : construit toute la scène dans Blender, puis calcule des images.
+# Boutiques en 3D : construit l'intérieur d'une boutique dans Blender, puis calcule des images
+# ou fabrique les fichiers que le site charge.
 #
-#   /Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique_sity.py -- apercu
+#   /Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique.py -- sity apercu
 #
-# « apercu » : images rapides, pour régler. Sans ce mot : images soignées.
-# « web » : au lieu des images, fabrique ce que le site charge, dans public/boutiques/sity :
+# Premier mot : la boutique (sity, maison-colette, bleu-minuit, grand-air ; voir FICHES plus bas).
+# « apercu » : images rapides, pour régler. Sans ce mot : images soignées, dans blender/rendus.
+# « web » : au lieu des images, fabrique ce que le site charge, dans public/boutiques/<boutique> :
 #   le modèle allégé (boutique.glb), la lumière calculée une fois pour toutes (lumiere-*.webp)
 #   et les photos des articles pour les fiches. Avec « apercu » en plus : calcul rapide, moins fin.
-# Le fichier boutique_sity.blend est enregistré à côté, pour ouvrir la scène dans Blender.
+# Un fichier .blend est enregistré à côté, pour ouvrir la scène dans Blender.
+#
+# On ne modélise pas chaque boutique : une boutique = un STYLE (matières, mobilier, lumière)
+# + une FICHE (ce qui est propre à la marque : nom ou logo, couleurs, articles).
 #
 # Repère : X = largeur de la boutique (de -5 à 5), Y = profondeur (la rue est du côté -4,
 # le mur du fond à +4), Z = hauteur (plafond à 3,2). Une unité = un mètre.
 
 import bpy
+import json
 import math
 import os
 import sys
@@ -22,27 +28,81 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 MARQUE = os.path.join(ICI, '..', 'marque')
 TEXTURES = os.path.join(ICI, 'textures')
 RENDUS = os.path.join(ICI, 'rendus')
-APERCU = 'apercu' in sys.argv
-WEB = 'web' in sys.argv
-SORTIE_WEB = os.path.join(ICI, '..', 'public', 'boutiques', 'sity')
+MOTS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+APERCU = 'apercu' in MOTS
+WEB = 'web' in MOTS
 
-# ---------------------------------------------------------------- la fiche de la marque
-# Tout ce qui est propre à la marque est ici. Le reste du fichier est le style « Galerie » :
-# la pièce, le mobilier et la lumière, qui resservent tels quels pour une autre marque.
-FICHE = {
-    'nom': 'Sity',
-    'logo': 'logo black.png',
-    'logo_clair': 'sity-logo-blanc.png',
-    'signature': 'WORLDWIDE SITYZEN',
-    'mur': '#eef1ea',                               # le fond du site de la marque
-    'photo_ambiance': 'site/apercu-video.jpg',      # grand tirage au mur
-    'articles': {
-        'portant': {'id': 'camo-shirt', 'nom': 'Camo Shirt', 'prix': '44,95 €', 'photo': 'camo_shirt.png'},
-        'buffet': {'id': 'chapka', 'nom': 'Chapka', 'prix': '29,95 €', 'photo': 'site/chapka-face.png', 'a_detourer': True},
-        'socle': {'id': 'travel-wallet', 'nom': 'Travel Wallet', 'prix': '39,95 €', 'photo': 'travel_wallet_gpt.png'},
+# ---------------------------------------------------------------- les styles
+# sol : genre (beton ou parquet) et ses trois tons. bois : les trois tons des plateaux.
+# metal : couleur et rugosité. plafonnier et spots : force de la lumière. exposition : réglage de l'image.
+STYLES = {
+    # Clair et net : béton ciré, mobilier noir, chêne clair.
+    'galerie': dict(plafond='#f7f7f4', sol=('beton', '#a3a29d', '#8f8e89', '#b3b2ad'), bois=('#d6bf9b', '#c8ae87', '#e0cba8'),
+                    mobilier='#141414', metal=('#141414', 0.42), encre='#101010', pot='#8f8d88',
+                    plafonnier=230, lumiere='#fffaf3', spots=1.0, exposition=-0.2),
+    # Chaleureux : parquet de chêne, mobilier crème, laiton.
+    'salon': dict(plafond='#fbf7f1', sol=('parquet', '#c4a984', '#b99d77', '#cdb48f'), bois=('#b08a62', '#a27c55', '#be9870'),
+                  mobilier='#efe6da', metal=('#b08d57', 0.3), encre='#2a211c', pot='#c9a58c',
+                  plafonnier=200, lumiere='#fff1dc', spots=1.0, exposition=-0.2),
+    # Sombre : murs foncés, noyer, laiton, lumière concentrée sur les articles.
+    'nuit': dict(plafond='#1d2537', sol=('parquet', '#5a4636', '#52402f', '#634e3c'), bois=('#74523a', '#63442f', '#845f44'),
+                 mobilier='#121826', metal=('#b99a62', 0.3), encre='#efe6d4', pot='#2a3247',
+                 plafonnier=150, lumiere='#ffe9c8', spots=1.7, couleur_spots='#ffe2b8', exposition=0.35),
+}
+
+# ---------------------------------------------------------------- les fiches des marques
+# Tout ce qui est propre à une marque est ici.
+# Sity est une vraie marque : son logo et ses photos sont dans le dossier marque/.
+# Les trois autres sont des exemples : leurs articles viennent de src/produits.js (voir donnees.mjs),
+# et leurs vêtements sont dessinés à partir des formes du site.
+FICHES = {
+    'sity': {
+        'nom': 'Sity', 'style': 'galerie', 'police': 'FunnelSans.ttf',
+        'logo': 'logo black.png', 'logo_clair': 'sity-logo-blanc.png', 'signature': 'WORLDWIDE SITYZEN',
+        'mur': '#eef1ea',                               # le fond du site de la marque
+        'accent': '#141414',
+        'photo_ambiance': 'site/apercu-video.jpg',      # grand tirage au mur
+        'rideau': 'camouflage', 'tapis': 'camouflage', 'valise': True,
+        'piles': ['#f1efea', '#1b1b1c', '#b9c2ad'],
+        'articles': {
+            'gauche': {'id': 'camo-shirt', 'nom': 'Camo Shirt', 'prix': '44,95 €', 'photo': 'camo_shirt.png', 'hauteur': 0.76, 'nombre': 9, 'pas': 0.115},
+            'droite': {'id': 'chapka', 'nom': 'Chapka', 'prix': '29,95 €', 'photo': 'site/chapka-face.png', 'a_detourer': True, 'presentation': 'buffet'},
+            'fond': {'id': 'travel-wallet', 'nom': 'Travel Wallet', 'prix': '39,95 €', 'photo': 'travel_wallet_gpt.png', 'presentation': 'socle'},
+        },
+    },
+    'maison-colette': {
+        'style': 'salon', 'police': 'DMSerifDisplay-Italic.ttf', 'signature': 'PRÊT-À-PORTER FÉMININ',
+        'mur': '#f5ece6', 'mur_fond': '#9a5f4f', 'encre_fond': '#f7efe6', 'accent': '#a34d3f',
+        'rideau': '#a34d3f', 'tapis': '#e6d3c4',
+    },
+    'bleu-minuit': {
+        'style': 'nuit', 'police': 'BodoniModa.ttf', 'signature': 'LAINES ET DENIM',
+        'mur': '#232f4b', 'encre_fond': '#d9bd86', 'accent': '#1f2a44',
+        'rideau': '#b38a5a', 'tapis': '#2b3852',
+    },
+    'grand-air': {
+        'style': 'galerie', 'police': 'BarlowCondensed-SemiBold.ttf', 'enseigne': 'GRAND AIR', 'taille_enseigne': 0.66, 'signature': 'SPORT ET PLEIN AIR',
+        'mur': '#f4efe2', 'accent': '#b07a1f', 'mobilier': '#36443a',
+        'rideau': '#b07a1f', 'tapis': '#cfd3bd',
     },
 }
-A_PORTANT, A_BUFFET, A_SOCLE = (FICHE['articles'][k] for k in ('portant', 'buffet', 'socle'))
+
+BOUTIQUE = next((mot for mot in MOTS if mot in FICHES), 'sity')
+F = FICHES[BOUTIQUE]
+S = STYLES[F['style']]
+SORTIE_WEB = os.path.join(ICI, '..', 'public', 'boutiques', BOUTIQUE)
+
+if 'articles' not in F:
+    # Boutique d'exemple : son nom et ses trois articles sont ceux du site.
+    with open(os.path.join(ICI, 'donnees.json'), encoding='utf-8') as fichier:
+        DONNEES = json.load(fichier)
+    du_site = next(b for b in DONNEES['boutiques'] if b['id'] == BOUTIQUE)
+    F['nom'] = du_site['nom']
+    F['articles'] = {
+        cote: {'id': p['id'], 'nom': p['nom'], 'prix': f"{p['prix']} €".replace('.', ','), 'forme': p['forme'], 'couleur': p['couleur'], 'coloris': p['coloris']}
+        for cote, p in zip(('gauche', 'fond', 'droite'), du_site['produits'])
+    }
+    F['piles'] = [a['couleur'] for a in F['articles'].values()]
 
 
 def fichier_marque(nom):
@@ -50,13 +110,21 @@ def fichier_marque(nom):
 
 
 L, P, H = 10.0, 8.0, 3.2          # largeur, profondeur, hauteur de la pièce
-BLANC_CASSE = FICHE['mur']
 NOIR = '#141414'
-CHENE = '#d6bf9b'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-police = bpy.data.fonts.load(os.path.join(ICI, 'polices', 'FunnelSans.ttf'))
+police = bpy.data.fonts.load(os.path.join(ICI, 'polices', 'FunnelSans.ttf'))       # étiquettes
+police_marque = bpy.data.fonts.load(os.path.join(ICI, 'polices', F['police']))     # nom de la marque
+
+# Ce que le site doit savoir de la boutique, noté au fil de la construction.
+REPERES = {}     # pour chaque article : où il est, d'où le regarder
+OBSTACLES = []   # ce qui gêne la marche : x1, y1, x2, y2, hauteur, arrête la caméra
+PHOTOS_FICHE = []  # photos d'articles à livrer au site : (identifiant, fichier)
+
+
+def obstacle(x1, y1, x2, y2, hauteur, camera=False):
+    OBSTACLES.append((min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2), hauteur, camera))
 
 
 # ---------------------------------------------------------------- outils
@@ -106,8 +174,8 @@ def matiere_image(nom, image, rugosite=0.85, avec_alpha=True, couleur_unie=None)
     return mat
 
 
-def matiere_beton():
-    mat = matiere('Béton ciré', '#a3a29d', 0.34)
+def matiere_beton(base, sombre, clair):
+    mat = matiere('Béton ciré', base, 0.34)
     arbre = mat.node_tree
     bsdf = noeud_principal(mat)
     coord = arbre.nodes.new('ShaderNodeTexCoord')
@@ -117,9 +185,9 @@ def matiere_beton():
     nuages.inputs['Roughness'].default_value = 0.62
     rampe = arbre.nodes.new('ShaderNodeValToRGB')
     rampe.color_ramp.elements[0].position = 0.3
-    rampe.color_ramp.elements[0].color = lin('#8f8e89')
+    rampe.color_ramp.elements[0].color = lin(sombre)
     rampe.color_ramp.elements[1].position = 0.75
-    rampe.color_ramp.elements[1].color = lin('#b3b2ad')
+    rampe.color_ramp.elements[1].color = lin(clair)
     grain = arbre.nodes.new('ShaderNodeTexNoise')
     grain.inputs['Scale'].default_value = 3.5
     grain.inputs['Detail'].default_value = 5
@@ -135,8 +203,8 @@ def matiere_beton():
     return mat
 
 
-def matiere_bois():
-    mat = matiere('Chêne clair', CHENE, 0.5)
+def matiere_bois(base, sombre, clair):
+    mat = matiere('Bois', base, 0.5)
     arbre = mat.node_tree
     bsdf = noeud_principal(mat)
     coord = arbre.nodes.new('ShaderNodeTexCoord')
@@ -148,14 +216,62 @@ def matiere_bois():
     veines.inputs['Distortion'].default_value = 0.6
     rampe = arbre.nodes.new('ShaderNodeValToRGB')
     rampe.color_ramp.elements[0].position = 0.32
-    rampe.color_ramp.elements[0].color = lin('#c8ae87')
+    rampe.color_ramp.elements[0].color = lin(sombre)
     rampe.color_ramp.elements[1].position = 0.72
-    rampe.color_ramp.elements[1].color = lin('#e0cba8')
+    rampe.color_ramp.elements[1].color = lin(clair)
     arbre.links.new(coord.outputs['Object'], etire.inputs['Vector'])
     arbre.links.new(etire.outputs['Vector'], veines.inputs['Vector'])
     arbre.links.new(veines.outputs['Fac'], rampe.inputs['Fac'])
     arbre.links.new(rampe.outputs['Color'], bsdf.inputs['Base Color'])
     return mat
+
+
+def matiere_parquet(base, sombre, clair):
+    """Lames de parquet, dans le sens de la profondeur de la boutique."""
+    mat = matiere('Parquet', base, 0.42)
+    arbre = mat.node_tree
+    bsdf = noeud_principal(mat)
+    coord = arbre.nodes.new('ShaderNodeTexCoord')
+    sens = arbre.nodes.new('ShaderNodeMapping')
+    sens.inputs['Rotation'].default_value = (0, 0, math.pi / 2)
+    lames = arbre.nodes.new('ShaderNodeTexBrick')
+    lames.offset = 0.37
+    lames.inputs['Scale'].default_value = 1.0
+    lames.inputs['Brick Width'].default_value = 1.8
+    lames.inputs['Row Height'].default_value = 0.11
+    lames.inputs['Mortar Size'].default_value = 0.0025
+    lames.inputs['Color1'].default_value = lin(sombre)
+    lames.inputs['Color2'].default_value = lin(clair)
+    lames.inputs['Mortar'].default_value = lin(ombre_de(sombre))
+    etire = arbre.nodes.new('ShaderNodeMapping')
+    etire.inputs['Scale'].default_value = (22.0, 1.4, 1.0)
+    veines = arbre.nodes.new('ShaderNodeTexNoise')
+    veines.inputs['Scale'].default_value = 2.0
+    veines.inputs['Detail'].default_value = 6
+    veines.inputs['Distortion'].default_value = 0.5
+    plage = arbre.nodes.new('ShaderNodeMapRange')
+    plage.inputs['To Min'].default_value = 0.86
+    plage.inputs['To Max'].default_value = 1.08
+    melange = arbre.nodes.new('ShaderNodeMix')
+    melange.data_type = 'RGBA'
+    melange.blend_type = 'MULTIPLY'
+    prise = lambda nom: next(p for p in list(melange.inputs) + list(melange.outputs) if p.identifier == nom)
+    prise('Factor_Float').default_value = 1.0
+    arbre.links.new(coord.outputs['Object'], sens.inputs['Vector'])
+    arbre.links.new(sens.outputs['Vector'], lames.inputs['Vector'])
+    arbre.links.new(coord.outputs['Object'], etire.inputs['Vector'])
+    arbre.links.new(etire.outputs['Vector'], veines.inputs['Vector'])
+    arbre.links.new(veines.outputs['Fac'], plage.inputs['Value'])
+    arbre.links.new(lames.outputs['Color'], prise('A_Color'))
+    arbre.links.new(plage.outputs['Result'], prise('B_Color'))
+    arbre.links.new(prise('Result_Color'), bsdf.inputs['Base Color'])
+    return mat
+
+
+def ombre_de(hexa, facteur=0.55):
+    """La même couleur, plus sombre."""
+    h = hexa.lstrip('#')
+    return '#' + ''.join(f'{int(int(h[i:i + 2], 16) * facteur):02x}' for i in (0, 2, 4))
 
 
 def matiere_camouflage(nom, tons, echelle=1.5):
@@ -236,11 +352,11 @@ def plan_debout(nom, largeur, hauteur, centre, mat, tourne=0.0):
     return objet
 
 
-def texte(nom, contenu, taille, position, mat, tourne=0.0, alignement='CENTER', espacement=1.0):
+def texte(nom, contenu, taille, position, mat, tourne=0.0, alignement='CENTER', espacement=1.0, fonte=None):
     """Texte posé à plat sur un mur. Même sens que plan_debout."""
     courbe = bpy.data.curves.new(nom, 'FONT')
     courbe.body = contenu
-    courbe.font = police
+    courbe.font = fonte or police
     courbe.size = taille
     courbe.align_x = alignement
     courbe.space_character = espacement
@@ -384,8 +500,10 @@ def volume_photo(nom, chemin, hauteur, epaisseur, bord=7, plis=0.0, cases=120, o
     plein &= ((gx >= 0) & (gx <= w_img - 1))[None, :] & ((gy >= 0) & (gy <= h_img - 1))[:, None]
 
     distance = distance_au_bord(plein)
-    profil = np.clip(distance / bord, 0, 1)
-    gonfle = epaisseur * np.sqrt(1 - (1 - profil) ** 2)
+    # L'épaisseur part de zéro à la dernière case pleine : la découpe de la photo tombe ainsi là où
+    # le devant et le dos se touchent, et on ne voit pas l'intérieur par le bord.
+    profil = np.clip((distance - 1) / bord, 0, 1)
+    gonfle = np.maximum(epaisseur * np.sqrt(1 - (1 - profil) ** 2), 0.0008)
     # La maille déborde d'une case : la découpe nette vient de la transparence de la photo.
     maille = plein.copy()
     for dy in (-1, 0, 1):
@@ -452,25 +570,117 @@ def copie(objet, nom, position, tourne=0.0):
     return double
 
 
+
+# ---------------------------------------------------------------- vêtements d'exemple
+
+def image_vetement(forme):
+    """Dessine un vêtement d'exemple à partir de sa forme : blanc, détails gris. Il est teint ensuite.
+    Renvoie le fichier de l'image et la hauteur du vêtement en mètres."""
+    donnees = DONNEES['formes'][forme]
+    points = np.array(donnees['contour'], dtype=np.float32)
+    echelle = 520 / (points[:, 1].max() - points[:, 1].min())  # pixels par mètre
+    marge = 10
+    x0, y0 = points[:, 0].min(), points[:, 1].min()
+    largeur = int((points[:, 0].max() - x0) * echelle) + 2 * marge
+    hauteur = int((points[:, 1].max() - y0) * echelle) + 2 * marge
+    X, Y = np.meshgrid(x0 + (np.arange(largeur) - marge + 0.5) / echelle, y0 + (np.arange(hauteur) - marge + 0.5) / echelle)
+
+    def dans(polygone):
+        polygone = np.array(polygone, dtype=np.float32)
+        dedans = np.zeros(X.shape, dtype=bool)
+        for (xa, ya), (xb, yb) in zip(polygone, np.roll(polygone, -1, axis=0)):
+            if ya == yb:
+                continue
+            croise = ((ya > Y) != (yb > Y)) & (X < (xb - xa) * (Y - ya) / (yb - ya) + xa)
+            dedans ^= croise
+        return dedans
+
+    corps = dans(points)
+    pixels = np.zeros((hauteur, largeur, 4), dtype=np.float32)
+    pixels[corps] = (1, 1, 1, 1)
+    for detail in donnees['details']:
+        if 'poly' in detail:
+            zone = dans(detail['poly'])
+        else:
+            cx, cy, rayon = detail['point']
+            zone = (X - cx) ** 2 + (Y - cy) ** 2 < rayon ** 2
+        pixels[zone & corps, :3] = 0.8
+    dossier = os.path.join(TEXTURES, 'formes')
+    os.makedirs(dossier, exist_ok=True)
+    chemin = os.path.join(dossier, forme + '.png')
+    enregistrer_image('forme ' + forme, pixels, chemin)
+    return chemin, float(points[:, 1].max() - y0)
+
+
+teintes_faites = {}
+
+
+def teinter(objet, couleur):
+    """Donne sa couleur à un vêtement d'exemple (le dessin de base est blanc).
+    La couleur est aussi écrite dans le nom de la matière : le site la relit là."""
+    mesh = objet.data.copy()
+    objet.data = mesh
+    for i, base in enumerate(mesh.materials):
+        cle = (base.name, couleur)
+        if cle not in teintes_faites:
+            mat = base.copy()
+            mat.name = f'{base.name} {couleur}'
+            arbre = mat.node_tree
+            bsdf = noeud_principal(mat)
+            lien = next(l for l in arbre.links if l.to_socket == bsdf.inputs['Base Color'])
+            source = lien.from_socket
+            melange = arbre.nodes.new('ShaderNodeMix')
+            melange.data_type = 'RGBA'
+            melange.blend_type = 'MULTIPLY'
+            prise = lambda nom: next(p for p in list(melange.inputs) + list(melange.outputs) if p.identifier == nom)
+            prise('Factor_Float').default_value = 1.0
+            prise('B_Color').default_value = lin(couleur)
+            arbre.links.remove(lien)
+            arbre.links.new(source, prise('A_Color'))
+            arbre.links.new(prise('Result_Color'), bsdf.inputs['Base Color'])
+            teintes_faites[cle] = mat
+        mesh.materials[i] = teintes_faites[cle]
+
+
 # ---------------------------------------------------------------- matières communes
 
-mur = matiere('Mur', BLANC_CASSE, 0.92)
-plafond = matiere('Plafond', '#f7f7f4', 0.95)
-beton = matiere_beton()
-bois = matiere_bois()
-acier = matiere('Acier noir', NOIR, 0.42, metal=1.0)
-noir_mat = matiere('Noir mat', NOIR, 0.7)
-encre = matiere('texte', '#101010', 0.6)
-tissu_blanc = matiere('Coton blanc', '#f1efea', 0.95)
-tissu_noir = matiere('Coton noir', '#1b1b1c', 0.95)
-tissu_sauge = matiere('Coton sauge', '#b9c2ad', 0.95)
+mur = matiere('Mur', F['mur'], 0.92)
+mur_fond = matiere('Mur du fond', F['mur_fond'], 0.92) if F.get('mur_fond') else mur
+plafond = matiere('Plafond', S['plafond'], 0.95)
+genre_sol, *tons_sol = S['sol']
+sol = matiere_beton(*tons_sol) if genre_sol == 'beton' else matiere_parquet(*tons_sol)
+bois = matiere_bois(*S['bois'])
+acier = matiere('Métal', S['metal'][0], S['metal'][1], metal=1.0)
+meuble = matiere('Mobilier', F.get('mobilier', S['mobilier']), 0.7)
+devanture = matiere('Devanture', F['accent'], 0.7)
 verre = matiere('verre', '#ffffff', 0.0, transmission=1.0)
 miroir = matiere('miroir', '#e9ecec', 0.02, metal=1.0)
-camo_gris = matiere_camouflage('Camouflage gris', ['#f2f2ef', '#d3d4d0', '#a8a9a6', '#6c6d6b'], 1.7)
-camo_tapis = matiere_camouflage('Camouflage tapis', ['#e6e4dc', '#d6d4ca', '#c6c4b9', '#b4b2a7'], 0.9)
-terre_cuite = matiere('Pot en béton', '#8f8d88', 0.8)
+pot = matiere('Pot', S['pot'], 0.8)
 feuille = matiere('Feuillage', '#3d5a41', 0.55)
 alu = matiere('Aluminium', '#c9cbcc', 0.32, metal=1.0)
+
+matieres_faites = {}
+
+
+def unie(genre, couleur, rugosite=0.95):
+    """Matière d'une seule couleur, créée une fois par couleur."""
+    cle = (genre, couleur)
+    if cle not in matieres_faites:
+        matieres_faites[cle] = matiere(f'{genre} {couleur}', couleur, rugosite)
+    return matieres_faites[cle]
+
+
+encre = unie('texte', S['encre'], 0.6)
+encre_fond = unie('texte', F.get('encre_fond', S['encre']), 0.6)
+if F['rideau'] == 'camouflage':
+    tissu_rideau = matiere_camouflage('Camouflage gris', ['#f2f2ef', '#d3d4d0', '#a8a9a6', '#6c6d6b'], 1.7)
+else:
+    tissu_rideau = unie('Rideau', F['rideau'])
+if F['tapis'] == 'camouflage':
+    tissu_tapis = matiere_camouflage('Camouflage tapis', ['#e6e4dc', '#d6d4ca', '#c6c4b9', '#b4b2a7'], 0.9)
+else:
+    tissu_tapis = unie('Tapis', F['tapis'], 1.0)
+T = [unie('Tissu', couleur) for couleur in F['piles']]  # les piles de vêtements pliés
 
 # ---------------------------------------------------------------- la pièce
 
@@ -489,23 +699,23 @@ if WEB:
     # Le site n'a besoin que des faces que l'on voit de l'intérieur.
     l, p_ = L / 2, P / 2
     centre = (0, 0, H / 2)
-    paroi('Sol', [(-l, -p_, 0), (l, -p_, 0), (l, p_, 0), (-l, p_, 0)], centre, beton)
+    paroi('Sol', [(-l, -p_, 0), (l, -p_, 0), (l, p_, 0), (-l, p_, 0)], centre, sol)
     paroi('Plafond', [(-l, -p_, H), (l, -p_, H), (l, p_, H), (-l, p_, H)], centre, plafond)
-    paroi('Mur du fond', [(-l, p_, 0), (l, p_, 0), (l, p_, H), (-l, p_, H)], centre, mur)
+    paroi('Mur du fond', [(-l, p_, 0), (l, p_, 0), (l, p_, H), (-l, p_, H)], centre, mur_fond)
     paroi('Mur gauche', [(-l, -p_, 0), (-l, p_, 0), (-l, p_, H), (-l, -p_, H)], centre, mur)
     paroi('Mur droit', [(l, -p_, 0), (l, p_, 0), (l, p_, H), (l, -p_, H)], centre, mur)
 else:
-    boite('Sol', (L + 0.6, P + 0.6, 0.2), (0, 0, -0.1), beton, biseau=0)
+    boite('Sol', (L + 0.6, P + 0.6, 0.2), (0, 0, -0.1), sol, biseau=0)
     boite('Plafond', (L + 0.6, P + 0.6, 0.2), (0, 0, H + 0.1), plafond, biseau=0)
-    boite('Mur du fond', (L + 0.6, 0.2, H), (0, P / 2 + 0.1, H / 2), mur, biseau=0)
+    boite('Mur du fond', (L + 0.6, 0.2, H), (0, P / 2 + 0.1, H / 2), mur_fond, biseau=0)
     boite('Mur gauche', (0.2, P, H), (-L / 2 - 0.1, 0, H / 2), mur, biseau=0)
     boite('Mur droit', (0.2, P, H), (L / 2 + 0.1, 0, H / 2), mur, biseau=0)
-for nom, taille, centre in [
-    ('Plinthe fond', (L, 0.012, 0.08), (0, P / 2 - 0.006, 0.04)),
-    ('Plinthe gauche', (0.012, P, 0.08), (-L / 2 + 0.006, 0, 0.04)),
-    ('Plinthe droite', (0.012, P, 0.08), (L / 2 - 0.006, 0, 0.04)),
+for nom, taille, centre, mat in [
+    ('Plinthe fond', (L, 0.012, 0.08), (0, P / 2 - 0.006, 0.04), mur_fond),
+    ('Plinthe gauche', (0.012, P, 0.08), (-L / 2 + 0.006, 0, 0.04), mur),
+    ('Plinthe droite', (0.012, P, 0.08), (L / 2 - 0.006, 0, 0.04), mur),
 ]:
-    boite(nom, taille, centre, mur, biseau=0)
+    boite(nom, taille, centre, mat, biseau=0)
 
 # Devanture, vue de l'intérieur : une porte au milieu, une vitrine de chaque côté.
 yf = -P / 2 - 0.125
@@ -516,9 +726,9 @@ for nom, x1, x2, z1, z2 in [
     ('Linteau gauche', -4.35, -1.45, 2.7, H), ('Linteau droit', 1.45, 4.35, 2.7, H),
     ('Linteau porte', -0.75, 0.75, 2.5, H),
 ]:
-    role(boite(nom, (x2 - x1, 0.25, z2 - z1), ((x1 + x2) / 2, yf, (z1 + z2) / 2), noir_mat, biseau=0), 'exterieur')
+    role(boite(nom, (x2 - x1, 0.25, z2 - z1), ((x1 + x2) / 2, yf, (z1 + z2) / 2), devanture, biseau=0), 'exterieur')
 for x in (-2.9, 2.9):
-    role(boite('Montant de vitrine', (0.04, 0.05, 2.15), (x, yf, 1.625), noir_mat, biseau=0), 'exterieur')
+    role(boite('Montant de vitrine', (0.04, 0.05, 2.15), (x, yf, 1.625), devanture, biseau=0), 'exterieur')
 bord_rue = -P / 2 if WEB else -P / 2 - 0.25
 role(boite('Rue', (40, 14, 0.2), (0, bord_rue - 7, -0.1), matiere('Pavés', '#e4dccb', 0.9), biseau=0), 'exterieur')
 role(boite('Façade d\'en face', (40, 0.3, 11), (0, -11.4, 5.5), matiere('Façade d\'en face', '#dcd4c4', 0.9), biseau=0), 'exterieur')
@@ -526,32 +736,56 @@ role(boite('Façade d\'en face', (40, 0.3, 11), (0, -11.4, 5.5), matiere('Façad
 # ---------------------------------------------------------------- plafond : rails et projecteurs
 
 for x in (-2.3, 2.3):
-    boite('Rail', (0.04, 6.6, 0.03), (x, 0.2, H - 0.015), noir_mat, biseau=0)
+    boite('Rail', (0.04, 6.6, 0.03), (x, 0.2, H - 0.015), unie('Rail', NOIR, 0.7), biseau=0)
 
 
 def spot(position_rail, cible, puissance, angle=40):
     x, y = position_rail
-    tete = cylindre('Projecteur', 0.045, 0.15, (x, y, H - 0.14), noir_mat)
+    tete = cylindre('Projecteur', 0.045, 0.15, (x, y, H - 0.14), unie('Rail', NOIR, 0.7))
     viser(tete, cible)
-    cylindre('Tige de projecteur', 0.008, 0.07, (x, y, H - 0.055), noir_mat)
+    cylindre('Tige de projecteur', 0.008, 0.07, (x, y, H - 0.055), unie('Rail', NOIR, 0.7))
     direction = (Vector(cible) - tete.location).normalized()
-    projecteur('Lumière', tete.location + direction * 0.09, cible, puissance, angle)
+    projecteur('Lumière', tete.location + direction * 0.09, cible, puissance * S['spots'], angle, couleur=S.get('couleur_spots', '#fff3e2'))
 
 
-# ---------------------------------------------------------------- mur gauche : le Camo Shirt
+# ---------------------------------------------------------------- présentoir à vêtements, sur un mur
 
-X_MUR_G = -L / 2
-tshirt = volume_photo(A_PORTANT['nom'], fichier_marque(A_PORTANT['photo']), hauteur=0.76, epaisseur=0.024, bord=8, plis=0.006, origine='haut')
-Z_BARRE = 1.82
-Y1, Y2 = 0.1, 2.5
-barre = cylindre('Portant', 0.014, Y2 - Y1, (X_MUR_G + 0.36, (Y1 + Y2) / 2, Z_BARRE), acier, axe='Y')
-for y in (Y1 + 0.03, Y2 - 0.03):
-    cylindre('Bras de portant', 0.011, 0.36, (X_MUR_G + 0.18, y, Z_BARRE), acier, axe='X')
-    cylindre('Platine', 0.035, 0.008, (X_MUR_G + 0.004, y, Z_BARRE), acier, axe='X')
+class Mur:
+    """Un mur vu de face. u : position le long du mur, vers la droite ; d : distance au mur ; z : hauteur."""
+
+    def __init__(self, nom):
+        self.nom = nom
+        self.tourne = {'gauche': math.pi / 2, 'fond': 0.0, 'droite': -math.pi / 2}[nom]  # pour faire face à la boutique
+        self.profil = -math.pi / 2 if nom == 'fond' else 0.0                              # de profil, sur le portant
+        self.encre = encre_fond if nom == 'fond' else encre
+        self.axe_long = 'X' if nom == 'fond' else 'Y'
+        self.axe_prof = 'Y' if nom == 'fond' else 'X'
+
+    def point(self, u, d, z):
+        if self.nom == 'gauche':
+            return Vector((-L / 2 + d, u, z))
+        if self.nom == 'droite':
+            return Vector((L / 2 - d, -u, z))
+        return Vector((u, P / 2 - d, z))
+
+    def taille(self, long, prof, haut):
+        return (long, prof, haut) if self.nom == 'fond' else (prof, long, haut)
+
+    def rail(self, u, rang=0):
+        """Endroit du rail de plafond d'où éclairer ce point du mur."""
+        if self.nom == 'gauche':
+            return (-2.3, u)
+        if self.nom == 'droite':
+            return (2.3, -u)
+        return (2.3 if u > 0 else -2.3, 1.7 + 0.6 * rang)
 
 
-def cintre(x, y, z, tourne):
-    """Un crochet et une barre d'épaules, sous le vêtement."""
+GAUCHE, FOND, DROITE = Mur('gauche'), Mur('fond'), Mur('droite')
+
+
+def cintre(position, tourne):
+    """Un crochet et sa tige, au-dessus du vêtement."""
+    x, y, z = position
     bpy.ops.mesh.primitive_torus_add(major_radius=0.02, minor_radius=0.0028, location=(x, y, z + 0.02), major_segments=12 if WEB else 24, minor_segments=5 if WEB else 8)
     crochet = bpy.context.object
     crochet.name = 'Crochet de cintre'
@@ -559,34 +793,7 @@ def cintre(x, y, z, tourne):
     crochet.data.materials.append(acier)
     for face in crochet.data.polygons:
         face.use_smooth = True
-    tige = cylindre('Tige de cintre', 0.0028, 0.05, (x, y, z - 0.025), acier, sommets=10)
-    return crochet, tige
-
-
-# Sur le portant : la même pièce, serrée, de profil. Pour le site, une version très simplifiée suffit.
-tshirt_portant = tshirt
-if WEB:
-    tshirt_portant = volume_photo(A_PORTANT['nom'] + ' (portant)', fichier_marque(A_PORTANT['photo']), hauteur=0.76, epaisseur=0.024, bord=8, plis=0.006,
-                                  origine='haut', finesse=0.16, matieres=list(tshirt.data.materials))
-    tshirt_portant.hide_render = True
-    tshirt_portant['role'] = 'modele'
-for n in range(9):
-    y = 0.42 + n * 0.115
-    copie(tshirt_portant, 'Camo Shirt sur portant', (X_MUR_G + 0.36, y, Z_BARRE - 0.075), tourne=0.07 * math.sin(n * 2.1))
-    cintre(X_MUR_G + 0.36, y, Z_BARRE, 0)
-
-# La pièce vedette, à plat sur le mur, face à la boutique.
-Y_VEDETTE = -1.15
-tshirt.location = (X_MUR_G + 0.07, Y_VEDETTE, 1.86)
-tshirt.rotation_euler = (0, 0, math.pi / 2)
-cylindre('Patère', 0.007, 0.09, (X_MUR_G + 0.045, Y_VEDETTE, 1.9), acier, axe='X')
-texte('Nom', A_PORTANT['nom'], 0.09, (X_MUR_G + 0.004, Y_VEDETTE - 0.5, 0.95), encre, tourne=math.pi / 2, alignement='LEFT')
-texte('Prix', A_PORTANT['prix'], 0.06, (X_MUR_G + 0.004, Y_VEDETTE - 0.5, 0.84), encre, tourne=math.pi / 2, alignement='LEFT')
-
-# Sous le portant : un banc bas en chêne et des piles pliées.
-boite('Banc bas', (0.5, 3.0, 0.06), (X_MUR_G + 0.27, 1.3, 0.39), bois, biseau=0.008)
-for y in (0.05, 2.55):
-    boite('Pied de banc', (0.44, 0.04, 0.36), (X_MUR_G + 0.27, y, 0.18), noir_mat)
+    cylindre('Tige de cintre', 0.0028, 0.05, (x, y, z - 0.025), acier, sommets=10)
 
 
 def pile(x, y, z, matieres, tourne=0.0, taille=(0.3, 0.25, 0.036)):
@@ -595,90 +802,208 @@ def pile(x, y, z, matieres, tourne=0.0, taille=(0.3, 0.25, 0.036)):
         plie.rotation_euler = (0, 0, tourne + 0.03 * math.sin(etage * 3.7 + x * 5 + y * 3))
 
 
-pile(X_MUR_G + 0.27, 0.55, 0.42, [tissu_blanc] * 4, math.pi / 2)
-pile(X_MUR_G + 0.27, 1.0, 0.42, [tissu_blanc, tissu_sauge, tissu_blanc], math.pi / 2)
-pile(X_MUR_G + 0.27, 2.1, 0.42, [tissu_noir, tissu_noir, tissu_blanc, tissu_blanc, tissu_noir], math.pi / 2)
+def presentoir_vetement(M, article, u_vedette, u1, u2, banc=3.0):
+    """Un article sur un mur : la pièce vedette à plat, la même sur un portant (de u1 à u2), des piles sur un banc.
+    L'article vient d'une photo (vraie marque) ou d'une forme du site, déclinée en plusieurs couleurs."""
+    if 'photo' in article:
+        chemin, hauteur = fichier_marque(article['photo']), article['hauteur']
+        PHOTOS_FICHE.append((article['id'], chemin))
+        finesses = (None, 0.16)
+    else:
+        chemin, hauteur = image_vetement(article['forme'])
+        finesses = (0.3 if WEB else 0.6, 0.1)
+    coloris = article.get('coloris')
+    pas = article.get('pas', 0.2)
+    nombre = article.get('nombre', int((u2 - u1 - 0.5) / pas) + 1)
+    grand = hauteur > 0.9
+    z_barre = 2.08 if grand else 1.82
+    z_haut = z_barre + 0.04
 
-# ---------------------------------------------------------------- mur du fond : le logo, le banc, le Travel Wallet
+    matieres = None
+    if coloris:
+        # Vêtement d'exemple : le dos reprend le dessin du devant.
+        dessin = matiere_image('photo ' + article['nom'] + ' devant', lire_image(chemin)[0], 0.9)
+        matieres = [dessin, dessin]
+    vedette = volume_photo(article['nom'], chemin, hauteur=hauteur, epaisseur=0.024, bord=8, plis=0.006, origine='haut', finesse=finesses[0], matieres=matieres)
+    sur_portant = vedette
+    if WEB:
+        # Sur le portant, les pièces sont vues de profil : une version très simplifiée suffit au site.
+        sur_portant = volume_photo(article['nom'] + ' (portant)', chemin, hauteur=hauteur, epaisseur=0.024, bord=8, plis=0.006,
+                                   origine='haut', finesse=finesses[1], matieres=list(vedette.data.materials))
+        sur_portant.hide_render = True
+        sur_portant['role'] = 'modele'
+
+    # Le portant
+    cylindre('Portant', 0.014, u2 - u1, M.point((u1 + u2) / 2, 0.36, z_barre), acier, axe=M.axe_long)
+    for u in (u1 + 0.03, u2 - 0.03):
+        cylindre('Bras de portant', 0.011, 0.36, M.point(u, 0.18, z_barre), acier, axe=M.axe_prof)
+        cylindre('Platine', 0.035, 0.008, M.point(u, 0.004, z_barre), acier, axe=M.axe_prof)
+    for n in range(nombre):
+        u = u1 + 0.32 + n * pas
+        piece = copie(sur_portant, article['nom'] + ' sur portant', M.point(u, 0.36, z_barre - 0.075), tourne=M.profil + 0.07 * math.sin(n * 2.1))
+        if coloris:
+            teinter(piece, coloris[n % len(coloris)])
+        cintre(M.point(u, 0.36, z_barre), M.profil)
+
+    # La pièce vedette, à plat sur le mur, face à la boutique
+    largeur = vedette.dimensions.x
+    vedette.location = M.point(u_vedette, 0.07, z_haut)
+    vedette.rotation_euler = (0, 0, M.tourne)
+    if coloris:
+        teinter(vedette, article['couleur'])
+    cylindre('Patère', 0.007, 0.09, M.point(u_vedette, 0.045, z_haut + 0.04), acier, axe=M.axe_prof)
+    z_etiquette = z_haut - hauteur - 0.15
+    texte('Nom', article['nom'], 0.09, M.point(u_vedette - 0.5, 0.004, z_etiquette), M.encre, tourne=M.tourne, alignement='LEFT')
+    texte('Prix', article['prix'], 0.06, M.point(u_vedette - 0.5, 0.004, z_etiquette - 0.11), M.encre, tourne=M.tourne, alignement='LEFT')
+    REPERES[article['id']] = {
+        'cible': (M.point(u_vedette, 0.1, z_haut - hauteur / 2), M.taille(largeur + 0.1, 0.2, hauteur + 0.1)),
+        'ancre': M.point(u_vedette + largeur / 2 - 0.03, 0.12, z_haut - 0.08),
+        'regard': M.point(u_vedette, 0.07, z_haut - hauteur * 0.45),
+        'poste': M.point(u_vedette, 2.1, 0),
+    }
+
+    # Sous le portant : un banc bas et des piles pliées
+    if banc:
+        milieu = u1 + 1.2 if banc == 3.0 else (u1 + u2) / 2
+        boite('Banc bas', M.taille(banc, 0.5, 0.06), M.point(milieu, 0.27, 0.39), bois, biseau=0.008)
+        for u in (milieu - banc / 2 + 0.25, milieu + banc / 2 - 0.25):
+            boite('Pied de banc', M.taille(0.04, 0.44, 0.36), M.point(u, 0.27, 0.18), meuble)
+        t = [unie('Tissu', c) for c in coloris] if coloris else T
+        for du, matieres in ((0.45, [t[0]] * 4), (0.9, [t[0], t[2], t[0]]), (2.0, [t[1], t[1], t[0], t[0], t[1]])):
+            if du + 0.3 < banc:
+                x, y, _ = M.point(milieu - banc / 2 + 0.3 + du, 0.27, 0)
+                pile(x, y, 0.42, matieres, M.tourne)
+        a, b = M.point(milieu - banc / 2 - 0.05, 0, 0), M.point(milieu + banc / 2 + 0.05, 0.9, 0)
+    else:
+        a, b = M.point(u1 - 0.05, 0, 0), M.point(u2 + 0.05, 0.9, 0)
+    obstacle(a.x, a.y, b.x, b.y, 1.9)
+
+    # Les projecteurs : un sur la pièce vedette, les autres sur le portant
+    spot(M.rail(u_vedette - 0.05, 0), M.point(u_vedette, 0.07, z_haut - 0.4), 260)
+    spot(M.rail(u1 + 0.5, 1), M.point(u1 + 0.8, 0.36, z_barre - 0.42), 260)
+    if u2 - u1 > 2:
+        spot(M.rail(u1 + 1.9, 2), M.point(u1 + 1.8, 0.36, z_barre - 0.52), 220)
+
+
+# ---------------------------------------------------------------- mur gauche : toujours un présentoir à vêtements
 
 Y_FOND = P / 2
+X_MUR_D = L / 2
+presentoir_vetement(GAUCHE, F['articles']['gauche'], u_vedette=-1.15, u1=0.1, u2=2.5)
+
+# ---------------------------------------------------------------- mur du fond : le nom de la marque, un banc, un article
+
 X_LOGO = -1.1
-image_logo, _ = lire_image(fichier_marque(FICHE['logo']))
-logo = role(plan_debout('Logo Sity', 2.5, 2.5, (X_LOGO, Y_FOND - 0.004, 1.95), matiere_image('logo noir', image_logo, 0.55)), 'logo')
-texte('Signature', FICHE['signature'], 0.12, (X_LOGO, Y_FOND - 0.004, 0.8), encre, espacement=1.5)
+if F.get('logo'):
+    image_logo, _ = lire_image(fichier_marque(F['logo']))
+    role(plan_debout('Logo', 2.5, 2.5, (X_LOGO, Y_FOND - 0.004, 1.95), matiere_image('logo noir', image_logo, 0.55)), 'logo')
+    texte('Signature', F['signature'], 0.12, (X_LOGO, Y_FOND - 0.004, 0.8), encre_fond, espacement=1.5)
+else:
+    texte('Enseigne', F.get('enseigne', F['nom']), F.get('taille_enseigne', 0.52), (X_LOGO - 0.2, Y_FOND - 0.004, 1.86), encre_fond, fonte=police_marque)
+    texte('Signature', F['signature'], 0.08, (X_LOGO - 0.2, Y_FOND - 0.004, 1.5), encre_fond, espacement=1.6)
 
 boite('Banc', (2.4, 0.46, 0.06), (X_LOGO, Y_FOND - 0.4, 0.42), bois, biseau=0.008)
 for x in (X_LOGO - 1.1, X_LOGO + 1.1):
-    boite('Pied de banc', (0.04, 0.4, 0.39), (x, Y_FOND - 0.4, 0.195), noir_mat)
+    boite('Pied de banc', (0.04, 0.4, 0.39), (x, Y_FOND - 0.4, 0.195), meuble)
+obstacle(X_LOGO - 1.25, Y_FOND - 0.65, X_LOGO + 1.25, Y_FOND, 0.5)
 
 X_SOCLE, Y_SOCLE = 2.05, Y_FOND - 0.75
-boite('Socle', (0.46, 0.46, 1.02), (X_SOCLE, Y_SOCLE, 0.51), noir_mat, biseau=0.004)
-bpy.ops.mesh.primitive_cube_add(size=1, location=(X_SOCLE, Y_SOCLE, 1.02 + 0.19))
-cloche = bpy.context.object
-cloche.name = 'Cloche en verre'
-cloche.scale = (0.42, 0.42, 0.38)
-bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-paroi = cloche.modifiers.new('Paroi', 'SOLIDIFY')
-paroi.thickness = 0.004
-cloche.data.materials.append(verre)
-role(cloche, 'verre')
-wallet = volume_photo(A_SOCLE['nom'], fichier_marque(A_SOCLE['photo']), hauteur=0.19, epaisseur=0.011, bord=3, cases=70, origine='bas', rugosite=0.75, finesse=0.25 if WEB else None)
-wallet.location = (X_SOCLE, Y_SOCLE, 1.02 + 0.03)
-wallet.rotation_euler = (math.radians(-8), 0, math.radians(-14))
-boite('Présentoir du wallet', (0.16, 0.1, 0.03), (X_SOCLE, Y_SOCLE + 0.01, 1.02 + 0.015), bois, biseau=0.004)
-texte('Nom', A_SOCLE['nom'], 0.09, (X_SOCLE - 0.3, Y_FOND - 0.004, 1.86), encre, alignement='LEFT')
-texte('Prix', A_SOCLE['prix'], 0.06, (X_SOCLE - 0.3, Y_FOND - 0.004, 1.74), encre, alignement='LEFT')
+petit_article = None
+article = F['articles']['fond']
+if article.get('presentation') == 'socle':
+    # Un petit article, sous une cloche de verre.
+    boite('Socle', (0.46, 0.46, 1.02), (X_SOCLE, Y_SOCLE, 0.51), meuble, biseau=0.004)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(X_SOCLE, Y_SOCLE, 1.02 + 0.19))
+    cloche = bpy.context.object
+    cloche.name = 'Cloche en verre'
+    cloche.scale = (0.42, 0.42, 0.38)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    cloche.modifiers.new('Paroi', 'SOLIDIFY').thickness = 0.004
+    cloche.data.materials.append(verre)
+    role(cloche, 'verre')
+    PHOTOS_FICHE.append((article['id'], fichier_marque(article['photo'])))
+    petit_article = volume_photo(article['nom'], fichier_marque(article['photo']), hauteur=0.19, epaisseur=0.011, bord=3, cases=70, origine='bas', rugosite=0.75, finesse=0.25 if WEB else None)
+    petit_article.location = (X_SOCLE, Y_SOCLE, 1.02 + 0.03)
+    petit_article.rotation_euler = (math.radians(-8), 0, math.radians(-14))
+    boite('Présentoir du petit article', (0.16, 0.1, 0.03), (X_SOCLE, Y_SOCLE + 0.01, 1.02 + 0.015), bois, biseau=0.004)
+    texte('Nom', article['nom'], 0.09, (X_SOCLE - 0.3, Y_FOND - 0.004, 1.86), encre_fond, alignement='LEFT')
+    texte('Prix', article['prix'], 0.06, (X_SOCLE - 0.3, Y_FOND - 0.004, 1.74), encre_fond, alignement='LEFT')
+    spot((2.3, 2.2), (X_SOCLE, Y_SOCLE, 1.15), 160, angle=26)
+    REPERES[article['id']] = {
+        'cible': (Vector((X_SOCLE, Y_SOCLE, 1.23)), (0.46, 0.46, 0.45)),
+        'ancre': Vector((X_SOCLE, Y_SOCLE, 1.46)),
+        'regard': Vector((X_SOCLE, Y_SOCLE, 1.14)),
+        'poste': Vector((X_SOCLE, Y_SOCLE - 1.05, 0)),
+    }
+    obstacle(X_SOCLE - 0.25, Y_SOCLE - 0.25, 3.15, Y_FOND, 1.4)
+else:
+    presentoir_vetement(FOND, article, u_vedette=1.0, u1=1.55, u2=2.95, banc=0)
 
-# Une valise à côté du socle : la marque parle de voyage.
-XV, YV = 2.85, Y_FOND - 0.42
-boite('Valise', (0.46, 0.25, 0.66), (XV, YV, 0.08 + 0.33), alu, biseau=0.035)
-for k in range(7):
-    boite('Nervure de valise', (0.022, 0.262, 0.6), (XV - 0.165 + k * 0.055, YV, 0.08 + 0.33), alu, biseau=0.008)
-boite('Poignée de valise', (0.14, 0.02, 0.018), (XV, YV, 0.08 + 0.66 + 0.03), noir_mat, biseau=0.006)
-for x in (XV - 0.05, XV + 0.05):
-    boite('Montant de poignée', (0.012, 0.014, 0.04), (x, YV, 0.08 + 0.66 + 0.012), noir_mat, biseau=0)
-for x in (XV - 0.17, XV + 0.17):
-    for y in (YV - 0.08, YV + 0.08):
-        cylindre('Roulette', 0.03, 0.022, (x, y, 0.035), noir_mat, axe='X', sommets=16)
+if F.get('valise'):
+    # Une valise à côté du socle : la marque parle de voyage.
+    XV, YV = 2.85, Y_FOND - 0.42
+    boite('Valise', (0.46, 0.25, 0.66), (XV, YV, 0.08 + 0.33), alu, biseau=0.035)
+    for k in range(7):
+        boite('Nervure de valise', (0.022, 0.262, 0.6), (XV - 0.165 + k * 0.055, YV, 0.08 + 0.33), alu, biseau=0.008)
+    boite('Poignée de valise', (0.14, 0.02, 0.018), (XV, YV, 0.08 + 0.66 + 0.03), unie('Rail', NOIR, 0.7), biseau=0.006)
+    for x in (XV - 0.05, XV + 0.05):
+        boite('Montant de poignée', (0.012, 0.014, 0.04), (x, YV, 0.08 + 0.66 + 0.012), unie('Rail', NOIR, 0.7), biseau=0)
+    for x in (XV - 0.17, XV + 0.17):
+        for y in (YV - 0.08, YV + 0.08):
+            cylindre('Roulette', 0.03, 0.022, (x, y, 0.035), unie('Rail', NOIR, 0.7), axe='X', sommets=16)
 
-# ---------------------------------------------------------------- mur droit : la montagne et la Chapka
+# ---------------------------------------------------------------- mur droit : un article
 
-X_MUR_D = L / 2
-image_montagne, _ = lire_image(fichier_marque(FICHE['photo_ambiance']))
-YM, ZM, LM = 0.3, 2.02, 2.8
-HM = LM * 450 / 800
-plan_debout('Photo de montagne', LM, HM, (X_MUR_D - 0.03, YM, ZM), matiere_image('tirage montagne', image_montagne, 0.6, avec_alpha=False), tourne=-math.pi / 2)
-for nom, taille, centre in [
-    ('Cadre haut', (0.035, LM + 0.05, 0.025), (X_MUR_D - 0.02, YM, ZM + HM / 2 + 0.0125)),
-    ('Cadre bas', (0.035, LM + 0.05, 0.025), (X_MUR_D - 0.02, YM, ZM - HM / 2 - 0.0125)),
-    ('Cadre gauche', (0.035, 0.025, HM), (X_MUR_D - 0.02, YM - LM / 2 - 0.0125, ZM)),
-    ('Cadre droit', (0.035, 0.025, HM), (X_MUR_D - 0.02, YM + LM / 2 + 0.0125, ZM)),
-]:
-    boite(nom, taille, centre, noir_mat, biseau=0)
+article = F['articles']['droite']
+if article.get('presentation') == 'buffet':
+    # Des accessoires sur présentoir, posés sur un buffet, sous une grande photo d'ambiance.
+    image_ambiance, _ = lire_image(fichier_marque(F['photo_ambiance']))
+    YM, ZM, LM = 0.3, 2.02, 2.8
+    HM = LM * image_ambiance.size[1] / image_ambiance.size[0]
+    plan_debout('Photo d\'ambiance', LM, HM, (X_MUR_D - 0.03, YM, ZM), matiere_image('tirage ambiance', image_ambiance, 0.6, avec_alpha=False), tourne=-math.pi / 2)
+    for nom, taille, centre in [
+        ('Cadre haut', (0.035, LM + 0.05, 0.025), (X_MUR_D - 0.02, YM, ZM + HM / 2 + 0.0125)),
+        ('Cadre bas', (0.035, LM + 0.05, 0.025), (X_MUR_D - 0.02, YM, ZM - HM / 2 - 0.0125)),
+        ('Cadre gauche', (0.035, 0.025, HM), (X_MUR_D - 0.02, YM - LM / 2 - 0.0125, ZM)),
+        ('Cadre droit', (0.035, 0.025, HM), (X_MUR_D - 0.02, YM + LM / 2 + 0.0125, ZM)),
+    ]:
+        boite(nom, taille, centre, meuble, biseau=0)
 
-boite('Buffet', (0.46, 2.7, 0.06), (X_MUR_D - 0.25, YM, 0.82), bois, biseau=0.008)
-boite('Corps de buffet', (0.42, 2.6, 0.62), (X_MUR_D - 0.23, YM, 0.48), noir_mat, biseau=0.004)
-for y in (YM - 1.2, YM + 1.2):
-    boite('Pied de buffet', (0.36, 0.03, 0.17), (X_MUR_D - 0.23, y, 0.085), acier, biseau=0)
+    boite('Buffet', (0.46, 2.7, 0.06), (X_MUR_D - 0.25, YM, 0.82), bois, biseau=0.008)
+    boite('Corps de buffet', (0.42, 2.6, 0.62), (X_MUR_D - 0.23, YM, 0.48), meuble, biseau=0.004)
+    for y in (YM - 1.2, YM + 1.2):
+        boite('Pied de buffet', (0.36, 0.03, 0.17), (X_MUR_D - 0.23, y, 0.085), acier, biseau=0)
 
-chemin_chapka = fichier_marque(A_BUFFET['photo'])
-if A_BUFFET.get('a_detourer'):
-    chemin_chapka = detourer(chemin_chapka, os.path.join(TEXTURES, 'buffet-detoure.png'))
-chapka = volume_photo(A_BUFFET['nom'], chemin_chapka, hauteur=0.36, epaisseur=0.085, bord=13, cases=90, origine='bas', rugosite=1.0, finesse=0.3 if WEB else None)
-chapka.location = (X_MUR_D - 0.27, YM, 0.855 + 0.2)
-chapka.rotation_euler = (0, 0, -math.pi / 2)
-for y in (YM - 0.8, YM + 0.8):
-    copie(chapka, 'Chapka', (X_MUR_D - 0.27, y, 0.855 + 0.2), tourne=-math.pi / 2 + (0.25 if y < YM else -0.25))
-for y in (YM - 0.8, YM, YM + 0.8):
-    cylindre('Pied de présentoir', 0.006, 0.27, (X_MUR_D - 0.27, y, 0.855 + 0.135), acier, sommets=12)
-    cylindre('Base de présentoir', 0.07, 0.008, (X_MUR_D - 0.27, y, 0.854), acier)
-texte('Nom', A_BUFFET['nom'], 0.09, (X_MUR_D - 0.004, YM - LM / 2, 1.1), encre, tourne=-math.pi / 2, alignement='RIGHT')
-texte('Prix', A_BUFFET['prix'], 0.06, (X_MUR_D - 0.004, YM - LM / 2, 0.99), encre, tourne=-math.pi / 2, alignement='RIGHT')
+    chemin = fichier_marque(article['photo'])
+    if article.get('a_detourer'):
+        chemin = detourer(chemin, os.path.join(TEXTURES, 'buffet-detoure.png'))
+    PHOTOS_FICHE.append((article['id'], chemin))
+    accessoire = volume_photo(article['nom'], chemin, hauteur=0.36, epaisseur=0.085, bord=13, cases=90, origine='bas', rugosite=1.0, finesse=0.3 if WEB else None)
+    accessoire.location = (X_MUR_D - 0.27, YM, 0.855 + 0.2)
+    accessoire.rotation_euler = (0, 0, -math.pi / 2)
+    for y in (YM - 0.8, YM + 0.8):
+        copie(accessoire, article['nom'], (X_MUR_D - 0.27, y, 0.855 + 0.2), tourne=-math.pi / 2 + (0.25 if y < YM else -0.25))
+    for y in (YM - 0.8, YM, YM + 0.8):
+        cylindre('Pied de présentoir', 0.006, 0.27, (X_MUR_D - 0.27, y, 0.855 + 0.135), acier, sommets=12)
+        cylindre('Base de présentoir', 0.07, 0.008, (X_MUR_D - 0.27, y, 0.854), acier)
+    texte('Nom', article['nom'], 0.09, (X_MUR_D - 0.004, YM - LM / 2, 1.1), encre, tourne=-math.pi / 2, alignement='RIGHT')
+    texte('Prix', article['prix'], 0.06, (X_MUR_D - 0.004, YM - LM / 2, 0.99), encre, tourne=-math.pi / 2, alignement='RIGHT')
+    spot((2.3, -0.6), (X_MUR_D, YM - 0.7, 1.5), 300, angle=50)
+    spot((2.3, 1.0), (X_MUR_D, YM + 0.7, 1.5), 300, angle=50)
+    REPERES[article['id']] = {
+        'cible': (Vector((X_MUR_D - 0.27, YM, 1.22)), (0.36, 2.1, 0.6)),
+        'ancre': Vector((X_MUR_D - 0.3, YM, 1.5)),
+        'regard': Vector((X_MUR_D - 0.27, YM, 1.2)),
+        'poste': Vector((X_MUR_D - 2.1, YM, 0)),
+    }
+    obstacle(X_MUR_D - 0.5, YM - 1.35, X_MUR_D, YM + 1.35, 0.9)
+else:
+    presentoir_vetement(DROITE, article, u_vedette=-1.4, u1=-0.15, u2=2.25, banc=2.7)
 
 # ---------------------------------------------------------------- cabine d'essayage, au fond à droite
 
 X_CAB, Y_CAB = 3.15, 2.25
-boite('Cloison de cabine', (0.06, Y_FOND - Y_CAB, 2.4), (X_CAB, (Y_FOND + Y_CAB) / 2, 1.2), noir_mat, biseau=0.003)
+boite('Cloison de cabine', (0.06, Y_FOND - Y_CAB, 2.4), (X_CAB, (Y_FOND + Y_CAB) / 2, 1.2), meuble, biseau=0.003)
 cylindre('Tringle', 0.012, X_MUR_D - X_CAB, ((X_CAB + X_MUR_D) / 2, Y_CAB, 2.32), acier, axe='X')
 # Le rideau : une nappe à plis réguliers.
 plis_x = 120
@@ -695,10 +1020,9 @@ mesh = bpy.data.meshes.new('Rideau')
 mesh.from_pydata(sommets, [], faces)
 for face in mesh.polygons:
     face.use_smooth = True
-mesh.materials.append(camo_gris)
-rideau = poser(bpy.data.objects.new('Rideau camouflage', mesh))
-epais = rideau.modifiers.new('Épaisseur', 'SOLIDIFY')
-epais.thickness = 0.006
+mesh.materials.append(tissu_rideau)
+rideau = poser(bpy.data.objects.new('Rideau', mesh))
+rideau.modifiers.new('Épaisseur', 'SOLIDIFY').thickness = 0.006
 role(plan_debout('Miroir', 0.62, 1.85, (X_CAB - 0.04, (Y_FOND + Y_CAB) / 2, 1.2), miroir, tourne=-math.pi / 2), 'miroir')
 for nom, taille, centre in [
     ('Cadre miroir haut', (0.02, 0.66, 0.02), (X_CAB - 0.04, (Y_FOND + Y_CAB) / 2, 1.2 + 0.935)),
@@ -707,33 +1031,43 @@ for nom, taille, centre in [
     ('Cadre miroir b', (0.02, 0.02, 1.85), (X_CAB - 0.04, (Y_FOND + Y_CAB) / 2 + 0.32, 1.2)),
 ]:
     boite(nom, taille, centre, bois, biseau=0)
+obstacle(X_CAB - 0.03, Y_CAB - 0.05, X_MUR_D, Y_FOND, 2.4, camera=True)
 
-# ---------------------------------------------------------------- centre : table basse et tapis
+# ---------------------------------------------------------------- centre : table et tapis
 
-boite('Tapis', (3.0, 2.0, 0.012), (-0.4, 0.5, 0.006), camo_tapis, biseau=0.004)
+boite('Tapis', (3.0, 2.0, 0.012), (-0.4, 0.5, 0.006), tissu_tapis, biseau=0.004)
 XT, YT = -0.4, 0.5
 boite('Plateau de table', (1.8, 0.85, 0.05), (XT, YT, 0.745), bois, biseau=0.008)
 for x in (XT - 0.84, XT + 0.84):
     boite('Piètement', (0.03, 0.75, 0.72), (x, YT, 0.36), acier, biseau=0)
 boite('Traverse', (1.68, 0.03, 0.03), (XT, YT, 0.2), acier, biseau=0)
-pile(XT - 0.55, YT - 0.05, 0.77, [tissu_blanc] * 5, 0.05)
-pile(XT - 0.15, YT + 0.1, 0.77, [tissu_noir, tissu_blanc, tissu_noir], -0.08)
-copie(wallet, 'Travel Wallet sur table', (XT + 0.5, YT - 0.05, 0.775), tourne=0.5).rotation_euler = (math.radians(-90), 0, 0.5)
-boite('Plateau noir', (0.36, 0.26, 0.012), (XT + 0.5, YT - 0.05, 0.776), noir_mat, biseau=0.004)
+pile(XT - 0.55, YT - 0.05, 0.77, [T[0]] * 5, 0.05)
+pile(XT - 0.15, YT + 0.1, 0.77, [T[1], T[0], T[1]], -0.08)
+if petit_article:
+    copie(petit_article, petit_article.name + ' sur table', (XT + 0.5, YT - 0.05, 0.775), tourne=0.5).rotation_euler = (math.radians(-90), 0, 0.5)
+    boite('Plateau de présentation', (0.36, 0.26, 0.012), (XT + 0.5, YT - 0.05, 0.776), meuble, biseau=0.004)
+else:
+    pile(XT + 0.5, YT - 0.02, 0.77, [T[2], T[2], T[0], T[2]], 0.12)
+obstacle(XT - 0.9, YT - 0.43, XT + 0.9, YT + 0.43, 0.8)
 
 # ---------------------------------------------------------------- comptoir, à droite de l'entrée
 
 XC, YC = 3.6, -2.85
-boite('Comptoir', (1.9, 0.62, 0.98), (XC, YC, 0.49), noir_mat, biseau=0.005)
+boite('Comptoir', (1.9, 0.62, 0.98), (XC, YC, 0.49), meuble, biseau=0.005)
 boite('Plateau de comptoir', (2.0, 0.7, 0.045), (XC, YC, 1.0025), bois, biseau=0.008)
-image_logo_blanc, _ = lire_image(fichier_marque(FICHE['logo_clair']))
-role(plan_debout('Logo du comptoir', 0.5, 0.5, (XC, YC + 0.313, 0.52), matiere_image('logo blanc', image_logo_blanc, 0.5), tourne=math.pi), 'logo')
-boite('Terminal', (0.09, 0.16, 0.05), (XC + 0.55, YC + 0.12, 1.05), noir_mat, biseau=0.008)
+if F.get('logo_clair'):
+    image_logo_clair, _ = lire_image(fichier_marque(F['logo_clair']))
+    role(plan_debout('Logo du comptoir', 0.5, 0.5, (XC, YC + 0.313, 0.52), matiere_image('logo blanc', image_logo_clair, 0.5), tourne=math.pi), 'logo')
+else:
+    clair = lin(F.get('mobilier', S['mobilier']))[1] > 0.2  # mobilier clair : on écrit en foncé
+    texte('Nom sur le comptoir', F.get('enseigne', F['nom']), 0.15, (XC, YC + 0.313, 0.47), unie('texte', '#2a211c' if clair else '#f3ede2', 0.6), tourne=math.pi, fonte=police_marque)
+boite('Terminal', (0.09, 0.16, 0.05), (XC + 0.55, YC + 0.12, 1.05), unie('Rail', NOIR, 0.7), biseau=0.008)
+obstacle(XC - 1.1, YC - 0.35, X_MUR_D, YC + 0.35, 1.0)
 
 # ---------------------------------------------------------------- plante, à gauche de l'entrée
 
 XP, YP = -4.3, -3.2
-cylindre('Pot', 0.2, 0.46, (XP, YP, 0.23), terre_cuite, sommets=40)
+cylindre('Pot', 0.2, 0.46, (XP, YP, 0.23), pot, sommets=40)
 cylindre('Terre', 0.185, 0.01, (XP, YP, 0.455), matiere('Terre', '#3a3029', 1.0), sommets=40)
 for n in range(13):
     angle = n * 2.4
@@ -748,6 +1082,7 @@ for n in range(13):
     for face in lame.data.polygons:
         face.use_smooth = True
     lame.data.materials.append(feuille)
+obstacle(XP - 0.25, YP - 0.25, XP + 0.25, YP + 0.25, 1.5)
 
 # ---------------------------------------------------------------- lumière
 
@@ -771,19 +1106,14 @@ for nom, x in (('Plafonnier gauche', -2.3), ('Plafonnier droit', 2.3)):
     lampe = bpy.data.lights.new(nom, 'AREA')
     lampe.shape = 'RECTANGLE'
     lampe.size, lampe.size_y = 1.2, 5.5
-    lampe.energy = 230
-    lampe.color = lin('#fffaf3')[:3]
+    lampe.energy = S['plafonnier']
+    lampe.color = lin(S['lumiere'])[:3]
     objet = poser(bpy.data.objects.new(nom, lampe))
     objet.location = (x, 0.3, H - 0.02)
 
-spot((-2.3, -1.2), tshirt.location - Vector((0, 0, 0.4)), 260)
-spot((-2.3, 0.6), (X_MUR_G + 0.36, 0.9, 1.4), 260)
-spot((-2.3, 2.0), (X_MUR_G + 0.36, 1.9, 1.3), 220)
+# Le nom de la marque au fond, et la table.
 spot((-2.3, 3.0), (X_LOGO - 0.5, Y_FOND, 1.9), 420, angle=52)
 spot((2.3, 3.0), (X_LOGO + 0.6, Y_FOND, 1.9), 420, angle=52)
-spot((2.3, 2.2), (X_SOCLE, Y_SOCLE, 1.15), 160, angle=26)
-spot((2.3, -0.6), (X_MUR_D, YM - 0.7, 1.5), 300, angle=50)
-spot((2.3, 1.0), (X_MUR_D, YM + 0.7, 1.5), 300, angle=50)
 spot((-2.3, -2.2), (XT, YT, 0.75), 200, angle=44)
 
 # ---------------------------------------------------------------- caméras et rendu
@@ -800,8 +1130,8 @@ def camera(nom, position, cible, focale):
 
 vues = [
     ('1-entree', camera('Vue depuis l\'entrée', (0.9, -3.6, 1.6), (-0.7, 3.0, 1.32), 17), (1920, 1200)),
-    ('2-camo-shirt', camera('Vue Camo Shirt', (-2.2, -2.4, 1.5), (-4.9, 0.5, 1.3), 24), (1600, 1000)),
-    ('3-chapka', camera('Vue Chapka', (1.6, -1.6, 1.5), (4.9, 0.9, 1.25), 24), (1600, 1000)),
+    ('2-gauche', camera('Vue du mur gauche', (-2.2, -2.4, 1.5), (-4.9, 0.5, 1.3), 24), (1600, 1000)),
+    ('3-droite', camera('Vue du mur droit', (1.6, -1.6, 1.5), (4.9, 0.9, 1.25), 24), (1600, 1000)),
 ]
 
 scene.render.engine = 'CYCLES'
@@ -822,12 +1152,13 @@ try:
     scene.view_settings.look = 'AgX - Medium High Contrast'
 except TypeError:
     pass
-scene.view_settings.exposure = -0.2
+scene.view_settings.exposure = S['exposition']
 scene.render.image_settings.file_format = 'PNG'
 
+
 def rendre_les_images():
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'boutique_sity.blend'))
-    demandees = [a for a in sys.argv if a[:1].isdigit()]
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, f'boutique_{BOUTIQUE}.blend'))
+    demandees = [mot for mot in MOTS if mot.isdigit()]
     for nom, cam, (largeur, hauteur) in vues:
         if demandees and nom[0] not in demandees:
             continue
@@ -835,7 +1166,7 @@ def rendre_les_images():
         echelle = 0.5 if APERCU else 1.0
         scene.render.resolution_x = int(largeur * echelle)
         scene.render.resolution_y = int(hauteur * echelle)
-        scene.render.filepath = os.path.join(RENDUS, ('apercu-' if APERCU else '') + nom + '.png')
+        scene.render.filepath = os.path.join(RENDUS, BOUTIQUE, ('apercu-' if APERCU else '') + nom + '.png')
         bpy.ops.render.render(write_still=True)
         print('IMAGE', scene.render.filepath)
 
@@ -895,7 +1226,8 @@ def sortir_pour_le_web():
         'textes': [o for o in visibles if o.type == 'FONT'],
         'logos': avec_role('logo'), 'verre': avec_role('verre'), 'miroir': avec_role('miroir'), 'decor': avec_role(None),
     }
-    textes, logos, vitrine, glace, cuit = (souder(objets, nom) for nom, objets in groupes.items())
+    # Selon la boutique, il n'y a pas toujours de logo en image ni de cloche de verre.
+    textes, logos, vitrine, glace, cuit = (souder(objets, nom) if objets else None for nom, objets in groupes.items())
 
     # --- Dépliage : chaque face reçoit sa place dans l'image de lumière ---
     mesh = cuit.data
@@ -944,7 +1276,7 @@ def sortir_pour_le_web():
                 # Le métal n'a pas de couleur propre : pour l'enregistrer, on le traite comme une peinture.
                 noeud_principal(mat).inputs['Metallic'].default_value = 0.0
 
-    for objet in (textes, logos):
+    for objet in filter(None, (textes, logos)):
         objet.hide_render = True
 
     selectionner([cuit])
@@ -1033,13 +1365,20 @@ def sortir_pour_le_web():
     cuit.data.materials.append(matiere('decor', '#ffffff', 1.0))
     cuit.data.polygons.foreach_set('material_index', [0] * len(cuit.data.polygons))
     cuit.data.uv_layers.remove(cuit.data.uv_layers['UVMap'])
-    for objet in (textes, logos):
+    # Vêtements teints : le site relit la couleur dans le nom de la matière, le modèle ne porte que le dessin.
+    for mat in articles.data.materials:
+        arbre = mat.node_tree
+        for melange in [n for n in arbre.nodes if n.type == 'MIX']:
+            dessin = next(l.from_socket for l in arbre.links if l.to_node == melange and l.to_socket.identifier == 'A_Color')
+            arbre.nodes.remove(melange)
+            arbre.links.new(dessin, noeud_principal(mat).inputs['Base Color'])
+    for objet in filter(None, (textes, logos)):
         objet.hide_render = False
 
-    livres = [cuit, articles, textes, logos, vitrine, glace]
+    livres = [o for o in (cuit, articles, textes, logos, vitrine, glace) if o]
     for objet in livres:
         print('TRIANGLES', objet.name, triangles(objet))
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'boutique_sity_web.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, f'boutique_{BOUTIQUE}_web.blend'))
     selectionner(livres)
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(SORTIE_WEB, 'boutique.glb'), export_format='GLB', use_selection=True,
@@ -1048,10 +1387,33 @@ def sortir_pour_le_web():
     )
 
     # --- Photos pour les fiches du site, logo pour l'enseigne ---
-    for article, chemin in ((A_PORTANT, fichier_marque(A_PORTANT['photo'])), (A_BUFFET, chemin_chapka), (A_SOCLE, fichier_marque(A_SOCLE['photo']))):
-        photo_pour_fiche(chemin, article['id'])
-    photo_pour_fiche(fichier_marque(FICHE['logo_clair']), 'logo-clair')
-    photo_pour_fiche(fichier_marque(FICHE['logo']), 'logo')
+    for identifiant, chemin in PHOTOS_FICHE:
+        photo_pour_fiche(chemin, identifiant)
+    for cle, nom in (('logo_clair', 'logo-clair'), ('logo', 'logo')):
+        if F.get(cle):
+            photo_pour_fiche(fichier_marque(F[cle]), nom)
+
+    # --- Le plan de la boutique pour le site : où sont les articles, ce qui gêne la marche ---
+    # Le site compte autrement : sa hauteur est notre Z, et sa profondeur est notre Y à l'envers.
+    arrondi = lambda valeurs: [round(float(v), 3) for v in valeurs]
+    vers_site = lambda p: arrondi((p[0], p[2], -p[1]))
+    plan = {'articles': {}, 'meubles': []}
+    for identifiant, r in REPERES.items():
+        centre, (tx, ty, tz) = r['cible']
+        plan['articles'][identifiant] = {
+            'cible': arrondi((tx, tz, ty)) + vers_site(centre),   # largeur, hauteur, profondeur, puis le centre
+            'ancre': vers_site(r['ancre']), 'regard': vers_site(r['regard']), 'poste': vers_site(r['poste']),
+        }
+    for x1, y1, x2, y2, haut, arrete_camera in OBSTACLES:
+        plan['meubles'].append(arrondi((x2 - x1, haut, y2 - y1)) + vers_site(((x1 + x2) / 2, (y1 + y2) / 2, haut / 2)) + [arrete_camera])
+    chemin_plans = os.path.join(ICI, '..', 'src', 'plans.json')
+    plans = {}
+    if os.path.exists(chemin_plans):
+        with open(chemin_plans, encoding='utf-8') as fichier:
+            plans = json.load(fichier)
+    plans[BOUTIQUE] = plan
+    with open(chemin_plans, 'w', encoding='utf-8') as fichier:
+        json.dump(plans, fichier, ensure_ascii=False, indent=1)
     for nom in sorted(os.listdir(SORTIE_WEB)):
         print('FICHIER', nom, os.path.getsize(os.path.join(SORTIE_WEB, nom)) // 1024, 'Ko')
 

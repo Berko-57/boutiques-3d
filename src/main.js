@@ -96,6 +96,7 @@ if (renderer) {
     const lieu = monde.lieux.find((l) => x >= l.zone.minX && x <= l.zone.maxX && z >= l.zone.minZ && z <= l.zone.maxZ) ?? null;
     if (lieu === lieuCourant) return;
     lieuCourant = lieu;
+    monde.surLieu(lieu?.id ?? null);
     if (lieu) ui.annoncer(lieu.nom);
   }
 
