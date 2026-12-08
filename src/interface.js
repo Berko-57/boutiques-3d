@@ -43,7 +43,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     surEntrer: () => {
       document.body.dataset.entre = '';
       surEntrer();
-      annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer', 9000);
+      annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer · Maj pour courir', 9000);
     },
     surClassique: () => {
       document.body.dataset.entre = '';

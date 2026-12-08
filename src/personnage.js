@@ -46,7 +46,7 @@ export function creerPersonnage(kit, { surPret } = {}) {
   // Les os, par nom. Pour chacun : l'os, sa rotation au repos, et son orientation au repos dans le repère du personnage.
   const os = {};
   let hauteurBassin = 0;
-  let pose = { phase: 0, allure: 0 };
+  let pose = { phase: 0, allure: 0, course: 0 };
 
   const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
   new GLTFLoader().setDRACOLoader(draco).loadAsync(`${import.meta.env.BASE_URL}personnage/personnage.glb`).then((modele) => {
@@ -70,7 +70,7 @@ export function creerPersonnage(kit, { surPret } = {}) {
     hauteurBassin = os.bassin.objet.position.y;
     groupe.add(modele.scene);
     draco.dispose();
-    animer(pose.phase, pose.allure);
+    animer(pose.phase, pose.allure, pose.course);
     surPret?.();
   }).catch((erreur) => {
     // Sans le modèle, la visite reste possible : seule l'ombre marque la position.
@@ -88,9 +88,10 @@ export function creerPersonnage(kit, { surPret } = {}) {
   const baisse = new THREE.Quaternion();
   const releve = new THREE.Quaternion();
 
-  // Pose de marche. `phase` avance avec la distance parcourue, `allure` va de 0 (immobile) à 1 (marche).
-  function animer(phase, allure) {
-    pose = { phase, allure };
+  // Pose de marche. `phase` avance avec la distance parcourue, `allure` va de 0 (immobile) à 1 (marche),
+  // `course` de 0 (marche) à 1 (course) : gestes plus amples, coudes pliés, buste penché.
+  function animer(phase, allure, course = 0) {
+    pose = { phase, allure, course };
     if (!os.bassin) return; // le modèle n'est pas encore là
     const s = Math.sin(phase), c = Math.cos(phase);
     // Autour de x, un angle positif envoie le pied ou la main vers l'arrière.
@@ -98,15 +99,15 @@ export function creerPersonnage(kit, { surPret } = {}) {
       const pas = cote * s;
       baisse.setFromAxisAngle(Z, -cote * BAISSE);
       releve.copy(baisse).invert();
-      tourner(`cuisse${lettre}`, rotation.setFromAxisAngle(X, -pas * 0.48 * allure));
-      tourner(`tibia${lettre}`, rotation.setFromAxisAngle(X, Math.max(0, cote * c) * 0.8 * allure + 0.04));
-      tourner(`bras${lettre}`, rotation.setFromAxisAngle(X, pas * 0.34 * allure).multiply(baisse));
-      const coude = -(0.1 + (0.22 + Math.max(0, -pas) * 0.25) * allure);
+      tourner(`cuisse${lettre}`, rotation.setFromAxisAngle(X, (-pas * (0.48 + 0.3 * course) - 0.12 * course) * allure));
+      tourner(`tibia${lettre}`, rotation.setFromAxisAngle(X, Math.max(0, cote * c) * (0.8 + 0.8 * course) * allure + 0.04 + 0.12 * course * allure));
+      tourner(`bras${lettre}`, rotation.setFromAxisAngle(X, pas * (0.34 + 0.5 * course) * allure).multiply(baisse));
+      const coude = -(0.1 + (0.22 + Math.max(0, -pas) * 0.25 + 1.1 * course) * allure);
       tourner(`avantBras${lettre}`, rotation.copy(releve).multiply(autre.setFromAxisAngle(X, coude)).multiply(baisse));
     }
-    tourner('bassin', rotation.setFromAxisAngle(Y, -s * 0.07 * allure));
-    tourner('colonne', rotation.setFromAxisAngle(Y, s * 0.12 * allure).multiply(autre.setFromAxisAngle(X, 0.05 * allure)));
-    os.bassin.objet.position.y = hauteurBassin + Math.abs(c) * 0.022 * allure;
+    tourner('bassin', rotation.setFromAxisAngle(Y, -s * (0.07 + 0.05 * course) * allure));
+    tourner('colonne', rotation.setFromAxisAngle(Y, s * (0.12 + 0.08 * course) * allure).multiply(autre.setFromAxisAngle(X, (0.05 + 0.2 * course) * allure)));
+    os.bassin.objet.position.y = hauteurBassin + Math.abs(c) * (0.022 + 0.04 * course) * allure;
   }
 
   return { groupe, tenue, animer };

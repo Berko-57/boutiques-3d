@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 
 const VITESSE = 2.7;            // mètres par seconde
+const VITESSE_COURSE = 5.4;     // en courant, touche Maj enfoncée
 const FOULEE = 0.92;            // mètres par pas
+const FOULEE_COURSE = 1.45;     // en courant, on allonge le pas
 const HAUTEUR_REGARD = 1.5;     // point que la caméra vise sur le personnage
 const VITESSE_ROTATION = 1.9;   // radians par seconde, aux flèches
 const ELEVATION = { min: 0.04, max: 1.0, depart: 0.22 };
@@ -10,7 +12,7 @@ const ecartAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 // Le personnage et la caméra qui le suit.
 // Un clic ou un toucher sur le sol pour y aller, un glissement pour tourner autour du personnage,
-// les touches ZQSD ou les flèches en complément sur ordinateur.
+// les touches ZQSD ou les flèches en complément sur ordinateur, Maj enfoncée pour courir.
 export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surChangement, surPremierPas }) {
   const depart = monde.depart;
   const etat = {
@@ -24,6 +26,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     chemin: [],
     auArrivee: null,
     phase: 0, allure: 0,
+    course: 0, // 0 : marche ; 1 : course
     focus: null, poidsFocus: 0,
     temps: 0, dernierGlisser: -10,
     aBouge: false,
@@ -205,6 +208,14 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
   });
   window.addEventListener('keyup', (event) => touches.delete(event.code));
   window.addEventListener('blur', () => touches.clear());
+  // Maj enfoncée : on court, au clavier comme vers un point cliqué.
+  let majuscule = false;
+  for (const moment of ['keydown', 'keyup']) {
+    window.addEventListener(moment, (event) => {
+      if (event.key === 'Shift') majuscule = moment === 'keydown';
+    });
+  }
+  window.addEventListener('blur', () => { majuscule = false; });
 
   // --- Caméra ---
   const cible = new THREE.Vector3();
@@ -270,6 +281,8 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
   function actualiser(dt) {
     etat.temps += dt;
     let parcouru = 0;
+    etat.course = THREE.MathUtils.damp(etat.course, majuscule && etat.actif ? 1 : 0, 7, dt);
+    const allant = THREE.MathUtils.lerp(VITESSE, VITESSE_COURSE, etat.course); // la vitesse du moment
 
     const tourner = Number(touches.has('ArrowLeft')) - Number(touches.has('ArrowRight'));
     if (tourner) {
@@ -288,8 +301,8 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
       let vx = -Math.sin(etat.lacet) * avancer + Math.cos(etat.lacet) * cote;
       let vz = -Math.cos(etat.lacet) * avancer - Math.sin(etat.lacet) * cote;
       const norme = Math.hypot(vx, vz) || 1;
-      vx = (vx / norme) * VITESSE * dt;
-      vz = (vz / norme) * VITESSE * dt;
+      vx = (vx / norme) * allant * dt;
+      vz = (vz / norme) * allant * dt;
       const avant = [etat.x, etat.z];
       if (nav.estLibre(etat.x + vx, etat.z + vz)) {
         etat.x += vx; etat.z += vz;
@@ -314,7 +327,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
         }
       } else {
         // Ralentit à l'approche de l'arrivée, pas aux points de passage.
-        const vitesse = dernier ? Math.min(VITESSE, 0.6 + reste * 3.2) : VITESSE;
+        const vitesse = dernier ? Math.min(allant, 0.6 + reste * 3.2) : allant;
         parcouru = Math.min(reste, vitesse * dt);
         etat.x += (dx / reste) * parcouru;
         etat.z += (dz / reste) * parcouru;
@@ -323,7 +336,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     }
 
     const marche = parcouru > 1e-5;
-    etat.phase += (parcouru / FOULEE) * Math.PI;
+    etat.phase += (parcouru / THREE.MathUtils.lerp(FOULEE, FOULEE_COURSE, etat.course)) * Math.PI;
     etat.allure = THREE.MathUtils.damp(etat.allure, marche ? 1 : 0, 9, dt);
     etat.cap += ecartAngle(etat.capCible, etat.cap) * Math.min(1, 11 * dt);
 
@@ -338,7 +351,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
 
     perso.groupe.position.set(etat.x, 0, etat.z);
     perso.groupe.rotation.y = etat.cap;
-    perso.animer(etat.phase, etat.allure);
+    perso.animer(etat.phase, etat.allure, etat.course);
 
     const cameraBouge = cadrer(dt);
     return marche || etat.allure > 0.005 || cameraBouge || Math.abs(ecartAngle(etat.capCible, etat.cap)) > 0.003;
