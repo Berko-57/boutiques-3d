@@ -2,7 +2,7 @@
 
 Démo du projet Lean Startup : une rue piétonne en 3D où l'on se promène et où l'on entre dans des boutiques de vêtements.
 
-En ligne : https://mali-eight-theta.vercel.app
+En ligne : https://boutik-nancy.vercel.app
 
 ## Lancer le site sur son ordinateur
 
