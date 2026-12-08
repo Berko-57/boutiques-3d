@@ -72,12 +72,9 @@ export function creerKit(renderer) {
     hasard, anisotropie, matiere, metal, poser, boite, volume, texte,
     fusionner: (geometries) => BufferGeometryUtils.mergeGeometries(geometries),
     parquet: textureParquet(hasard, anisotropie),
-    paves: texturePaves(hasard, anisotropie),
     miroir: textureDegrade(['#f4f7f8', '#dfe7ea', '#cdd8dc']),
   };
 }
-
-export const geoBoite = (l, h, p, x, y, z) => new THREE.BoxGeometry(l, h, p).translate(x, y, z);
 
 // Le décor ne bouge pas : tous les objets qui partagent une matière sont soudés en un seul.
 // La carte graphique reçoit ainsi quelques dizaines d'objets au lieu de plusieurs centaines.
@@ -156,29 +153,6 @@ function textureParquet(hasard, anisotropie) {
     for (let v = 0; v < 5; v++) {
       ctx.fillStyle = `rgba(90, 60, 30, ${0.03 + hasard() * 0.05})`;
       ctx.fillRect(0, y + 6 + hasard() * (hauteurLame - 12), taille, 1 + hasard() * 2);
-    }
-  }
-  return finirTexture(canvas, anisotropie);
-}
-
-// Pavés de la rue : des rangées de pierres claires, posées en quinconce.
-function texturePaves(hasard, anisotropie) {
-  const taille = 1024, rangees = 8;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = taille;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#9d968a';
-  ctx.fillRect(0, 0, taille, taille);
-  const hauteurRangee = taille / rangees, largeurPave = taille / 4, joint = 5;
-  for (let r = 0; r < rangees; r++) {
-    const decalage = (r % 2) * (largeurPave / 2);
-    for (let c = -1; c < 5; c++) {
-      const clarte = 76 + hasard() * 7;
-      ctx.fillStyle = `hsl(${36 + hasard() * 8} ${10 + hasard() * 6}% ${clarte}%)`;
-      const x = c * largeurPave + decalage;
-      for (const repli of [0, -taille]) {
-        ctx.fillRect(x + repli + joint / 2, r * hauteurRangee + joint / 2, largeurPave - joint, hauteurRangee - joint);
-      }
     }
   }
   return finirTexture(canvas, anisotropie);

@@ -22,9 +22,10 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | **Écran d'entrée du site** | `src/accueil.css`, `src/accueil.js`, et le bloc « ÉCRAN D'ENTRÉE » à la fin de `index.html` |
 | Barre du haut, fiche produit, panier, vue classique | `index.html`, `src/style.css`, `src/interface.js` |
 | Liste des boutiques et des articles | `src/produits.js` |
-| Rue, façades, mobilier urbain | `src/monde.js`, `src/rue.js` |
+| La rue (immeubles, devantures, sol, mobilier), fabriquée dans Blender | `src/rue.js`, `src/plan-rue.json`, `public/rue/` |
+| Assemblage de la rue et des boutiques, zones où l'on marche | `src/monde.js` |
 | Intérieur des boutiques, fabriqué dans Blender | `src/galerie.js`, `src/plans.json`, `public/boutiques/<boutique>/` |
-| Le script Blender qui fabrique les boutiques | `blender/boutique.py` |
+| Les scripts Blender : l'intérieur des boutiques, la rue, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/fiches.py` |
 | Intérieur simple construit en code (pour une boutique sans modèle Blender) | `src/boutique.js` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
@@ -46,7 +47,7 @@ On ne modélise pas chaque boutique à la main. Un seul script, `blender/boutiqu
 - un **style**, parmi trois : `galerie` (clair, béton ciré, mobilier noir), `salon` (chaleureux, parquet, laiton) et `nuit` (sombre, noyer, lumière sur les articles) ;
 - une **fiche** par marque : son nom ou son logo, ses couleurs, ses trois articles.
 
-Les styles et les fiches sont en tête du script (`STYLES` et `FICHES`). Le plan de la pièce est toujours le même : un article par mur, une table au centre, une cabine, un comptoir.
+Les styles sont en tête du script (`STYLES`), les fiches dans `blender/fiches.py` (`FICHES`). Le plan de la pièce est toujours le même : un article par mur, une table au centre, une cabine, un comptoir.
 
 | Boutique | Style | Articles |
 | --- | --- | --- |
@@ -68,7 +69,25 @@ node blender/donnees.mjs   # seulement si src/produits.js ou src/formes.js a cha
 
 Sans le mot `web`, le même script calcule les images de contrôle de `blender/rendus/<boutique>/`. Avec `apercu` en plus, le calcul est rapide et moins fin, pour régler.
 
-Pour ajouter une marque : l'ajouter dans `src/produits.js` (avec son `dossier`), lui écrire une fiche dans `FICHES`, puis lancer les deux commandes ci-dessus.
+Pour ajouter une marque : l'ajouter dans `src/produits.js` (avec son `dossier`), lui écrire une fiche dans `blender/fiches.py`, puis lancer les deux commandes ci-dessus, et refaire la rue pour sa devanture (voir plus bas).
+
+## La rue et Blender
+
+La rue entière vient aussi de Blender, d'un seul script : `blender/rue.py`. Il construit les immeubles (six styles de façade : pierre de taille, crépi, volets, balcons, toits en ardoise ou en tuiles), les devantures aux couleurs de chaque marque, le sol pavé, les arbres, les lampadaires, les bancs et les guirlandes. Il calcule ensuite la lumière du soleil une fois pour toutes.
+
+Le site charge le résultat, dans `public/rue/` : le modèle (`rue.glb`, compressé) et deux images de lumière, une pour le bas de la rue (sol, devantures, mobilier) et une pour le haut (étages, toits, feuillages). Chacune existe en deux tailles : `grande` pour les ordinateurs, `petite` pour les téléphones. `src/plan-rue.json` dit au site ce qui gêne la marche (arbres, bancs, lampadaires, pots).
+
+Le nom écrit sur une devanture, sa police et sa couleur viennent de la fiche de la marque (`blender/fiches.py`) ; la couleur de la devanture est celle de la marque dans `src/produits.js`.
+
+Pour refaire la rue après une modification (un quart d'heure environ) :
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/rue.py -- web
+```
+
+Sans le mot `web`, le script calcule les images de contrôle de `blender/rendus/rue/`. Avec `apercu` en plus, tout est plus rapide et moins fin, pour régler.
+
+Le modèle étant compressé, le site a besoin d'un décodeur : c'est le dossier `public/draco/`, copié tel quel depuis la bibliothèque three.js.
 
 ## Travailler à plusieurs
 

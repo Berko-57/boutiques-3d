@@ -51,41 +51,9 @@ STYLES = {
 }
 
 # ---------------------------------------------------------------- les fiches des marques
-# Tout ce qui est propre à une marque est ici.
-# Sity est une vraie marque : son logo et ses photos sont dans le dossier marque/.
-# Les trois autres sont des exemples : leurs articles viennent de src/produits.js (voir donnees.mjs),
-# et leurs vêtements sont dessinés à partir des formes du site.
-FICHES = {
-    'sity': {
-        'nom': 'Sity', 'style': 'galerie', 'police': 'FunnelSans.ttf',
-        'logo': 'logo black.png', 'logo_clair': 'sity-logo-blanc.png', 'signature': 'WORLDWIDE SITYZEN',
-        'mur': '#eef1ea',                               # le fond du site de la marque
-        'accent': '#141414',
-        'photo_ambiance': 'site/apercu-video.jpg',      # grand tirage au mur
-        'rideau': 'camouflage', 'tapis': 'camouflage', 'valise': True,
-        'piles': ['#f1efea', '#1b1b1c', '#b9c2ad'],
-        'articles': {
-            'gauche': {'id': 'camo-shirt', 'nom': 'Camo Shirt', 'prix': '44,95 €', 'photo': 'camo_shirt.png', 'hauteur': 0.76, 'nombre': 9, 'pas': 0.115},
-            'droite': {'id': 'chapka', 'nom': 'Chapka', 'prix': '29,95 €', 'photo': 'site/chapka-face.png', 'a_detourer': True, 'presentation': 'buffet'},
-            'fond': {'id': 'travel-wallet', 'nom': 'Travel Wallet', 'prix': '39,95 €', 'photo': 'travel_wallet_gpt.png', 'presentation': 'socle'},
-        },
-    },
-    'maison-colette': {
-        'style': 'salon', 'police': 'DMSerifDisplay-Italic.ttf', 'signature': 'PRÊT-À-PORTER FÉMININ',
-        'mur': '#f5ece6', 'mur_fond': '#9a5f4f', 'encre_fond': '#f7efe6', 'accent': '#a34d3f',
-        'rideau': '#a34d3f', 'tapis': '#e6d3c4',
-    },
-    'bleu-minuit': {
-        'style': 'nuit', 'police': 'BodoniModa.ttf', 'signature': 'LAINES ET DENIM',
-        'mur': '#232f4b', 'encre_fond': '#d9bd86', 'accent': '#1f2a44',
-        'rideau': '#b38a5a', 'tapis': '#2b3852',
-    },
-    'grand-air': {
-        'style': 'galerie', 'police': 'BarlowCondensed-SemiBold.ttf', 'enseigne': 'GRAND AIR', 'taille_enseigne': 0.66, 'signature': 'SPORT ET PLEIN AIR',
-        'mur': '#f4efe2', 'accent': '#b07a1f', 'mobilier': '#36443a',
-        'rideau': '#b07a1f', 'tapis': '#cfd3bd',
-    },
-}
+# Elles sont dans fiches.py, à côté de ce script.
+sys.path.insert(0, ICI)
+from fiches import FICHES  # noqa: E402
 
 BOUTIQUE = next((mot for mot in MOTS if mot in FICHES), 'sity')
 F = FICHES[BOUTIQUE]

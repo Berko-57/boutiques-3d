@@ -39,8 +39,6 @@ if (renderer) {
   const leger = window.matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.autoUpdate = false; // le décor est fixe : les ombres sont calculées une seule fois
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -50,7 +48,6 @@ if (renderer) {
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
   const monde = construireMonde(scene, renderer, { leger, surChangement: redessiner });
-  renderer.shadowMap.needsUpdate = true;
 
   const perso = creerPersonnage(monde.kit);
   scene.add(perso.groupe);
