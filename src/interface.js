@@ -1,10 +1,12 @@
 import { BOUTIQUES, PRODUITS, prixFormate } from './produits.js';
 import { svgVetement } from './formes.js';
+import { creerAccueil } from './accueil.js';
 
 const $ = (selecteur) => document.querySelector(selecteur);
 const trouver = (id) => PRODUITS.find((p) => p.id === id);
 
-// Tout ce qui est en HTML par-dessus la 3D : accueil, barre, repères, fiche produit, panier, vue classique.
+// Tout ce qui est en HTML par-dessus la 3D : barre, repères, fiche produit, panier, vue classique.
+// L'écran d'entrée est à part, dans accueil.js.
 export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetureFiche }) {
   const panier = [];
   let produitOuvert = null;
@@ -12,7 +14,6 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
   let mode = '3d';
   let minuterieAide = 0;
 
-  const accueil = $('#accueil');
   const fiche = $('#fiche');
   const panneauPanier = $('#panier');
   const classique = $('#classique');
@@ -32,24 +33,17 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     delete aide.dataset.visible;
   }
 
-  // --- Accueil ---
-  $('#consigne').textContent = tactile
-    ? 'Touchez le sol pour avancer, glissez le doigt pour tourner la vue.'
-    : 'Cliquez sur le sol pour avancer, glissez la souris pour tourner la vue. Les touches ZQSD et les flèches marchent aussi.';
-  const fermerAccueil = () => {
-    accueil.dataset.ferme = '';
-    accueil.inert = true;
-  };
-  $('#entrer').addEventListener('click', () => {
-    fermerAccueil();
-    document.body.dataset.entre = '';
-    surEntrer();
-    annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer', 9000);
-  });
-  $('#entrer-classique').addEventListener('click', () => {
-    fermerAccueil();
-    document.body.dataset.entre = '';
-    changerMode('classique');
+  // --- Écran d'entrée (voir accueil.js) ---
+  const accueil = creerAccueil({
+    surEntrer: () => {
+      document.body.dataset.entre = '';
+      surEntrer();
+      annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer', 9000);
+    },
+    surClassique: () => {
+      document.body.dataset.entre = '';
+      changerMode('classique');
+    },
   });
 
   // --- Modes d'affichage ---
@@ -209,6 +203,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     annoncer,
     masquerAide,
     changerMode,
+    accueil,
     get mode() { return mode; },
   };
 }

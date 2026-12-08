@@ -19,14 +19,23 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 
 | Partie | Fichiers |
 | --- | --- |
-| Entrée du site (écran d'accueil), barre du haut, fiche produit, panier, vue classique | `index.html`, `src/style.css`, `src/interface.js` |
+| **Écran d'entrée du site** | `src/accueil.css`, `src/accueil.js`, et le bloc « ÉCRAN D'ENTRÉE » à la fin de `index.html` |
+| Barre du haut, fiche produit, panier, vue classique | `index.html`, `src/style.css`, `src/interface.js` |
 | Liste des boutiques et des articles | `src/produits.js` |
 | Rue, façades, mobilier urbain | `src/monde.js`, `src/rue.js` |
 | Intérieur d'une boutique | `src/boutique.js` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
 
-L'écran d'accueil est le bloc `<div id="accueil">` à la fin de `index.html`. Ses styles sont dans la partie « Accueil » de `src/style.css`. Le bouton « Entrer » est branché dans `src/interface.js`.
+## Refaire l'écran d'entrée
+
+Tout l'écran d'entrée tient dans trois endroits, et rien d'autre n'a besoin d'être touché :
+
+- `src/accueil.css` : son apparence ;
+- `src/accueil.js` : son comportement ;
+- le bloc entre les commentaires « ÉCRAN D'ENTRÉE : début » et « fin », à la fin de `index.html` : son contenu.
+
+Une seule règle : garder les identifiants `accueil`, `entrer`, `entrer-classique` et `consigne`, et les deux appels `surEntrer` et `surClassique` dans `accueil.js`. C'est ce qui relie l'entrée au reste du site. Les couleurs et polices communes sont en haut de `src/style.css`.
 
 ## Travailler à plusieurs
 

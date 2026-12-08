@@ -9,7 +9,6 @@ import { creerControles } from './controles.js';
 import { creerInterface } from './interface.js';
 
 const canvas = document.querySelector('#scene');
-const accueil = document.querySelector('#accueil');
 let controles = null;
 let aRedessiner = true;
 const redessiner = () => { aRedessiner = true; };
@@ -19,7 +18,7 @@ let voirProduit = (id) => ui.ouvrirFiche(id);
 const ui = creerInterface({
   surEntrer: () => controles?.activer(true),
   surMode: (mode) => {
-    controles?.activer(mode === '3d' && accueil.dataset.ferme !== undefined);
+    controles?.activer(mode === '3d' && ui.accueil.ferme);
     redessiner();
   },
   surVoirProduit: (id) => voirProduit(id),
@@ -32,8 +31,7 @@ try {
 } catch {
   // Pas de 3D sur cet appareil : les boutiques restent visitables en vue classique.
   document.body.dataset.sans3d = '';
-  accueil.dataset.ferme = '';
-  accueil.inert = true;
+  ui.accueil.fermer();
   ui.changerMode('classique');
 }
 

@@ -1,0 +1,56 @@
+/* Écran d'entrée du site. Tout ce qui concerne son apparence est ici.
+   Les couleurs et les polices communes (--papier, --encre, --vert, --serif…) sont définies
+   en haut de style.css ; les boutons (.bouton), le surtitre et le chapeau aussi. */
+
+.accueil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: end center;
+  padding: 16px 16px calc(var(--bas) + 16px);
+  background: rgba(233, 227, 216, 0.45);
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+  transition: opacity 0.5s, visibility 0s 0.5s;
+}
+
+.accueil[data-ferme] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.accueil-carte {
+  width: min(100%, 460px);
+  padding: 28px 24px 22px;
+  border-radius: 22px;
+  background: var(--papier);
+  box-shadow: var(--ombre);
+}
+
+.accueil .bouton.principal { margin-top: 24px; }
+
+.consigne {
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--encre-douce);
+  text-wrap: pretty;
+}
+
+.lien {
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (min-width: 760px) {
+  .accueil { place-items: center; }
+
+  .accueil-carte { padding: 40px 36px 30px; }
+}
