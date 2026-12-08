@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>La rue des boutiques · démo</title>
+  <meta name="description" content="Démo : une rue de boutiques de vêtements en 3D, où l'on se promène et où l'on entre comme en ville.">
+  <meta name="theme-color" content="#f2ede4">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4a3c'/%3E%3Cpath d='M9 12l4-3 3 2 3-2 4 3-2 3-2-1v9h-6v-9l-2 1z' fill='%23f7f3ec'/%3E%3C/svg%3E">
+</head>
+<body data-mode="3d">
+  <canvas id="scene" aria-label="Rue de boutiques en 3D. La vue classique présente les mêmes articles."></canvas>
+  <div id="reperes"></div>
+
+  <header class="barre">
+    <p class="marque">Boutiques 3D <span>démo</span></p>
+    <div class="modes" role="group" aria-label="Affichage">
+      <button type="button" data-mode="3d" aria-pressed="true">Rue 3D</button>
+      <button type="button" data-mode="classique" aria-pressed="false">Vue classique</button>
+    </div>
+    <button type="button" class="bouton-panier" id="ouvrir-panier">Panier <span id="compteur" data-plein="non">0</span></button>
+  </header>
+
+  <p class="aide" id="aide" role="status"></p>
+
+  <main id="classique" hidden>
+    <div class="classique-contenu">
+      <p class="surtitre">Vue classique</p>
+      <h1>Les articles des boutiques</h1>
+      <p class="chapeau">Les mêmes articles que dans la rue 3D, boutique par boutique, sans se déplacer.</p>
+      <div id="rayons"></div>
+      <p class="sans3d">La rue 3D ne peut pas s'afficher sur cet appareil. Tous les articles restent disponibles ici.</p>
+    </div>
+  </main>
+
+  <aside id="fiche" class="panneau" aria-labelledby="fiche-nom">
+    <button type="button" class="fermer" data-fermer aria-label="Fermer la fiche">Fermer</button>
+    <div class="fiche-image" id="fiche-image"></div>
+    <div class="fiche-texte">
+      <p class="surtitre" id="fiche-boutique"></p>
+      <h2 id="fiche-nom"></h2>
+      <p class="fiche-prix" id="fiche-prix"></p>
+      <p id="fiche-description"></p>
+      <dl>
+        <div><dt>Matière</dt><dd id="fiche-matiere"></dd></div>
+        <div><dt>Couleur</dt><dd id="fiche-couleur"></dd></div>
+      </dl>
+      <p class="etiquette-champ" id="titre-tailles">Taille</p>
+      <div class="tailles" id="fiche-tailles" role="group" aria-labelledby="titre-tailles"></div>
+      <button type="button" class="bouton principal" id="ajouter">Ajouter au panier</button>
+      <button type="button" class="bouton secondaire" disabled>Essayer sur mon avatar <span>bientôt</span></button>
+    </div>
+  </aside>
+
+  <aside id="panier" class="panneau" aria-labelledby="panier-titre">
+    <button type="button" class="fermer" data-fermer aria-label="Fermer le panier">Fermer</button>
+    <div class="fiche-texte">
+      <h2 id="panier-titre">Votre panier</h2>
+      <ul id="panier-liste" class="panier-liste"></ul>
+      <p class="panier-total">Total <b id="panier-total">0 €</b></p>
+      <p class="note">Démo : le paiement n'est pas disponible.</p>
+    </div>
+  </aside>
+
+  <div id="accueil" class="accueil">
+    <div class="accueil-carte">
+      <p class="surtitre">Démo</p>
+      <h1>Une rue, quatre boutiques.</h1>
+      <p class="chapeau">Promenez-vous dans la rue, entrez dans une boutique, approchez-vous des articles et ajoutez-les au panier.</p>
+      <button type="button" class="bouton principal" id="entrer">Entrer dans la rue</button>
+      <p class="consigne" id="consigne"></p>
+      <button type="button" class="lien" id="entrer-classique">Préférer la vue classique</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
