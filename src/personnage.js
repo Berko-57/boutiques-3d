@@ -1,9 +1,19 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 
-// Mannequin stylisé, construit en formes simples. Il regarde vers +z dans son repère.
-// Les parties du corps sont rangées par tenue (`haut`, `bas`, `chaussures`) pour pouvoir l'habiller plus tard.
-export function creerPersonnage(kit) {
-  const { matiere, poser } = kit;
+// Le personnage est fabriqué dans Blender (voir blender/personnage.py) : un corps, des vêtements à part, un squelette.
+// Ici, on le charge, on lui donne ses couleurs et on le fait marcher en tournant ses os.
+// Il regarde vers +z dans son repère ; sa gauche est du côté des x positifs.
+// `tenue` : une matière par pièce (peau, cheveux, haut, bas, chaussures, semelle), pour pouvoir l'habiller.
+
+const BAISSE = THREE.MathUtils.degToRad(32); // dans le modèle, les bras sont écartés du corps : on les rabat de cet angle
+const X = new THREE.Vector3(1, 0, 0);
+const Y = new THREE.Vector3(0, 1, 0);
+const Z = new THREE.Vector3(0, 0, 1);
+
+export function creerPersonnage(kit, { surPret } = {}) {
+  const { matiere } = kit;
   const groupe = new THREE.Group();
   const tenue = {
     peau: matiere('#e2c4a6', { roughness: 0.8 }).clone(),
@@ -11,55 +21,8 @@ export function creerPersonnage(kit) {
     haut: matiere('#f1ece2', { roughness: 0.95 }).clone(),
     bas: matiere('#2c3242', { roughness: 0.95 }).clone(),
     chaussures: matiere('#f6f3ec', { roughness: 0.7 }).clone(),
+    semelle: matiere('#fbfaf6', { roughness: 0.6 }).clone(),
   };
-  const sansOmbre = { projette: false, recoit: false };
-  const capsule = (rayon, longueurCorps) => new THREE.CapsuleGeometry(rayon, longueurCorps, 4, 12);
-
-  // Bassin, buste, tête
-  const bassin = new THREE.Group();
-  bassin.position.y = 0.92;
-  groupe.add(bassin);
-  poser(bassin, capsule(0.135, 0.1), tenue.bas, 0, 0, 0, sansOmbre).scale.set(1.15, 1, 0.78);
-  poser(bassin, capsule(0.15, 0.3), tenue.haut, 0, 0.33, 0, sansOmbre).scale.set(1.12, 1, 0.72);
-  poser(bassin, new THREE.CylinderGeometry(0.045, 0.05, 0.09, 12), tenue.peau, 0, 0.61, 0, sansOmbre);
-  const tete = new THREE.Group();
-  tete.position.set(0, 0.73, 0);
-  bassin.add(tete);
-  poser(tete, new THREE.SphereGeometry(0.105, 20, 16), tenue.peau, 0, 0, 0, sansOmbre).scale.set(0.95, 1.08, 1);
-  const chevelure = poser(tete, new THREE.SphereGeometry(0.113, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.56), tenue.cheveux, 0, 0.012, -0.012, sansOmbre);
-  chevelure.rotation.x = -0.35;
-
-  // Bras : épaule, coude
-  const bras = (cote) => {
-    const epaule = new THREE.Group();
-    epaule.position.set(cote * 0.215, 0.5, 0);
-    epaule.rotation.z = cote * 0.07;
-    bassin.add(epaule);
-    poser(epaule, capsule(0.05, 0.2), tenue.haut, 0, -0.13, 0, sansOmbre);
-    const coude = new THREE.Group();
-    coude.position.y = -0.28;
-    epaule.add(coude);
-    poser(coude, capsule(0.042, 0.19), tenue.peau, 0, -0.12, 0, sansOmbre);
-    poser(coude, new THREE.SphereGeometry(0.046, 12, 10), tenue.peau, 0, -0.27, 0, sansOmbre);
-    return { epaule, coude };
-  };
-
-  // Jambes : hanche, genou
-  const jambe = (cote) => {
-    const hanche = new THREE.Group();
-    hanche.position.set(cote * 0.09, 0.9, 0);
-    groupe.add(hanche);
-    poser(hanche, capsule(0.074, 0.3), tenue.bas, 0, -0.21, 0, sansOmbre);
-    const genou = new THREE.Group();
-    genou.position.y = -0.43;
-    hanche.add(genou);
-    poser(genou, capsule(0.058, 0.3), tenue.bas, 0, -0.2, 0, sansOmbre);
-    poser(genou, new THREE.BoxGeometry(0.095, 0.075, 0.25), tenue.chaussures, 0, -0.425, 0.05, sansOmbre);
-    return { hanche, genou };
-  };
-
-  const brasGauche = bras(1), brasDroit = bras(-1);
-  const jambeGauche = jambe(1), jambeDroite = jambe(-1);
 
   // Ombre portée : un simple disque flou sous les pieds, puisque les ombres du décor sont fixes.
   const canvas = document.createElement('canvas');
@@ -79,22 +42,68 @@ export function creerPersonnage(kit) {
   ombre.renderOrder = 1;
   groupe.add(ombre);
 
+  // Les os, par nom. Pour chacun : l'os, sa rotation au repos, et son orientation au repos dans le repère du personnage.
+  const os = {};
+  let hauteurBassin = 0;
+  let pose = { phase: 0, allure: 0 };
+
+  const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
+  new GLTFLoader().setDRACOLoader(draco).loadAsync(`${import.meta.env.BASE_URL}personnage/personnage.glb`).then((modele) => {
+    modele.scene.updateMatrixWorld(true);
+    modele.scene.traverse((objet) => {
+      if (objet.isBone) {
+        const monde = objet.getWorldQuaternion(new THREE.Quaternion());
+        os[objet.name] = { objet, repos: objet.quaternion.clone(), monde, inverse: monde.clone().invert() };
+      }
+      if (objet.isMesh) {
+        const origine = objet.material;
+        if (tenue[origine.name]) objet.material = tenue[origine.name];
+        origine.dispose();
+        // Un personnage qui bouge sort de la boîte calculée au repos : on l'affiche toujours.
+        objet.frustumCulled = false;
+      }
+    });
+    hauteurBassin = os.bassin.objet.position.y;
+    groupe.add(modele.scene);
+    draco.dispose();
+    animer(pose.phase, pose.allure);
+    surPret?.();
+  }).catch((erreur) => {
+    // Sans le modèle, la visite reste possible : seule l'ombre marque la position.
+    console.error("Le personnage n'a pas pu être chargé.", erreur);
+  });
+
+  // Tourne un os d'une rotation donnée dans le repère du personnage (et dans celui de son parent, s'il a tourné).
+  const quaternion = new THREE.Quaternion();
+  const tourner = (nom, rotation) => {
+    const un = os[nom];
+    un.objet.quaternion.copy(un.repos).multiply(quaternion.copy(un.inverse).multiply(rotation).multiply(un.monde));
+  };
+  const rotation = new THREE.Quaternion();
+  const autre = new THREE.Quaternion();
+  const baisse = new THREE.Quaternion();
+  const releve = new THREE.Quaternion();
+
   // Pose de marche. `phase` avance avec la distance parcourue, `allure` va de 0 (immobile) à 1 (marche).
   function animer(phase, allure) {
+    pose = { phase, allure };
+    if (!os.bassin) return; // le modèle n'est pas encore là
     const s = Math.sin(phase), c = Math.cos(phase);
-    jambeGauche.hanche.rotation.x = -s * 0.48 * allure;
-    jambeDroite.hanche.rotation.x = s * 0.48 * allure;
-    jambeGauche.genou.rotation.x = Math.max(0, c) * 0.8 * allure + 0.04;
-    jambeDroite.genou.rotation.x = Math.max(0, -c) * 0.8 * allure + 0.04;
-    brasGauche.epaule.rotation.x = s * 0.38 * allure;
-    brasDroit.epaule.rotation.x = -s * 0.38 * allure;
-    brasGauche.coude.rotation.x = -(0.12 + (0.3 + Math.max(0, -s) * 0.35) * allure);
-    brasDroit.coude.rotation.x = -(0.12 + (0.3 + Math.max(0, s) * 0.35) * allure);
-    bassin.position.y = 0.92 + Math.abs(c) * 0.022 * allure;
-    bassin.rotation.x = 0.06 * allure;
-    bassin.rotation.y = -s * 0.07 * allure;
+    // Autour de x, un angle positif envoie le pied ou la main vers l'arrière.
+    for (const [lettre, cote] of [['G', 1], ['D', -1]]) {
+      const pas = cote * s;
+      baisse.setFromAxisAngle(Z, -cote * BAISSE);
+      releve.copy(baisse).invert();
+      tourner(`cuisse${lettre}`, rotation.setFromAxisAngle(X, -pas * 0.48 * allure));
+      tourner(`tibia${lettre}`, rotation.setFromAxisAngle(X, Math.max(0, cote * c) * 0.8 * allure + 0.04));
+      tourner(`bras${lettre}`, rotation.setFromAxisAngle(X, pas * 0.34 * allure).multiply(baisse));
+      const coude = -(0.1 + (0.22 + Math.max(0, -pas) * 0.25) * allure);
+      tourner(`avantBras${lettre}`, rotation.copy(releve).multiply(autre.setFromAxisAngle(X, coude)).multiply(baisse));
+    }
+    tourner('bassin', rotation.setFromAxisAngle(Y, -s * 0.07 * allure));
+    tourner('colonne', rotation.setFromAxisAngle(Y, s * 0.12 * allure).multiply(autre.setFromAxisAngle(X, 0.05 * allure)));
+    os.bassin.objet.position.y = hauteurBassin + Math.abs(c) * 0.022 * allure;
   }
-  animer(0, 0);
 
   return { groupe, tenue, animer };
 }

@@ -49,7 +49,7 @@ if (renderer) {
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
   const monde = construireMonde(scene, renderer, { leger, surChangement: redessiner });
 
-  const perso = creerPersonnage(monde.kit);
+  const perso = creerPersonnage(monde.kit, { surPret: redessiner });
   scene.add(perso.groupe);
   const nav = creerNavigation({ zones: monde.zones, obstacles: monde.obstacles, rayon: RAYON });
 

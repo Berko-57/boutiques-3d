@@ -25,7 +25,7 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | La rue (immeubles, devantures, sol, mobilier), fabriquée dans Blender | `src/rue.js`, `src/plan-rue.json`, `public/rue/` |
 | Assemblage de la rue et des boutiques, zones où l'on marche | `src/monde.js` |
 | Intérieur des boutiques, fabriqué dans Blender | `src/galerie.js`, `src/plans.json`, `public/boutiques/<boutique>/` |
-| Les scripts Blender : l'intérieur des boutiques, la rue, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/fiches.py` |
+| Les scripts Blender : l'intérieur des boutiques, la rue, le personnage, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/personnage.py`, `blender/fiches.py` |
 | Intérieur simple construit en code (pour une boutique sans modèle Blender) | `src/boutique.js` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
@@ -88,6 +88,18 @@ Pour refaire la rue après une modification (un quart d'heure environ) :
 Sans le mot `web`, le script calcule les images de contrôle de `blender/rendus/rue/`. Avec `apercu` en plus, tout est plus rapide et moins fin, pour régler.
 
 Le modèle étant compressé, le site a besoin d'un décodeur : c'est le dossier `public/draco/`, copié tel quel depuis la bibliothèque three.js.
+
+## Le personnage
+
+Le personnage vient de `blender/personnage.py` : un corps aux proportions humaines (1,75 m), sans visage comme les avatars de la charte, et des vêtements à part (tee-shirt, pantalon, baskets) posés sur un squelette. Le script écrit `public/personnage/personnage.glb` (moins de 100 Ko), en quelques secondes :
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/personnage.py -- web
+```
+
+Sans le mot `web`, il calcule les images de contrôle de `blender/rendus/personnage/`.
+
+Chaque pièce porte une matière à son nom (`peau`, `cheveux`, `haut`, `bas`, `chaussures`, `semelle`). Sur le site, `src/personnage.js` leur donne leur couleur (c'est `tenue`, qui servira à l'essayage) et fait marcher le personnage en tournant ses os : la marche est écrite dans le code, pas dans le modèle.
 
 ## Travailler à plusieurs
 
