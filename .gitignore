@@ -3,3 +3,7 @@ dist
 .vercel
 .env*.local
 .DS_Store
+
+# Scène Blender : recréée par blender/boutique_sity.py
+blender/*.blend
+blender/*.blend1
