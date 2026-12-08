@@ -38,6 +38,7 @@ SORTIE_WEB = os.path.join(ICI, '..', 'public', 'rue')
 MOTS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 APERCU = 'apercu' in MOTS
 WEB = 'web' in MOTS
+SEULS_GENRES = 'genres' in MOTS      # avec « web » : ne refait que les images des genres, en une minute, sans recalculer la lumière
 
 with open(os.path.join(ICI, 'donnees.json'), encoding='utf-8') as fichier:
     BOUTIQUES = json.load(fichier)['boutiques']
@@ -89,9 +90,18 @@ def principal(mat):
 matieres = {}
 
 
-def uni(couleur, rugosite=0.9, metal=0.0):
-    """Matière d'une seule couleur, créée une fois."""
+# De quoi une surface est faite. Le site s'en sert en mode réaliste : il pose sur chaque surface la photo de sa matière.
+# L'ordre compte : c'est le numéro écrit dans les images « genres ».
+GENRES = ['lisse', 'pierre', 'crepi', 'bois', 'boiserie', 'ardoise', 'tuile', 'fonte', 'zinc', 'brique', 'ecorce', 'feuillage']
+
+
+def uni(couleur, rugosite=0.9, metal=0.0, genre=None):
+    """Matière d'une seule couleur, créée une fois. `genre` : de quoi elle est faite (voir GENRES), « lisse » par défaut."""
     cle = (couleur, rugosite, metal)
+    if cle in matieres and genre and matieres[cle].get('genre', genre) != genre:
+        print('GENRE en conflit pour', cle, ':', matieres[cle]['genre'], 'gardé,', genre, 'ignoré')
+    if cle in matieres and genre and 'genre' not in matieres[cle]:
+        matieres[cle]['genre'] = genre
     if cle not in matieres:
         mat = bpy.data.materials.new(f'c {couleur}')
         mat.use_nodes = True
@@ -99,6 +109,8 @@ def uni(couleur, rugosite=0.9, metal=0.0):
         bsdf.inputs['Base Color'].default_value = lin(couleur)
         bsdf.inputs['Roughness'].default_value = rugosite
         bsdf.inputs['Metallic'].default_value = metal
+        if genre:
+            mat['genre'] = genre
         matieres[cle] = mat
     return matieres[cle]
 
@@ -379,7 +391,7 @@ LUEURS = Maille('lueurs', role='lueur')
 FANTOMES = Maille('fantomes', role='fantome')   # l'intérieur des boutiques où l'on entre : il n'est pas livré, il sert au calcul
 TOUTES = [BAS, SOL, HAUT, FEUILLES, VITRES, LUEURS, FANTOMES]
 VERRE = matiere_verre()
-FER = uni('#24282b', 0.45)
+FER = uni('#24282b', 0.45, genre='fonte')
 LUMIERES = []            # (position, taille, puissance) des lampes placées à l'intérieur des boutiques
 
 
@@ -485,7 +497,7 @@ def garde_corps(x1, x2, z, v, hauteur=0.95):
 
 
 def feuillage(maille, centre, rayon, tons, graine, n=12, m=8, echelle=(1, 1, 0.85), bosses=0.16):
-    maille.boule(centre, rayon, uni(tons[int(graine) % len(tons)], 0.95), n=n, m=m, echelle=echelle, bosses=bosses, graine=graine)
+    maille.boule(centre, rayon, uni(tons[int(graine) % len(tons)], 0.95, genre='feuillage'), n=n, m=m, echelle=echelle, bosses=bosses, graine=graine)
 
 
 FER_FIN = lueur('#2c3034')
@@ -508,7 +520,7 @@ def construire_devanture(demi, d):
     """Rez-de-chaussée : piliers, vitrines, porte au centre, bandeau qui porte le nom.
     d : couleur, ouverte (on peut entrer), texte, police, taille, encre, espacement, logo."""
     c = d['couleur']
-    mc, mf, ml = uni(c, 0.6), uni(fonce(c, 0.3), 0.6), uni(clair(c, 0.22), 0.6)
+    mc, mf, ml = uni(c, 0.6, genre='boiserie'), uni(fonce(c, 0.3), 0.6, genre='boiserie'), uni(clair(c, 0.22), 0.6, genre='boiserie')
     pile = 0.95 if demi > 5 else 0.5
     xf = demi - pile                                   # bord extérieur des vitrines
 
@@ -628,10 +640,10 @@ def matiere_logo(image):
 
 
 def pot_de_buis(x, y):
-    pot = uni('#3b4043', 0.7)
+    pot = uni('#3b4043', 0.7, genre='fonte')
     BAS.tour([(0.2, 0), (0.27, 0.46), (0.29, 0.46), (0.29, 0.5), (0.25, 0.5)], pot, centre=(x, y), n=4, lisse=False, decalage=math.pi / 4)
     BAS.tour([(0.25, 0.47), (0.0, 0.48)], uni('#3a3029', 1.0), centre=(x, y), n=4, lisse=False, decalage=math.pi / 4)
-    BAS.boule((x, y, 0.78), 0.3, uni('#4f7246', 0.95), n=14, m=9, bosses=0.06, graine=x * 3 + y)
+    BAS.boule((x, y, 0.78), 0.3, uni('#4f7246', 0.95, genre='feuillage'), n=14, m=9, bosses=0.06, graine=x * 3 + y)
     obstacle(x - 0.22, x + 0.22, y - 0.22, y + 0.22)
 
 
@@ -678,9 +690,9 @@ def construire_fantome(couleur):
 # Six styles d'immeuble. niveaux : hauteur de l'étage et genre de fenêtre
 # (pf = porte-fenêtre, f = fenêtre, a = petite fenêtre d'attique).
 STYLES = {
-    'pierre': dict(mur='#dccfb2', mod='#ece3cf', niveaux=[(3.4, 'pf'), (3.0, 'f')], balcon='filant', chapeau=True, denticules=True,
+    'pierre': dict(mur='#dccfb2', mod='#ece3cf', matiere='pierre', niveaux=[(3.4, 'pf'), (3.0, 'f')], balcon='filant', chapeau=True, denticules=True,
                    toit='mansarde', lucarnes='toutes'),
-    'creme': dict(mur='#ece4d2', mod='#f6f1e6', niveaux=[(3.3, 'pf'), (3.0, 'f'), (2.4, 'a')], balcon='gardecorps', chapeau=True, denticules=True,
+    'creme': dict(mur='#ece4d2', mod='#f6f1e6', matiere='pierre', niveaux=[(3.3, 'pf'), (3.0, 'f'), (2.4, 'a')], balcon='gardecorps', chapeau=True, denticules=True,
                   toit='mansarde', lucarnes='toutes'),
     'ocre': dict(mur='#e3c996', mod='#f0e4c9', volets='#6f8b85', niveaux=[(3.1, 'f'), (2.9, 'f')], fleurs=0.5, toit='tuiles'),
     'rose': dict(mur='#e4cfc2', mod='#f3e9e0', volets='#f1ece4', niveaux=[(3.2, 'pf'), (3.0, 'f')], balcon='gardecorps', fleurs=0.3,
@@ -693,8 +705,8 @@ STYLES = {
 
 def fenetre(xa, xb, za, zb, genre, s, hasard):
     """Une fenêtre : l'embrasure, la menuiserie, les rideaux, l'encadrement, et selon le style volets, garde-corps, fleurs."""
-    mur, mod = uni(s['mur'], 0.92), uni(s['mod'], 0.9)
-    blanc = uni('#f4f1e9', 0.6)
+    mur, mod = uni(s['mur'], 0.92, genre=s.get('matiere', 'crepi')), uni(s['mod'], 0.9)
+    blanc = uni('#f4f1e9', 0.6, genre='boiserie')
     p = 0.16
     yf = Y0 + p
     HAUT.face([(xa, Y0, za), (xa, yf, za), (xa, yf, zb), (xa, Y0, zb)], mod)
@@ -737,7 +749,7 @@ def fenetre(xa, xb, za, zb, genre, s, hasard):
         garde_corps(xa - 0.08, xb + 0.08, za, 0.11)
     volets = s.get('volets')
     if volets and genre != 'a':
-        mv = uni(volets, 0.8)
+        mv = uni(volets, 0.8, genre='boiserie')
         lv = w / 2 - 0.01
         for x1, x2 in ((xa - 0.15 - lv, xa - 0.15), (xb + 0.15, xb + 0.15 + lv)):
             b(x1, x2, 0, 0.028, za, zb, mv, 'y+', HAUT)
@@ -757,7 +769,7 @@ def fenetre(xa, xb, za, zb, genre, s, hasard):
 def construire_etages(demi, s, graine, travees):
     """Les étages d'habitation et le toit, au-dessus d'une devanture."""
     hasard = random.Random(graine)
-    mur, mod = uni(s['mur'], 0.92), uni(s['mod'], 0.9)
+    mur, mod = uni(s['mur'], 0.92, genre=s.get('matiere', 'crepi')), uni(s['mod'], 0.9)
     z = H_BOUTIQUE
     premier_appui = None
     finesse(0.8)
@@ -805,7 +817,7 @@ def construire_etages(demi, s, graine, travees):
     b(-demi, demi, 0, 0.36, H - 0.1, H, mod, 'y+', HAUT)
 
     # Descente d'eau en zinc, au bord du lot.
-    zinc = uni('#98a1a6', 0.45, 0.6)
+    zinc = uni('#98a1a6', 0.45, 0.6, genre='zinc')
     HAUT.cylindre((demi - 0.16, Y0 - 0.09, H_BOUTIQUE + 0.02), (demi - 0.16, Y0 - 0.09, H - 0.5), 0.045, zinc, n=8, bouts=False)
 
     # Murs de côté, visibles quand le voisin est plus bas. Avec les toits, c'est ce qu'on voit le moins bien d'en bas.
@@ -815,10 +827,10 @@ def construire_etages(demi, s, graine, travees):
     HAUT.face([(demi, Y0, H_BOUTIQUE), (demi, fond, H_BOUTIQUE), (demi, fond, H), (demi, Y0, H)], mur)
 
     if s['toit'] == 'mansarde':
-        ardoise = uni('#4c5562', 0.55)
+        ardoise = uni('#4c5562', 0.55, genre='ardoise')
         ya, yb, zb = Y0 - 0.2, Y0 + 0.8, H + 1.9
         HAUT.face([(-demi, ya, H), (demi, ya, H), (demi, yb, zb), (-demi, yb, zb)], ardoise)
-        HAUT.face([(-demi, yb, zb), (demi, yb, zb), (demi, fond, zb + 0.7), (-demi, fond, zb + 0.7)], uni('#8f989d', 0.5, 0.5))
+        HAUT.face([(-demi, yb, zb), (demi, yb, zb), (demi, fond, zb + 0.7), (-demi, fond, zb + 0.7)], uni('#8f989d', 0.5, 0.5, genre='zinc'))
         HAUT.boite(-demi, demi, yb - 0.07, yb + 0.07, zb - 0.04, zb + 0.06, zinc)
         HAUT.face([(-demi, fond, H), (-demi, fond, zb + 0.7), (-demi, yb, zb), (-demi, Y0, H)], mur)
         HAUT.face([(demi, Y0, H), (demi, yb, zb), (demi, fond, zb + 0.7), (demi, fond, H)], mur)
@@ -827,7 +839,7 @@ def construire_etages(demi, s, graine, travees):
             lucarne(x, H, zinc, mod)
         z_souche = zb + 0.2
     else:
-        tuile = uni('#b06a4c', 0.85)
+        tuile = uni('#b06a4c', 0.85, genre='tuile')
         ya, za = Y0 - 0.55, H + 0.02
         HAUT.face([(-demi, ya, za), (demi, ya, za), (demi, fond, za + 2.6), (-demi, fond, za + 2.6)], tuile)
         HAUT.face([(-demi, ya, za - 0.06), (-demi, Y0, za - 0.06), (demi, Y0, za - 0.06), (demi, ya, za - 0.06)], uni('#d9cdb8', 0.9))
@@ -835,13 +847,13 @@ def construire_etages(demi, s, graine, travees):
         n = int(2 * demi / 0.6)
         for k in range(n + 1):
             x = -demi + 0.08 + (2 * demi - 0.16) * k / n
-            HAUT.boite(x - 0.04, x + 0.04, ya + 0.03, Y0, za - 0.16, za - 0.06, uni('#8a6a4a', 0.8), 'y+z+')
+            HAUT.boite(x - 0.04, x + 0.04, ya + 0.03, Y0, za - 0.16, za - 0.06, uni('#8a6a4a', 0.8, genre='bois'), 'y+z+')
         HAUT.face([(-demi, fond, H), (-demi, fond, za + 2.6), (-demi, Y0, H)], mur)
         HAUT.face([(demi, Y0, H), (demi, fond, za + 2.6), (demi, fond, H)], mur)
         z_souche = H + 0.9
 
     # Souches de cheminée.
-    brique = uni('#a9684f', 0.9)
+    brique = uni('#a9684f', 0.9, genre='brique')
     for x in ([-demi + 0.9, demi - 0.9] if demi > 5 else [demi - 0.9]):
         y = Y0 + 1.7
         HAUT.boite(x - 0.26, x + 0.26, y - 0.5, y + 0.5, z_souche - 0.9, z_souche + 1.1, brique, 'z-')
@@ -859,7 +871,7 @@ def lucarne(x, H, zinc, mod):
     z1, z2 = H + 0.3, H + 1.42
     HAUT.boite(x - 0.52, x + 0.52, y1, y2, z1, z2, mod, 'y+z-')
     HAUT.face([(x - 0.4, y1 - 0.004, z1 + 0.12), (x + 0.4, y1 - 0.004, z1 + 0.12), (x + 0.4, y1 - 0.004, z2 - 0.1), (x - 0.4, y1 - 0.004, z2 - 0.1)], uni('#3a434e', 0.4))
-    blanc = uni('#f4f1e9', 0.6)
+    blanc = uni('#f4f1e9', 0.6, genre='boiserie')
     HAUT.boite(x - 0.02, x + 0.02, y1 - 0.025, y1 - 0.004, z1 + 0.12, z2 - 0.1, blanc, 'y+')
     HAUT.boite(x - 0.4, x + 0.4, y1 - 0.025, y1 - 0.004, (z1 + z2) / 2, (z1 + z2) / 2 + 0.03, blanc, 'y+')
     # Petit toit à deux pentes
@@ -1004,7 +1016,7 @@ def arbre(x, y, graine):
         for k in range(4):
             with repere(Matrix.Rotation(k * math.pi / 2, 4, 'Z')):
                 BAS.boite(-0.02, 0.02, 0.24, 0.6, 0, 0.014, FER, 'z-')
-        ecorce = uni('#6d5c4b', 0.95)
+        ecorce = uni('#6d5c4b', 0.95, genre='ecorce')
         BAS.tour([(0.15, 0), (0.115, 0.25), (0.095, 1.4), (0.085, 2.75)], ecorce, n=10)
         sommet = (0.0, 0.0, 2.7)
         for bx, by, bz in ((0.7, 0.2, 3.85), (-0.65, -0.3, 3.95), (0.1, -0.65, 4.0), (-0.1, 0.7, 4.1), (0.1, 0.05, 4.6)):
@@ -1034,7 +1046,7 @@ def lampadaire(x, y, graine):
         for sens in (-1, 1):
             BAS.fil([(0, 0, 2.62), (0, sens * 0.2, 2.8), (0, sens * 0.48, 2.84), (0, sens * 0.55, 2.78)], 0.014, FER, n=5)
             BAS.cylindre((0, sens * 0.55, 2.78), (0, sens * 0.55, 2.6), 0.005, FER, n=4, bouts=False)
-            BAS.boule((0, sens * 0.55, 2.47), 0.17, uni('#3b4043', 0.7), n=10, m=6, echelle=(1, 1, 0.8))
+            BAS.boule((0, sens * 0.55, 2.47), 0.17, uni('#3b4043', 0.7, genre='fonte'), n=10, m=6, echelle=(1, 1, 0.8))
             feuillage(BAS, (0, sens * 0.55, 2.56), 0.24, VERTS, graine=graine + sens, n=10, m=7, echelle=(1, 1, 0.7))
             fleurs(BAS, (0, sens * 0.55, 2.56), 0.26, hasard, nombre=9, hauteur=0.55)
         obstacle(-0.17, 0.17, -0.17, 0.17)
@@ -1042,7 +1054,7 @@ def lampadaire(x, y, graine):
 
 def banc(x, y, angle):
     """Banc à lattes de bois sur piètement en fonte. Il regarde vers les X positifs de son repère."""
-    bois = uni('#a67c52', 0.7)
+    bois = uni('#a67c52', 0.7, genre='bois')
     with repere(place(x, y, angle)):
         for k in range(4):
             xs = -0.2 + k * 0.125
@@ -1064,7 +1076,7 @@ def banc(x, y, angle):
 
 def corbeille(x, y):
     with repere(place(x, y)):
-        gris = uni('#3b4043', 0.6)
+        gris = uni('#3b4043', 0.6, genre='fonte')
         BAS.tour([(0.05, 0), (0.05, 0.12), (0.19, 0.14), (0.21, 0.8), (0.225, 0.8), (0.225, 0.84), (0.19, 0.84)], gris, n=14)
         BAS.tour([(0.19, 0.82), (0.0, 0.81)], uni('#1c1e20', 0.9), n=14, lisse=False)
         obstacle(-0.22, 0.22, -0.22, 0.22)
@@ -1346,6 +1358,23 @@ def cuire(nom, objets, taille):
         teintes[y:y + h, x:x + l] = couleurs[mat]
         numeros[y:y + h, x:x + l] = numero
 
+    # L'image des genres : pour chaque point, de quelle matière est la surface (un numéro, écrit dans le rouge, de 20 en 20).
+    genres = np.zeros((taille, taille, 4), dtype=np.float32)
+    genres[..., 3] = 1.0
+    for x, y, l, h, mat in rectangles:
+        genres[y:y + h, x:x + l, 0] = GENRES.index(mesh.materials[mat].get('genre', 'lisse')) * 20 / 255
+    carte = bpy.data.images.new('genres-' + nom, taille, taille, alpha=False)
+    carte.colorspace_settings.name = 'Non-Color'
+    carte.pixels.foreach_set(genres.ravel())
+    carte.filepath_raw = os.path.join(SORTIE_WEB, f'genres-{nom}.png')
+    carte.file_format = 'PNG'
+    carte.save()
+    bpy.data.images.remove(carte)
+    del genres
+    print(f'GENRES {nom} écrits')
+    if SEULS_GENRES:
+        return []
+
     # Le sol garde son image répétée : il est séparé du reste.
     sol = None
     repetes = {i for i, mat in enumerate(mesh.materials) if mat.name.startswith('tirage')}
@@ -1455,6 +1484,8 @@ def sortir_pour_le_web():
     livres = []
     for nom, objets in groupes.items():
         livres += cuire(nom, objets, taille)
+    if SEULS_GENRES:
+        return      # on ne refait que les images des genres : la lumière et le modèle restent ceux d'avant
     for objet in (textes, logos):
         objet.hide_render = False
     livres += [textes, logos, OBJETS['vitres'], OBJETS['lueurs']]

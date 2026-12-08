@@ -90,8 +90,17 @@ if (renderer) {
 
   // Le mode réaliste (matières, reflets, vent, halo) et la case « Mode léger » qui le coupe.
   // Sur téléphone, le mode léger est coché d'avance ; le choix est gardé d'une visite à l'autre.
-  realisme = creerRealisme({ renderer, scene, camera, kit: monde.kit, cache: [perso.groupe], surChangement: dimensionner });
   const caseLeger = document.getElementById('mode-leger');
+  realisme = creerRealisme({
+    renderer, scene, camera, kit: monde.kit, cache: [perso.groupe], surChangement: dimensionner,
+    // Si l'affichage saccade plusieurs secondes de suite, le site passe de lui-même en mode léger.
+    surSaccade: () => {
+      caseLeger.checked = true;
+      localStorage.setItem('boutik-mode-leger', 'oui');
+      realisme.activer(false);
+      ui.annoncer('Mode léger activé pour plus de fluidité');
+    },
+  });
   const choix = localStorage.getItem('boutik-mode-leger');
   caseLeger.checked = choix ? choix === 'oui' : leger;
   caseLeger.addEventListener('change', () => {
@@ -148,5 +157,5 @@ if (renderer) {
   });
 
   // Accès pour les tests automatisés.
-  window.__boutique = { camera, monde, renderer, controles, nav, realisme, voirProduit: (id) => voirProduit(id) };
+  window.__boutique = { scene, camera, monde, renderer, controles, nav, realisme, voirProduit: (id) => voirProduit(id) };
 }

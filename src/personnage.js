@@ -40,6 +40,7 @@ export function creerPersonnage(kit, { surPret } = {}) {
   ombre.rotation.x = -Math.PI / 2;
   ombre.position.y = 0.022;
   ombre.renderOrder = 1;
+  ombre.name = 'ombre douce'; // le mode réaliste l'atténue quand il dessine la vraie ombre
   groupe.add(ombre);
 
   // Les os, par nom. Pour chacun : l'os, sa rotation au repos, et son orientation au repos dans le repère du personnage.
@@ -61,6 +62,9 @@ export function creerPersonnage(kit, { surPret } = {}) {
         origine.dispose();
         // Un personnage qui bouge sort de la boîte calculée au repos : on l'affiche toujours.
         objet.frustumCulled = false;
+        // En mode réaliste, il porte son ombre au sol et sur lui-même.
+        objet.castShadow = true;
+        objet.receiveShadow = true;
       }
     });
     hauteurBassin = os.bassin.objet.position.y;

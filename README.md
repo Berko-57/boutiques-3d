@@ -106,16 +106,25 @@ Chaque pièce porte une matière à son nom (`peau`, `cheveux`, `haut`, `bas`, `
 
 Par-dessus le décor fabriqué dans Blender, `src/realisme.js` ajoute, quand la machine suit :
 
-- un grain de matière sur tous les murs et les meubles, un moucheté de feuilles sur les arbres ;
-- de vrais pavés photographiés au sol, avec leur relief et un reflet du ciel ;
-- un vrai ciel, et le reflet de la rue dans les vitrines ;
-- le vent dans les arbres et les guirlandes, quelques feuilles qui tombent ;
+- une vraie matière sur chaque surface de la rue, avec son relief : pierre de taille, crépi, bois, boiserie peinte, ardoise, tuile, fonte, zinc, brique, écorce ;
+- de vraies feuilles sur les arbres et les buis (environ 25 000 touffes), agitées par le vent, et quelques feuilles qui tombent ;
+- de vrais pavés photographiés au sol, avec leur épaisseur (les joints sont en creux), quelques flaques qui reflètent la rue, un reflet du ciel ;
+- un vrai ciel, et le reflet de la rue dans les vitrines et sur ce qui brille (laque, fonte, zinc, ardoise) ;
+- l'ombre portée du personnage, au soleil seulement ;
 - un halo autour des ampoules et des lanternes ;
 - un personnage qui s'assombrit à l'ombre et dans les boutiques sombres.
 
-La case « Mode léger », en haut à droite, coupe tout cela : le site s'affiche alors comme avant, et ne calcule une image que quand quelque chose change. Elle est cochée d'avance sur téléphone, et le choix est gardé d'une visite à l'autre.
+La case « Mode léger », en haut à droite, coupe tout cela : le site s'affiche alors comme avant, et ne calcule une image que quand quelque chose change. Elle est cochée d'avance sur téléphone, et le choix est gardé d'une visite à l'autre. Si l'affichage saccade plusieurs secondes de suite, le site la coche de lui-même et le dit.
 
-Les images du mode réaliste sont dans `public/realisme/`. Elles viennent de [Poly Haven](https://polyhaven.com), libres de droits (CC0) : `pavement_05`, `concrete_pavement_02`, `white_stucco`, `autumn_field_puresky`. Elles ne sont chargées que si le mode réaliste est actif.
+**Comment le site sait quelle matière poser.** `blender/rue.py` donne un genre à chaque matière (`uni(..., genre='pierre')`) et écrit, à côté des images de lumière, `public/rue/genres-bas.png` et `genres-haut.png` : même découpage, mais chaque point y porte le numéro de son genre. Pour ne refaire que ces deux images (quelques secondes, sans toucher à la lumière) :
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/rue.py -- web genres
+```
+
+La liste `GENRES` de `src/realisme.js` suit le même ordre que celle de `blender/rue.py` : pour chaque genre, la photo utilisée, la taille du motif, la force des nuances, du relief et de la brillance. Les intérieurs des boutiques n'ont pas encore de genres : ils gardent l'enduit fin.
+
+Les images du mode réaliste sont dans `public/realisme/` (5,5 Mo). Elles viennent de [Poly Haven](https://polyhaven.com), libres de droits (CC0) : `pavement_05`, `concrete_pavement_02`, `white_stucco`, `medieval_blocks_03`, `plastered_wall_05`, `wood_planks`, `grey_roof_tiles_02`, `clay_roof_tiles_02`, `red_brick_03`, `bark_brown_02`, `autumn_field_puresky`. Elles ne sont chargées que si le mode réaliste est actif.
 
 ## Travailler à plusieurs
 
