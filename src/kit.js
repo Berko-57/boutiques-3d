@@ -68,8 +68,65 @@ export function creerKit(renderer) {
     );
   };
 
+  // Charge une image de lumière fabriquée dans Blender. Elle est décodée à part,
+  // puis envoyée à la carte graphique dès son arrivée, et non au moment où on en a besoin.
+  // À utiliser au démarrage : l'envoi d'une grande image arrête l'affichage un instant.
+  const chargerImage = async (url) => {
+    let image;
+    try {
+      image = await new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none' }).loadAsync(url);
+    } catch {
+      // Navigateur ancien : chargement ordinaire.
+      image = await new THREE.ImageLoader().loadAsync(url);
+    }
+    const texture = new THREE.Texture(image);
+    texture.flipY = false; // même sens que les coordonnées du modèle
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = anisotropie;
+    texture.needsUpdate = true;
+    renderer.initTexture(texture);
+    return texture;
+  };
+
+  // La même chose pendant la visite, sans à-coup : l'image est envoyée à la carte graphique par bandes,
+  // une bande par image affichée. D'un seul bloc, une image de 4096 points fige l'écran un bon dixième de seconde.
+  const chargerImageEnDouceur = async (url) => {
+    const options = { imageOrientation: 'none', premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+    let entiere;
+    try {
+      entiere = await createImageBitmap(await (await fetch(url)).blob(), options);
+    } catch {
+      return chargerImage(url); // navigateur ancien : envoi d'un seul bloc
+    }
+    const { width: largeur, height: hauteur } = entiere;
+    // On réserve la place de l'image entière, vide, puis on la remplit bande par bande.
+    const texture = new THREE.DataTexture(null, largeur, hauteur);
+    texture.source.dataReady = false;
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.generateMipmaps = true;
+    texture.mipmapsAutoUpdate = false; // les versions réduites de l'image ne sont calculées qu'à la fin
+    texture.anisotropy = anisotropie;
+    texture.needsUpdate = true;
+    const pas = { x: 1024, y: 512 };
+    for (let y = 0; y < hauteur; y += pas.y) {
+      for (let x = 0; x < largeur; x += pas.x) {
+        const bande = await createImageBitmap(entiere, x, y, Math.min(pas.x, largeur - x), Math.min(pas.y, hauteur - y), options);
+        await new Promise(requestAnimationFrame);
+        const source = new THREE.Texture(bande);
+        if (y + pas.y >= hauteur && x + pas.x >= largeur) texture.mipmapsAutoUpdate = true;
+        renderer.copyTextureToTexture(source, texture, null, new THREE.Vector2(x, y));
+        source.dispose();
+        bande.close();
+      }
+    }
+    entiere.close();
+    return texture;
+  };
+
   return {
-    hasard, anisotropie, matiere, metal, poser, boite, volume, texte,
+    hasard, anisotropie, matiere, metal, poser, boite, volume, texte, chargerImage, chargerImageEnDouceur,
     fusionner: (geometries) => BufferGeometryUtils.mergeGeometries(geometries),
     parquet: textureParquet(hasard, anisotropie),
     miroir: textureDegrade(['#f4f7f8', '#dfe7ea', '#cdd8dc']),

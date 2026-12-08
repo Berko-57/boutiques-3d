@@ -54,23 +54,12 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
 
   const dossier = `${import.meta.env.BASE_URL}rue/`;
   const taille = leger ? 'petite' : 'grande';
-  const chargerLumiere = async (nom) => {
-    const image = await new THREE.TextureLoader().loadAsync(`${dossier}lumiere-${nom}-${taille}.webp`);
-    image.flipY = false; // même sens que les coordonnées du modèle
-    image.colorSpace = THREE.SRGBColorSpace;
-    image.anisotropy = kit.anisotropie;
-    return image;
-  };
+  const chargerLumiere = (nom) => kit.chargerImage(`${dossier}lumiere-${nom}-${taille}.webp`);
 
   // Le modèle est compressé : il faut le décodeur Draco (public/draco, copié depuis three).
   const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
   const chargeur = new GLTFLoader().setDRACOLoader(draco);
   Promise.all([chargeur.loadAsync(`${dossier}rue.glb`), chargerLumiere('bas'), chargerLumiere('haut')]).then(([modele, bas, haut]) => {
-    // Le sol lit l'image de lumière avec son second jeu de coordonnées : le premier porte le dessin des pavés.
-    const basSol = bas.clone();
-    basSol.channel = 1;
-    basSol.needsUpdate = true;
-
     // La lumière étant déjà dans les images, ces matières s'affichent telles quelles, sans éclairage du site.
     const cuit = { toneMapped: false };
     modele.scene.traverse((objet) => {
@@ -82,8 +71,15 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
       if (nom === 'decor bas' || nom === 'decor haut') {
         objet.material = new THREE.MeshBasicMaterial({ map: nom === 'decor bas' ? bas : haut, ...cuit });
       } else if (nom.startsWith('tirage')) {
+        // Le sol a deux jeux de coordonnées : celui du dessin des pavés, puis celui de l'image de lumière.
+        // On les échange, pour que l'image de lumière soit lue par tout le monde avec le premier jeu.
+        const geometrie = objet.geometry;
+        const paves = geometrie.getAttribute('uv');
+        geometrie.setAttribute('uv', geometrie.getAttribute('uv1'));
+        geometrie.setAttribute('uv1', paves);
         origine.map.anisotropy = kit.anisotropie;
-        objet.material = new THREE.MeshBasicMaterial({ map: origine.map, lightMap: basSol, lightMapIntensity: Math.PI, ...cuit });
+        origine.map.channel = 1;
+        objet.material = new THREE.MeshBasicMaterial({ map: origine.map, lightMap: bas, lightMapIntensity: Math.PI, ...cuit });
       } else if (nom.startsWith('logo')) {
         objet.material = new THREE.MeshBasicMaterial({ map: origine.map, transparent: true, depthWrite: false, ...cuit });
       } else if (nom.startsWith('texte') || nom.startsWith('lueur')) {

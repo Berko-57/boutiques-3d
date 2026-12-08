@@ -126,10 +126,26 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
   appointBas.position.set(-5, 2.5, 5);
   scene.add(soleil, appoint, appointBas);
 
-  // À appeler quand le personnage change de lieu (identifiant de la boutique, ou null dans la rue).
-  const surLieu = (id) => {
-    for (const [boutique, preciser] of Object.entries(finitions)) preciser(boutique === id);
+  // À appeler quand le personnage se déplace : `dedans` est la boutique où il se trouve (ou null dans la rue).
+  // Les deux boutiques les plus proches reçoivent leur image de lumière fine. Elle est chargée à l'approche,
+  // pas au moment de passer la porte : c'est ce qui évite un arrêt de l'image en entrant.
+  const fines = [];
+  const surPosition = (x, z, dedans) => {
+    const distance = (lieu) => (lieu.id === dedans ? 0 : Math.hypot(x - lieu.seuil.x, z - lieu.seuil.z));
+    const proches = lieux.filter((lieu) => finitions[lieu.id] && distance(lieu) < 7).sort((a, b) => distance(a) - distance(b));
+    for (const lieu of proches.slice(0, 2)) {
+      if (fines.includes(lieu)) continue;
+      if (fines.length === 2) {
+        // Deux images fines au plus : la nouvelle remplace la plus lointaine, si celle-ci est nettement plus loin.
+        const lointaine = distance(fines[0]) > distance(fines[1]) ? fines[0] : fines[1];
+        if (distance(lointaine) < distance(lieu) + 1.5) continue;
+        fines.splice(fines.indexOf(lointaine), 1);
+        finitions[lointaine.id](false);
+      }
+      fines.push(lieu);
+      finitions[lieu.id](true);
+    }
   };
 
-  return { kit, zones, obstacles, ecrans, masques, ancres, cibles, lieux, surLieu, depart: { x: 0, z: 2.2, cap: Math.PI } };
+  return { kit, zones, obstacles, ecrans, masques, ancres, cibles, lieux, surPosition, depart: { x: 0, z: 2.2, cap: Math.PI } };
 }

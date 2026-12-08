@@ -56,48 +56,38 @@ export function construireGalerie(kit, boutique, { leger, surPret }) {
 
   const dossier = import.meta.env.BASE_URL + boutique.dossier;
 
-  // L'image de lumière : la même pour le décor et pour les articles, qui la lisent
-  // avec leur second jeu de coordonnées (le premier porte leur photo).
-  const chargerLumiere = async (taille) => {
-    const decor = await new THREE.TextureLoader().loadAsync(`${dossier}lumiere-${taille}.webp`);
-    decor.flipY = false; // même sens que les coordonnées du modèle
-    decor.colorSpace = THREE.SRGBColorSpace;
-    decor.anisotropy = kit.anisotropie;
-    const articles = decor.clone();
-    articles.channel = 1;
-    articles.needsUpdate = true;
-    return { decor, articles };
-  };
+  // L'image de lumière : la même pour le décor et pour les articles.
+  // L'image légère arrive au démarrage ; la fine arrive pendant la visite, en douceur.
+  const chargerLumiere = (taille) => kit[taille === 'grande' ? 'chargerImageEnDouceur' : 'chargerImage'](`${dossier}lumiere-${taille}.webp`);
 
   const eclaires = { decor: [], articles: [] }; // les matières qui portent l'image de lumière
   const poser = (lumiere) => {
-    for (const matiere of eclaires.decor) matiere.map = lumiere.decor;
-    for (const matiere of eclaires.articles) matiere.lightMap = lumiere.articles;
+    for (const matiere of eclaires.decor) matiere.map = lumiere;
+    for (const matiere of eclaires.articles) matiere.lightMap = lumiere;
     surPret?.();
   };
 
   let petite = null;   // image légère, toujours en mémoire
-  let grande = null;   // image fine, seulement pendant qu'on est dans la boutique
-  let dedans = false;
+  let grande = null;   // image fine, seulement quand on est dans la boutique ou tout près
+  let voulue = false;
 
-  // Quatre grandes images ne tiendraient pas en mémoire : la fine n'est chargée que pour la boutique où l'on se trouve.
+  // Quatre grandes images ne tiendraient pas en mémoire : la fine n'est chargée que pour les boutiques proches.
+  // Elle est demandée quand on s'approche (voir monde.js) : elle est déjà là quand on passe la porte.
   async function preciser(oui) {
-    if (leger || oui === dedans) return;
-    dedans = oui;
+    if (leger || oui === voulue) return;
+    voulue = oui;
     if (!petite) return; // le modèle n'est pas encore là : ce sera fait à son arrivée
     if (!oui) {
       poser(petite);
-      grande?.decor.dispose();
-      grande?.articles.dispose();
+      grande?.dispose();
       grande = null;
       return;
     }
     try {
       const image = await chargerLumiere('grande');
-      if (!dedans || grande) {
-        // On est ressorti entre-temps, ou l'image est arrivée deux fois.
-        image.decor.dispose();
-        image.articles.dispose();
+      if (!voulue || grande) {
+        // On s'est éloigné entre-temps, ou l'image est arrivée deux fois.
+        image.dispose();
         return;
       }
       grande = image;
@@ -119,11 +109,21 @@ export function construireGalerie(kit, boutique, { leger, surPret }) {
       const couleur = nom.match(/#[0-9a-f]{6}$/i)?.[0];
       if (origine.map) origine.map.anisotropy = kit.anisotropie;
       if (nom === 'decor') {
-        objet.material = new THREE.MeshBasicMaterial({ map: lumiere.decor, ...cuit });
+        objet.material = new THREE.MeshBasicMaterial({ map: lumiere, ...cuit });
         eclaires.decor.push(objet.material);
       } else if (nom.startsWith('photo') || nom.startsWith('tirage')) {
+        // Un article a deux jeux de coordonnées : celui de sa photo, puis celui de l'image de lumière.
+        // On les échange : l'image de lumière, commune à toute la boutique, est ainsi lue par tous avec le premier jeu.
+        const geometrie = objet.geometry;
+        if (!geometrie.userData.echange) {
+          const photo = geometrie.getAttribute('uv');
+          geometrie.setAttribute('uv', geometrie.getAttribute('uv1'));
+          geometrie.setAttribute('uv1', photo);
+          geometrie.userData.echange = true;
+        }
+        origine.map.channel = 1;
         objet.material = new THREE.MeshBasicMaterial({
-          map: origine.map, color: couleur ?? '#ffffff', lightMap: lumiere.articles, lightMapIntensity: Math.PI, ...cuit,
+          map: origine.map, color: couleur ?? '#ffffff', lightMap: lumiere, lightMapIntensity: Math.PI, ...cuit,
           // Articles découpés selon leur photo : les deux faces s'affichent, sinon on verrait au travers sur les bords.
           ...(nom.startsWith('photo') ? { alphaTest: 0.5, side: THREE.DoubleSide } : {}),
         });
@@ -147,9 +147,9 @@ export function construireGalerie(kit, boutique, { leger, surPret }) {
     modele.scene.position.y = 0.004; // juste au-dessus des pavés de la rue, pour que les deux sols ne se mélangent pas
     groupe.add(modele.scene);
     surPret?.();
-    if (dedans) {
-      // On est entré avant l'arrivée du modèle.
-      dedans = false;
+    if (voulue) {
+      // On s'est approché avant l'arrivée du modèle.
+      voulue = false;
       preciser(true);
     }
   }).catch((erreur) => {

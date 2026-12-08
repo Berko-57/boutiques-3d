@@ -91,9 +91,9 @@ if (renderer) {
   function reperer() {
     const { x, z } = controles.position;
     const lieu = monde.lieux.find((l) => x >= l.zone.minX && x <= l.zone.maxX && z >= l.zone.minZ && z <= l.zone.maxZ) ?? null;
+    monde.surPosition(x, z, lieu?.id ?? null);
     if (lieu === lieuCourant) return;
     lieuCourant = lieu;
-    monde.surLieu(lieu?.id ?? null);
     if (lieu) ui.annoncer(lieu.nom);
   }
 
