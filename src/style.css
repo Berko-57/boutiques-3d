@@ -317,6 +317,21 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   height: 78%;
 }
 
+/* Photo d'un article : centrée dans son cadre, jamais déformée. */
+.fiche-image,
+.carte-image,
+.panier-image { position: relative; }
+
+.fiche-image img,
+.carte-image img,
+.panier-image img {
+  position: absolute;
+  inset: 8% 10%;
+  width: 80%;
+  height: 84%;
+  object-fit: contain;
+}
+
 .fiche-texte h2 {
   padding-right: 84px;
   font: 600 24px/1.15 var(--serif);

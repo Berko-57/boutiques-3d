@@ -4,6 +4,11 @@ import { creerAccueil } from './accueil.js';
 
 const $ = (selecteur) => document.querySelector(selecteur);
 const trouver = (id) => PRODUITS.find((p) => p.id === id);
+// Image d'un article : sa photo s'il en a une, sinon un dessin de sa forme.
+const visuel = (p) => (p.photo
+  ? `<img src="${import.meta.env.BASE_URL}${p.photo}" alt="">`
+  : svgVetement(p.forme, p.couleur));
+const libelleTaille = (taille) => (taille.startsWith('Taille') ? taille : `Taille ${taille}`);
 
 // Tout ce qui est en HTML par-dessus la 3D : barre, repères, fiche produit, panier, vue classique.
 // L'écran d'entrée est à part, dans accueil.js.
@@ -68,7 +73,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
       <ul class="grille">${boutique.produits.map((p) => `
         <li>
           <button class="carte" data-produit="${p.id}">
-            <span class="carte-image">${svgVetement(p.forme, p.couleur)}</span>
+            <span class="carte-image">${visuel(p)}</span>
             <span class="carte-nom">${p.nom}</span>
             <span class="carte-prix">${prixFormate(p.prix)}</span>
           </button>
@@ -109,12 +114,13 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     const p = trouver(id);
     produitOuvert = p;
     tailleChoisie = p.tailleParDefaut;
-    $('#fiche-image').innerHTML = svgVetement(p.forme, p.couleur);
+    $('#fiche-image').innerHTML = visuel(p);
     $('#fiche-boutique').textContent = p.nomBoutique;
     $('#fiche-nom').textContent = p.nom;
     $('#fiche-prix').textContent = prixFormate(p.prix);
     $('#fiche-description').textContent = p.description;
-    $('#fiche-matiere').textContent = p.matiere;
+    $('#fiche-matiere').textContent = p.matiere ?? '';
+    $('#fiche-matiere').parentElement.style.display = p.matiere ? '' : 'none';
     $('#fiche-couleur').textContent = p.nomCouleur;
     $('#fiche-tailles').innerHTML = p.tailles.map((t) =>
       `<button type="button" data-taille="${t}" aria-pressed="${t === tailleChoisie}">${t}</button>`).join('');
@@ -149,8 +155,8 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
       liste.innerHTML = panier.map((ligne, i) => {
         const p = trouver(ligne.id);
         return `<li>
-          <span class="panier-image">${svgVetement(p.forme, p.couleur)}</span>
-          <span class="panier-texte"><b>${p.nom}</b><small>${p.nomBoutique} · Taille ${ligne.taille} · ${p.nomCouleur}</small></span>
+          <span class="panier-image">${visuel(p)}</span>
+          <span class="panier-texte"><b>${p.nom}</b><small>${p.nomBoutique} · ${libelleTaille(ligne.taille)} · ${p.nomCouleur}</small></span>
           <span class="panier-prix">${prixFormate(p.prix)}</span>
           <button type="button" class="panier-retirer" data-retirer="${i}" aria-label="Retirer ${p.nom}">Retirer</button>
         </li>`;

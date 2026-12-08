@@ -1,37 +1,41 @@
 // Les boutiques de la rue et leurs articles.
-// Noms, textes et prix sont des exemples : à remplacer par ceux des vraies boutiques.
+// Sity est une vraie marque, avec ses vrais articles et ses vrais prix.
+// Les trois autres boutiques sont des exemples : noms, textes et prix sont à remplacer.
 
 const TAILLES_HAUT = { tailles: ['XS', 'S', 'M', 'L', 'XL'], tailleParDefaut: 'M' };
 const TAILLES_BAS = { tailles: ['36', '38', '40', '42', '44'], tailleParDefaut: '40' };
 
 export const BOUTIQUES = [
   {
-    id: 'atelier-nord',
-    nom: 'Atelier Nord',
-    genre: 'Vêtements de travail et basiques',
-    accent: '#2f4a3c',
-    mur: '#f2ede4',
+    // Vraie marque. Les descriptions décrivent ce que montrent ses photos ; tailles et textes sont à faire valider par la marque.
+    id: 'sity',
+    nom: 'Sity',
+    genre: 'Marque indépendante · Worldwide Sityzen',
+    accent: '#161616',
+    mur: '#eef1ea',
+    // Boutique modélisée dans Blender (style « Galerie », voir galerie.js). Ses fichiers sont dans public/boutiques/sity.
+    style: 'galerie',
+    dossier: 'boutiques/sity/',
+    enseigne: { texte: 'SITY', police: 'sans', graisse: 500, espacement: 44, taille: 0.56 },
+    logo: 'boutiques/sity/logo-clair.webp',
     produits: [
       {
-        id: 'tshirt', forme: 'tshirt', nom: 'T-shirt en coton bio', prix: 29,
-        couleur: '#c8553d', nomCouleur: 'Terracotta',
-        coloris: ['#f1ece2', '#2f4a3c', '#c8553d', '#1f2a44', '#d2a941'],
-        description: 'Coupe droite, col rond, poche poitrine. Un coton épais qui tient au lavage.',
-        matiere: '100 % coton biologique, 180 g/m²', ...TAILLES_HAUT,
+        id: 'camo-shirt', emplacement: 'portant', nom: 'Camo Shirt', prix: 44.95,
+        photo: 'boutiques/sity/camo-shirt.webp', nomCouleur: 'Blanc',
+        description: 'T-shirt blanc à coupe ample. Neuf logos Sity en camouflage imprimés sur le devant.',
+        tailles: ['S', 'M', 'L', 'XL'], tailleParDefaut: 'M',
       },
       {
-        id: 'veste', forme: 'veste', nom: 'Veste de travail en toile', prix: 89,
-        couleur: '#1f2a44', nomCouleur: 'Bleu marine',
-        coloris: ['#1f2a44', '#6b4f3a', '#2f4a3c', '#8a8f98', '#cdb892'],
-        description: 'Veste droite à trois boutons, deux poches à rabat. Se porte ouverte ou fermée.',
-        matiere: 'Toile de coton, 320 g/m²', ...TAILLES_HAUT,
+        id: 'chapka', emplacement: 'buffet', nom: 'Chapka', prix: 29.95,
+        photo: 'boutiques/sity/chapka.webp', nomCouleur: 'Noir',
+        description: 'Chapka noire à l’aspect fourrure, avec le logo Sity en métal sur le devant.',
+        tailles: ['Taille unique'], tailleParDefaut: 'Taille unique',
       },
       {
-        id: 'pantalon', forme: 'pantalon', nom: 'Pantalon droit', prix: 59,
-        couleur: '#cdb892', nomCouleur: 'Beige',
-        coloris: ['#cdb892', '#2b2b2b', '#1f2a44', '#6b7355', '#8a5a44'],
-        description: 'Taille mi-haute, jambe droite. Tombe juste sur la chaussure.',
-        matiere: 'Sergé de coton', ...TAILLES_BAS,
+        id: 'travel-wallet', emplacement: 'socle', nom: 'Travel Wallet', prix: 39.95,
+        photo: 'boutiques/sity/travel-wallet.webp', nomCouleur: 'Gris clair',
+        description: 'Pochette de voyage gris clair au format passeport, marquée « SITY World Access ».',
+        tailles: ['Taille unique'], tailleParDefaut: 'Taille unique',
       },
     ],
   },
@@ -130,4 +134,8 @@ export const BOUTIQUES = [
 export const PRODUITS = BOUTIQUES.flatMap((boutique) =>
   boutique.produits.map((produit) => ({ ...produit, boutique: boutique.id, nomBoutique: boutique.nom })));
 
-export const prixFormate = (prix) => `${prix} €`;
+// 29 -> « 29 € », 44.95 -> « 44,95 € »
+export const prixFormate = (prix) => {
+  const arrondi = Math.round(prix * 100) / 100;
+  return `${Number.isInteger(arrondi) ? arrondi : arrondi.toFixed(2).replace('.', ',')} €`;
+};

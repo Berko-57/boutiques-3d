@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { creerKit, figer, textureDegrade } from './kit.js';
 import { BOUTIQUES } from './produits.js';
 import { construireInterieur, PIECE } from './boutique.js';
+import { construireGalerie } from './galerie.js';
 import { construireCoquille, construireEtages, construireFacade, construireRue, LOT } from './rue.js';
 
 export const RAYON = 0.3; // encombrement du personnage
@@ -14,7 +15,8 @@ const NEUTRES = ['#d9d4c8', '#cdd1d2', '#d6cfc0', '#cfc9bd'];
 
 // Assemble la rue : la chaussée, les boutiques où l'on entre, les boutiques à louer, la lumière.
 // Tout ce qui sert à se déplacer est renvoyé en coordonnées du monde.
-export function construireMonde(scene, renderer, { leger }) {
+// `surChangement` est appelé quand un élément chargé plus tard (modèle, logo) est prêt à être affiché.
+export function construireMonde(scene, renderer, { leger, surChangement }) {
   const kit = creerKit(renderer);
   const zones = [];      // rectangles où le personnage peut se tenir
   const obstacles = [];  // rectangles interdits à l'intérieur des zones
@@ -68,9 +70,13 @@ export function construireMonde(scene, renderer, { leger }) {
       return;
     }
 
-    const interieur = construireInterieur(kit, boutique);
+    const interieur = boutique.style === 'galerie'
+      ? construireGalerie(kit, boutique, { leger, surPret: surChangement })
+      : construireInterieur(kit, boutique);
     lot.add(interieur.groupe);
-    const facade = construireFacade(kit, lot, { nom: boutique.nom, couleur: boutique.accent, ouverte: true });
+    const facade = construireFacade(kit, lot, {
+      nom: boutique.nom, couleur: boutique.accent, ouverte: true, enseigne: boutique.enseigne, logo: boutique.logo, surPret: surChangement,
+    });
     const etages = kit.volume(lot, LOT.largeur, 10, PIECE.profondeur + 0.7, 0, LOT.hauteurBoutique + 5, 0.1);
     lot.updateMatrixWorld(true);
 

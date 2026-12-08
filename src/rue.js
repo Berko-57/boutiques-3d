@@ -19,7 +19,8 @@ const VERRE_ETAGE = '#8496a3';
 
 // Devanture : des piliers, des vitrines, une porte au centre et un bandeau qui porte le nom.
 // `ouverte` : on peut entrer. Sinon la porte est vitrée et fermée.
-export function construireFacade(kit, groupe, { nom, couleur, couleurTexte = '#f7f3ec', ouverte }) {
+// `enseigne` : pour écrire le nom autrement (texte, police, espacement). `logo` : image affichée sur l'enseigne en drapeau.
+export function construireFacade(kit, groupe, { nom, couleur, couleurTexte = '#f7f3ec', ouverte, enseigne: reglages = {}, logo, surPret }) {
   const { matiere, poser, volume } = kit;
   const z = PIECE.profondeur / 2 + 0.125; // milieu de l'épaisseur de la devanture
   const demi = LOT.largeur / 2;
@@ -67,7 +68,8 @@ export function construireFacade(kit, groupe, { nom, couleur, couleurTexte = '#f
     poser(groupe, kit.fusionner(cadre), matiere(ombrer(couleur, -0.35), { roughness: 0.5 }), 0, 0, 0, sansOmbre);
   }
 
-  const enseigne = kit.texte(nom, { largeur: 7.4, hauteur: 0.72, couleur: couleurTexte, police: 'serif', taille: 0.62 });
+  const { texte: texteEnseigne = nom, ...styleEnseigne } = reglages;
+  const enseigne = kit.texte(texteEnseigne, { largeur: 7.4, hauteur: 0.72, couleur: couleurTexte, police: 'serif', taille: 0.62, ...styleEnseigne });
   enseigne.position.set(0, 3.21, z + 0.195);
   groupe.add(enseigne);
 
@@ -78,8 +80,17 @@ export function construireFacade(kit, groupe, { nom, couleur, couleurTexte = '#f
     groupe.add(drapeau);
     poser(drapeau, new THREE.BoxGeometry(0.05, 0.56, 1.12), matiere(couleur, { roughness: 0.6 }), 0, 0, 0, sansOmbre);
     poser(drapeau, new THREE.BoxGeometry(0.03, 0.03, 1.3), kit.metal, 0, 0.33, -0.09, sansOmbre);
+    let imageLogo = null;
+    if (logo) {
+      const texture = new THREE.TextureLoader().load(import.meta.env.BASE_URL + logo, surPret);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.anisotropy = kit.anisotropie;
+      imageLogo = new THREE.MeshBasicMaterial({ map: texture, transparent: true });
+    }
     for (const sens of [1, -1]) {
-      const face = kit.texte(nom, { largeur: 1.04, hauteur: 0.32, couleur: couleurTexte, police: 'serif', taille: 0.44 });
+      const face = imageLogo
+        ? new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.43), imageLogo)
+        : kit.texte(texteEnseigne, { largeur: 1.04, hauteur: 0.32, couleur: couleurTexte, police: 'serif', taille: 0.44, ...styleEnseigne, espacement: 0 });
       face.position.x = sens * 0.027;
       face.rotation.y = (sens * Math.PI) / 2;
       drapeau.add(face);

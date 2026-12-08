@@ -49,7 +49,7 @@ if (renderer) {
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
-  const monde = construireMonde(scene, renderer, { leger });
+  const monde = construireMonde(scene, renderer, { leger, surChangement: redessiner });
   renderer.shadowMap.needsUpdate = true;
 
   const perso = creerPersonnage(monde.kit);

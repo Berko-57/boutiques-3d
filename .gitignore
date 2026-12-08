@@ -7,3 +7,6 @@ dist
 # Scène Blender : recréée par blender/boutique_sity.py
 blender/*.blend
 blender/*.blend1
+
+# Copies de travail des textures, recréées par le script Blender
+blender/textures/web/

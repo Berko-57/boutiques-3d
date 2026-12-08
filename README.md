@@ -23,7 +23,9 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Barre du haut, fiche produit, panier, vue classique | `index.html`, `src/style.css`, `src/interface.js` |
 | Liste des boutiques et des articles | `src/produits.js` |
 | Rue, façades, mobilier urbain | `src/monde.js`, `src/rue.js` |
-| Intérieur d'une boutique | `src/boutique.js` |
+| Intérieur d'une boutique d'exemple (construit en code) | `src/boutique.js` |
+| Intérieur d'une boutique modélisée dans Blender (style « Galerie », celle de Sity) | `src/galerie.js`, `public/boutiques/sity/` |
+| La scène Blender de la boutique Sity | `blender/boutique_sity.py` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
 
@@ -36,6 +38,18 @@ Tout l'écran d'entrée tient dans trois endroits, et rien d'autre n'a besoin d'
 - le bloc entre les commentaires « ÉCRAN D'ENTRÉE : début » et « fin », à la fin de `index.html` : son contenu.
 
 Une seule règle : garder les identifiants `accueil`, `entrer`, `entrer-classique` et `consigne`, et les deux appels `surEntrer` et `surClassique` dans `accueil.js`. C'est ce qui relie l'entrée au reste du site. Les couleurs et polices communes sont en haut de `src/style.css`.
+
+## La boutique Sity et Blender
+
+La boutique Sity n'est pas construite en code comme les autres : elle est modélisée dans Blender par le script `blender/boutique_sity.py`. Le site charge le résultat, rangé dans `public/boutiques/sity/` : le modèle (`boutique.glb`), la lumière déjà calculée (`lumiere-grande.webp`, `lumiere-petite.webp` pour les téléphones) et les photos des articles.
+
+Pas besoin de Blender pour lancer le site : ces fichiers sont dans le dépôt. Blender ne sert que pour modifier la boutique, puis refaire les fichiers :
+
+```bash
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique_sity.py -- web
+```
+
+Sans le mot `web`, le même script calcule les images de contrôle de `blender/rendus/`. Tout ce qui est propre à la marque (logo, couleur, articles) est dans la fiche en tête du script ; le reste est le style « Galerie », réutilisable pour une autre marque.
 
 ## Travailler à plusieurs
 
