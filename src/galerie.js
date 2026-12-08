@@ -111,6 +111,7 @@ export function construireGalerie(kit, boutique, { leger, surPret }) {
       if (nom === 'decor') {
         objet.material = new THREE.MeshBasicMaterial({ map: lumiere, ...cuit });
         eclaires.decor.push(objet.material);
+        kit.habiller(objet, 'decor');
       } else if (nom.startsWith('photo') || nom.startsWith('tirage')) {
         // Un article a deux jeux de coordonnées : celui de sa photo, puis celui de l'image de lumière.
         // On les échange : l'image de lumière, commune à toute la boutique, est ainsi lue par tous avec le premier jeu.
@@ -135,6 +136,7 @@ export function construireGalerie(kit, boutique, { leger, surPret }) {
       } else if (nom === 'verre') {
         objet.material = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.14, depthWrite: false, ...cuit });
         objet.renderOrder = 1;
+        kit.habiller(objet, 'verre');
       } else if (nom === 'miroir') {
         objet.material = new THREE.MeshBasicMaterial({ map: kit.miroir });
       }

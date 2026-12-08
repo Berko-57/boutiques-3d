@@ -5,6 +5,7 @@ import { PRODUITS } from './produits.js';
 import { construireMonde, RAYON } from './monde.js';
 import { creerNavigation } from './navigation.js';
 import { creerPersonnage } from './personnage.js';
+import { creerRealisme } from './realisme.js';
 import { creerControles } from './controles.js';
 import { creerInterface } from './interface.js';
 
@@ -49,6 +50,7 @@ if (renderer) {
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
   const monde = construireMonde(scene, renderer, { leger, surChangement: redessiner });
 
+  let realisme = null;
   const perso = creerPersonnage(monde.kit, { surPret: redessiner });
   scene.add(perso.groupe);
   const nav = creerNavigation({ zones: monde.zones, obstacles: monde.obstacles, rayon: RAYON });
@@ -81,9 +83,22 @@ if (renderer) {
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     renderer.setSize(largeur, hauteur);
+    realisme?.dimensionner(largeur, hauteur);
     redessiner();
   }
   window.addEventListener('resize', dimensionner);
+
+  // Le mode réaliste (matières, reflets, vent, halo) et la case « Mode léger » qui le coupe.
+  // Sur téléphone, le mode léger est coché d'avance ; le choix est gardé d'une visite à l'autre.
+  realisme = creerRealisme({ renderer, scene, camera, kit: monde.kit, cache: [perso.groupe], surChangement: dimensionner });
+  const caseLeger = document.getElementById('mode-leger');
+  const choix = localStorage.getItem('boutik-mode-leger');
+  caseLeger.checked = choix ? choix === 'oui' : leger;
+  caseLeger.addEventListener('change', () => {
+    localStorage.setItem('boutik-mode-leger', caseLeger.checked ? 'oui' : 'non');
+    realisme.activer(!caseLeger.checked);
+  });
+  realisme.activer(!caseLeger.checked);
   dimensionner();
 
   // Dans quelle boutique se trouve le personnage ?
@@ -123,14 +138,15 @@ if (renderer) {
     if (ui.mode !== '3d') return;
     const dt = Math.min(timer.getDelta(), 0.05);
     const enMouvement = controles.actualiser(dt);
-    if (!enMouvement && !aRedessiner) return;
+    // En mode réaliste, le vent ne s'arrête pas : une image à chaque passage. Sinon, seulement quand quelque chose change.
+    if (!enMouvement && !aRedessiner && !realisme.anime) return;
     aRedessiner = false;
     reperer();
     camera.updateMatrixWorld();
-    renderer.render(scene, camera);
+    realisme.rendre(timer.getElapsed(), controles.position);
     placerReperes();
   });
 
   // Accès pour les tests automatisés.
-  window.__boutique = { camera, monde, renderer, controles, nav, voirProduit: (id) => voirProduit(id) };
+  window.__boutique = { camera, monde, renderer, controles, nav, realisme, voirProduit: (id) => voirProduit(id) };
 }

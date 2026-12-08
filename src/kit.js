@@ -125,8 +125,22 @@ export function creerKit(renderer) {
     return texture;
   };
 
+  // Chaque objet du décor fabriqué dans Blender est déclaré ici avec son rôle (décor, sol, verre, lueur, feuillage).
+  // Le mode réaliste (realisme.js) s'en sert pour leur donner leur grain, leurs reflets, leur mouvement.
+  const habilles = [];
+  let surHabille = null;
+  const habiller = (objet, role) => {
+    const fiche = { objet, role };
+    habilles.push(fiche);
+    surHabille?.(fiche);
+  };
+  const ecouterHabilles = (fonction) => {
+    surHabille = fonction;
+    habilles.forEach(fonction);
+  };
+
   return {
-    hasard, anisotropie, matiere, metal, poser, boite, volume, texte, chargerImage, chargerImageEnDouceur,
+    hasard, anisotropie, matiere, metal, poser, boite, volume, texte, chargerImage, chargerImageEnDouceur, habiller, ecouterHabilles,
     fusionner: (geometries) => BufferGeometryUtils.mergeGeometries(geometries),
     parquet: textureParquet(hasard, anisotropie),
     miroir: textureDegrade(['#f4f7f8', '#dfe7ea', '#cdd8dc']),

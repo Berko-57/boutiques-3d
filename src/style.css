@@ -117,6 +117,42 @@ ul { padding: 0; list-style: none; }
   color: var(--papier);
 }
 
+.barre-droite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  align-self: flex-start;
+}
+
+/* La case « Mode léger » : coupe les effets du mode réaliste quand l'affichage saccade. */
+.bascule-leger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  background: var(--papier);
+  box-shadow: var(--ombre);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--encre-douce);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bascule-leger input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--encre);
+  cursor: pointer;
+}
+
+body[data-sans3d] .bascule-leger { display: none; }
+
 .bouton-panier {
   display: flex;
   align-items: center;

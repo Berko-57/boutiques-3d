@@ -70,6 +70,7 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
       const couleur = nom.match(/#[0-9a-f]{6}$/i)?.[0];
       if (nom === 'decor bas' || nom === 'decor haut') {
         objet.material = new THREE.MeshBasicMaterial({ map: nom === 'decor bas' ? bas : haut, ...cuit });
+        kit.habiller(objet, nom === 'decor bas' ? 'decor' : 'feuillage'); // le feuillage des arbres est dans le décor du haut
       } else if (nom.startsWith('tirage')) {
         // Le sol a deux jeux de coordonnées : celui du dessin des pavés, puis celui de l'image de lumière.
         // On les échange, pour que l'image de lumière soit lue par tout le monde avec le premier jeu.
@@ -80,13 +81,16 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
         origine.map.anisotropy = kit.anisotropie;
         origine.map.channel = 1;
         objet.material = new THREE.MeshBasicMaterial({ map: origine.map, lightMap: bas, lightMapIntensity: Math.PI, ...cuit });
+        kit.habiller(objet, nom.includes('dalles') ? 'dalles' : 'paves');
       } else if (nom.startsWith('logo')) {
         objet.material = new THREE.MeshBasicMaterial({ map: origine.map, transparent: true, depthWrite: false, ...cuit });
       } else if (nom.startsWith('texte') || nom.startsWith('lueur')) {
         objet.material = new THREE.MeshBasicMaterial({ color: couleur ?? '#161616', ...cuit });
+        if (nom.startsWith('lueur')) kit.habiller(objet, 'lueur');
       } else if (nom === 'verre') {
         objet.material = new THREE.MeshBasicMaterial({ color: '#dfeaf0', transparent: true, opacity: 0.16, depthWrite: false, ...cuit });
         objet.renderOrder = 1;
+        kit.habiller(objet, 'verre');
       }
       origine.dispose();
     });

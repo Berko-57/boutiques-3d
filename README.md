@@ -28,6 +28,7 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Les scripts Blender : l'intérieur des boutiques, la rue, le personnage, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/personnage.py`, `blender/fiches.py` |
 | Intérieur simple construit en code (pour une boutique sans modèle Blender) | `src/boutique.js` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
+| Le mode réaliste (matières, reflets, vent, halo) et la case « Mode léger » | `src/realisme.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
 
 ## Refaire l'écran d'entrée
@@ -100,6 +101,21 @@ Le personnage vient de `blender/personnage.py` : un corps aux proportions humain
 Sans le mot `web`, il calcule les images de contrôle de `blender/rendus/personnage/`.
 
 Chaque pièce porte une matière à son nom (`peau`, `cheveux`, `haut`, `bas`, `chaussures`, `semelle`). Sur le site, `src/personnage.js` leur donne leur couleur (c'est `tenue`, qui servira à l'essayage) et fait marcher le personnage en tournant ses os : la marche est écrite dans le code, pas dans le modèle.
+
+## Le mode réaliste et le mode léger
+
+Par-dessus le décor fabriqué dans Blender, `src/realisme.js` ajoute, quand la machine suit :
+
+- un grain de matière sur tous les murs et les meubles, un moucheté de feuilles sur les arbres ;
+- de vrais pavés photographiés au sol, avec leur relief et un reflet du ciel ;
+- un vrai ciel, et le reflet de la rue dans les vitrines ;
+- le vent dans les arbres et les guirlandes, quelques feuilles qui tombent ;
+- un halo autour des ampoules et des lanternes ;
+- un personnage qui s'assombrit à l'ombre et dans les boutiques sombres.
+
+La case « Mode léger », en haut à droite, coupe tout cela : le site s'affiche alors comme avant, et ne calcule une image que quand quelque chose change. Elle est cochée d'avance sur téléphone, et le choix est gardé d'une visite à l'autre.
+
+Les images du mode réaliste sont dans `public/realisme/`. Elles viennent de [Poly Haven](https://polyhaven.com), libres de droits (CC0) : `pavement_05`, `concrete_pavement_02`, `white_stucco`, `autumn_field_puresky`. Elles ne sont chargées que si le mode réaliste est actif.
 
 ## Travailler à plusieurs
 

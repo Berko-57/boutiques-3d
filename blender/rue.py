@@ -989,8 +989,12 @@ for k in range(LOTS_PAR_COTE):
 
 # ---------------------------------------------------------------- le mobilier
 
+ARBRES = []     # le pied de chaque arbre, pour le site : c'est là que le vent agite le feuillage
+
+
 def arbre(x, y, graine):
     hasard = random.Random(graine)
+    ARBRES.append((round(x, 3), round(-y, 3)))      # dans le repère du site : x, z
     with repere(place(x, y, hasard.uniform(0, 6.28))):
         # Grille d'arbre en fonte, autour du pied.
         BAS.face([(-0.65, -0.65, 0.006), (0.65, -0.65, 0.006), (0.65, 0.65, 0.006), (-0.65, 0.65, 0.006)], uni('#3a332c', 1.0))
@@ -1471,7 +1475,8 @@ def sortir_pour_le_web():
     # Chaque obstacle : x mini, x maxi, z mini, z maxi.
     lignes = [json.dumps([round(v, 3) for v in (x1, x2, -y2, -y1)]) for x1, x2, y1, y2 in OBSTACLES]
     with open(os.path.join(ICI, '..', 'src', 'plan-rue.json'), 'w', encoding='utf-8') as fichier:
-        fichier.write('{\n "obstacles": [\n  ' + ',\n  '.join(lignes) + '\n ]\n}\n')
+        arbres = ', '.join('[%s, %s]' % pied for pied in ARBRES)
+        fichier.write('{\n "obstacles": [\n  ' + ',\n  '.join(lignes) + '\n ],\n "arbres": [' + arbres + ']\n}\n')
     for nom in sorted(os.listdir(SORTIE_WEB)):
         print('FICHIER', nom, os.path.getsize(os.path.join(SORTIE_WEB, nom)) // 1024, 'Ko')
 

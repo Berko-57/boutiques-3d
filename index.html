@@ -19,7 +19,13 @@
       <button type="button" data-mode="3d" aria-pressed="true">Rue 3D</button>
       <button type="button" data-mode="classique" aria-pressed="false">Vue classique</button>
     </div>
-    <button type="button" class="bouton-panier" id="ouvrir-panier">Panier <span id="compteur" data-plein="non">0</span></button>
+    <div class="barre-droite">
+      <button type="button" class="bouton-panier" id="ouvrir-panier">Panier <span id="compteur" data-plein="non">0</span></button>
+      <label class="bascule-leger" title="À cocher si l'affichage saccade : moins d'effets, plus de fluidité">
+        <input type="checkbox" id="mode-leger">
+        <span>Mode léger</span>
+      </label>
+    </div>
   </header>
 
   <p class="aide" id="aide" role="status"></p>
