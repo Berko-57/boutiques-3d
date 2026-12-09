@@ -20,3 +20,6 @@ blender/rendus/*/2-*.png
 blender/rendus/*/3-*.png
 blender/rendus/*/4-*.png
 blender/rendus/*/5-*.png
+
+# Personnes et animations Rocketbox d'origine : lourdes, remises en place par blender/telecharger-rocketbox.sh
+blender/sources/rocketbox/

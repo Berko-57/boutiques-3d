@@ -5,6 +5,9 @@
 // `produits` : les articles exposés dans la boutique en 3D (leur place vient de Blender, voir src/plans.json).
 // `reserve`  : les articles qu'on ne trouve que dans le catalogue. Ce sont tous des exemples.
 // `histoire` : la marque en une ou deux phrases, pour sa page du catalogue et pour la personne qui tient la boutique.
+// `vendeur`  : la personne derrière le comptoir, à qui l'on peut parler (voir src/vendeurs.js et src/discussion.js).
+//              `nom` s'affiche en titre, `appel` complète « Parler … », `personne` est son modèle 3D
+//              (un fichier de public/personnage/personnes).
 
 const TAILLES_HAUT = { tailles: ['XS', 'S', 'M', 'L', 'XL'], tailleParDefaut: 'M' };
 const TAILLES_BAS = { tailles: ['36', '38', '40', '42', '44'], tailleParDefaut: '40' };
@@ -17,6 +20,8 @@ export const BOUTIQUES = [
     genre: 'Marque indépendante · Worldwide Sityzen',
     // D'après ce que la marque nous a raconté ; à faire valider par elle.
     histoire: 'Sity est née d’un grand voyage en Asie. Au retour, l’envie était là : créer des vêtements pour celles et ceux qui se sentent chez eux partout dans le monde, les Worldwide Sityzens.',
+    // Vraie marque : pas de prénom inventé.
+    vendeur: { nom: 'L’équipe Sity', appel: 'à l’équipe Sity', personne: 'homme-12' },
     accent: '#161616',
     mur: '#eef1ea',
     // dossier : les fichiers de l'intérieur, fabriqués dans Blender (voir blender/boutique.py et src/galerie.js).
@@ -49,6 +54,7 @@ export const BOUTIQUES = [
     nom: 'Maison Colette',
     genre: 'Prêt-à-porter féminin',
     histoire: 'Maison Colette habille le quotidien avec des matières naturelles et des coupes simples, pensées pour durer plus d’une saison.',
+    vendeur: { nom: 'Jeanne', appel: 'à Jeanne', personne: 'femme-14' },
     accent: '#a34d3f',
     mur: '#f5ece6',
     dossier: 'boutiques/maison-colette/',
@@ -113,6 +119,7 @@ export const BOUTIQUES = [
     nom: 'Bleu Minuit',
     genre: 'Laines et denim',
     histoire: 'Bleu Minuit travaille la laine et le denim brut : des pièces sobres et solides, qui se patinent avec le temps.',
+    vendeur: { nom: 'Malo', appel: 'à Malo', personne: 'homme-02' },
     accent: '#1f2a44',
     mur: '#232f4b',
     dossier: 'boutiques/bleu-minuit/',
@@ -177,6 +184,7 @@ export const BOUTIQUES = [
     nom: 'Grand Air',
     genre: 'Sport et plein air',
     histoire: 'Grand Air équipe les sorties en plein air avec des matières recyclées, légères et faciles à vivre.',
+    vendeur: { nom: 'Noé', appel: 'à Noé', personne: 'homme-05' },
     accent: '#b07a1f',
     mur: '#f4efe2',
     dossier: 'boutiques/grand-air/',

@@ -1,0 +1,75 @@
+{
+ "tailles": {
+  "femme-08": 1.735,
+  "femme-14": 1.739,
+  "homme-02": 1.822,
+  "homme-05": 1.812,
+  "homme-09": 1.821,
+  "homme-12": 1.806,
+  "homme-16": 1.809
+ },
+ "f": {
+  "repos": {
+   "duree": 15.533,
+   "distance": 0.0,
+   "pasGauche": 0.15,
+   "bassin": 0.919
+  },
+  "marche": {
+   "duree": 1.2,
+   "distance": 1.457,
+   "pasGauche": 0.194,
+   "bassin": 0.917
+  },
+  "course": {
+   "duree": 0.767,
+   "distance": 2.12,
+   "pasGauche": 0.261,
+   "bassin": 0.871
+  },
+  "parle": {
+   "duree": 27.333,
+   "distance": 0.0,
+   "pasGauche": 0.509,
+   "bassin": 0.919
+  },
+  "assis": {
+   "duree": 33.233,
+   "distance": 0.0,
+   "pasGauche": 0.856,
+   "bassin": 0.611
+  }
+ },
+ "m": {
+  "repos": {
+   "duree": 11.667,
+   "distance": 0.0,
+   "pasGauche": 0.683,
+   "bassin": 0.895
+  },
+  "marche": {
+   "duree": 1.2,
+   "distance": 1.214,
+   "pasGauche": 0.639,
+   "bassin": 0.898
+  },
+  "course": {
+   "duree": 0.733,
+   "distance": 2.112,
+   "pasGauche": 0.773,
+   "bassin": 0.839
+  },
+  "parle": {
+   "duree": 35.567,
+   "distance": 0.0,
+   "pasGauche": 0.645,
+   "bassin": 0.895
+  },
+  "assis": {
+   "duree": 36.1,
+   "distance": 0.0,
+   "pasGauche": 0.494,
+   "bassin": 0.591
+  }
+ }
+}

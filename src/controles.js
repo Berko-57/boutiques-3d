@@ -1,9 +1,13 @@
 import * as THREE from 'three';
 
-const VITESSE = 2.7;            // mètres par seconde
-const VITESSE_COURSE = 5.4;     // en courant, touche Maj enfoncée
-const FOULEE = 0.92;            // mètres par pas
-const FOULEE_COURSE = 1.45;     // en courant, on allonge le pas
+// Vitesses et foulées réglées sur les animations des personnages (voir src/personnage.js et les mesures de
+// public/personnage/animations/reglages.json) : plus vite, les pieds glisseraient.
+const VITESSE = 1.5;            // mètres par seconde
+const VITESSE_COURSE = 3.6;     // en courant : touche Maj enfoncée, ou long trajet demandé d'un clic
+const FOULEE = 0.66;            // mètres par pas
+const FOULEE_COURSE = 1.06;     // en courant, on allonge le pas
+const TRAJET_LONG = 6;          // mètres : au-delà, un trajet demandé d'un clic se fait en courant...
+const TRAJET_COURT = 2.5;       // ...jusqu'à cette distance de l'arrivée
 const HAUTEUR_REGARD = 1.5;     // point que la caméra vise sur le personnage
 const VITESSE_ROTATION = 1.9;   // radians par seconde, aux flèches
 const ELEVATION = { min: 0.04, max: 1.0, depart: 0.22 };
@@ -13,7 +17,7 @@ const ecartAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Le personnage et la caméra qui le suit.
 // Un clic ou un toucher sur le sol pour y aller, un glissement pour tourner autour du personnage,
 // les touches ZQSD ou les flèches en complément sur ordinateur, Maj enfoncée pour courir.
-export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surChangement, surPremierPas }) {
+export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surVendeur, surChangement, surPremierPas }) {
   const depart = monde.depart;
   const etat = {
     actif: false,
@@ -27,6 +31,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     auArrivee: null,
     phase: 0, allure: 0,
     course: 0, // 0 : marche ; 1 : course
+    presse: false, // un long trajet est en cours : on court
     focus: null, poidsFocus: 0,
     temps: 0, dernierGlisser: -10,
     aBouge: false,
@@ -130,6 +135,8 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
 
     const article = raycaster.intersectObjects(monde.cibles, false)[0];
     if (article && article.distance < distanceMur) return { produit: article.object.userData.produitId };
+    const quelquun = raycaster.intersectObjects(monde.interlocuteurs, false)[0];
+    if (quelquun && quelquun.distance < distanceMur) return { vendeur: quelquun.object.userData.vendeur };
 
     const auSol = rayon.intersectPlane(planSol, tmp);
     const distanceSol = auSol ? tmp.distanceTo(rayon.origin) : Infinity;
@@ -167,7 +174,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     }
     if (event.pointerType !== 'mouse') return;
     const vise = viser(event);
-    canvas.style.cursor = vise.produit ? 'pointer' : 'default';
+    canvas.style.cursor = vise.produit || vise.vendeur ? 'pointer' : 'default';
     marqueSurvol.visible = Boolean(vise.sol);
     if (vise.sol) poserMarque(marqueSurvol, vise.sol[0], vise.sol[1]);
     surChangement();
@@ -183,6 +190,9 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     if (vise.produit) {
       premierPas();
       surProduit(vise.produit);
+    } else if (vise.vendeur) {
+      premierPas();
+      surVendeur?.(vise.vendeur);
     } else if (vise.sol) {
       premierPas();
       allerVers(vise.sol[0], vise.sol[1]);
@@ -281,7 +291,15 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
   function actualiser(dt) {
     etat.temps += dt;
     let parcouru = 0;
-    etat.course = THREE.MathUtils.damp(etat.course, majuscule && etat.actif ? 1 : 0, 7, dt);
+    // Ce qu'il reste du trajet demandé d'un clic : s'il est long, le personnage court.
+    let aFaire = 0;
+    let [px, pz] = [etat.x, etat.z];
+    for (const [cx, cz] of etat.chemin) {
+      aFaire += Math.hypot(cx - px, cz - pz);
+      [px, pz] = [cx, cz];
+    }
+    etat.presse = aFaire > (etat.presse ? TRAJET_COURT : TRAJET_LONG);
+    etat.course = THREE.MathUtils.damp(etat.course, (majuscule && etat.actif) || etat.presse ? 1 : 0, 7, dt);
     const allant = THREE.MathUtils.lerp(VITESSE, VITESSE_COURSE, etat.course); // la vitesse du moment
 
     const tourner = Number(touches.has('ArrowLeft')) - Number(touches.has('ArrowRight'));

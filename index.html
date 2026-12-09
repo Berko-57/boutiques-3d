@@ -107,6 +107,23 @@
     </div>
   </aside>
 
+  <!-- DISCUSSION avec la personne qui tient une boutique. Comportement dans src/discussion.js. -->
+  <aside id="discussion" class="panneau bk" aria-labelledby="discussion-nom">
+    <button type="button" class="bk-bouton fermer" data-fermer aria-label="Fermer la discussion"><span data-picto="fermer"></span>Fermer</button>
+    <div class="fiche-texte">
+      <p class="surtitre" id="discussion-boutique"></p>
+      <h2 id="discussion-nom"></h2>
+      <ol class="discussion-fil" id="discussion-fil" aria-live="polite" aria-label="Messages"></ol>
+      <div class="discussion-questions" id="discussion-questions" role="group" aria-label="Questions proposées"></div>
+      <form class="discussion-saisie" id="discussion-saisie">
+        <label class="bk-masque" for="discussion-champ">Votre message</label>
+        <input type="text" id="discussion-champ" autocomplete="off" enterkeyhint="send" placeholder="Écrire un message…" maxlength="200">
+        <button type="submit" class="bk-bouton fonce">Envoyer</button>
+      </form>
+      <p class="bk-note">Démo : les réponses sont écrites à l'avance.</p>
+    </div>
+  </aside>
+
   <!-- MENU DU MONDE : s'ouvre avec le bouton « Menu » ou la touche Échap. Comportement dans src/menu.js.
        La case « Mode léger » garde son identifiant : src/main.js s'en sert. -->
   <dialog id="menu" class="bk bk-dialogue menu" aria-labelledby="menu-titre">

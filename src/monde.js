@@ -11,6 +11,9 @@ const LARGEUR_RUE = 7;
 const LOTS_PAR_COTE = 6; // le premier borde le point de départ, les deux suivants sont les boutiques ouvertes
 const Z_DEBUT = LOT.largeur; // la rue va de z = +10,6 à z = -53
 const Z_FIN = Z_DEBUT - LOTS_PAR_COTE * LOT.largeur;
+// Dans une boutique (façade du côté +z, porte au milieu) : où se tient la personne qui accueille, près du comptoir,
+// le point vers lequel elle est tournée (l'entrée), et à quelle distance on se place pour lui parler.
+const ACCUEIL = { x: 2.0, z: 1.4, versX: 0, versZ: 3.4, distance: 1.5 };
 
 // Assemble la rue : le décor fabriqué dans Blender, les boutiques où l'on entre, et tout ce qui sert à se déplacer.
 // Tout ce qui sert à se déplacer est renvoyé en coordonnées du monde.
@@ -24,6 +27,7 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
   const ancres = {};     // pour chaque article : repère, point à regarder, endroit où se placer
   const cibles = [];     // zones cliquables des articles
   const lieux = [];      // boutiques où l'on entre
+  const interlocuteurs = []; // zones cliquables des vendeurs
   const finitions = {};  // pour chaque boutique : de quoi affiner son image de lumière quand on y entre
 
   scene.background = textureDegrade(['#8fbbe6', '#bcd6ee', '#e4eef5']); // le même ciel que dans Blender
@@ -88,6 +92,30 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
     cibles.push(...interieur.cibles);
     if (interieur.preciser) finitions[boutique.id] = interieur.preciser;
 
+    // La personne qui tient la boutique : debout devant le comptoir, tournée vers l'entrée.
+    // On la voit en passant la porte, et on se place face à elle pour lui parler.
+    let vendeur = null;
+    if (boutique.vendeur && boutique.dossier) {
+      const { x, z, versX, versZ, distance } = ACCUEIL;
+      const zoneClic = kit.volume(lot, 0.8, 1.9, 0.8, x, 0.95, z);
+      zoneClic.userData.vendeur = boutique.id;
+      lot.updateMatrixWorld(true);
+      interlocuteurs.push(zoneClic);
+      obstacles.push(rectMonde(lot, x - 0.35, z - 0.35, x + 0.35, z + 0.35));
+      const versMonde = (px, py, pz) => new THREE.Vector3(px, py, pz).applyMatrix4(lot.matrixWorld);
+      const position = versMonde(x, 0, z);
+      const norme = Math.hypot(versX - x, versZ - z);
+      const poste = versMonde(x + ((versX - x) / norme) * distance, 0, z + ((versZ - z) / norme) * distance);
+      vendeur = {
+        ...boutique.vendeur,
+        position,
+        cap: Math.atan2(poste.x - position.x, poste.z - position.z),
+        poste,
+        regard: versMonde(x, 1.5, z),
+        repere: versMonde(x, 1.98, z),
+      };
+    }
+
     const demiL = PIECE.largeur / 2, demiP = PIECE.profondeur / 2;
     zones.push(
       rectMonde(lot, -demiL + RAYON, -demiP + RAYON, demiL - RAYON, demiP - RAYON),
@@ -99,6 +127,7 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
       nom: boutique.nom,
       zone: rectMonde(lot, -demiL, -demiP, demiL, demiP - 0.25),
       seuil: { x: seuil.x, z: seuil.z },
+      vendeur,
     });
   };
 
@@ -147,5 +176,5 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
     }
   };
 
-  return { kit, zones, obstacles, ecrans, masques, ancres, cibles, lieux, surPosition, depart: { x: 0, z: 2.2, cap: Math.PI } };
+  return { kit, zones, obstacles, ecrans, masques, ancres, cibles, interlocuteurs, lieux, surPosition, depart: { x: 0, z: 2.2, cap: Math.PI } };
 }

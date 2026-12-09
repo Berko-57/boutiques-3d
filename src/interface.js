@@ -2,6 +2,7 @@ import { CATALOGUE, PRODUITS, prixFormate } from './produits.js';
 import { svgVetement } from './formes.js';
 import { creerAccueil } from './accueil.js';
 import { creerCatalogue } from './catalogue.js';
+import { creerDiscussion } from './discussion.js';
 import { creerMenu, panierGarde } from './menu.js';
 import { conseillerTaille } from './tailles.js';
 import { logoBoutik } from './boutik/logo.js';
@@ -17,9 +18,10 @@ const libelleTaille = (taille) => (taille.startsWith('Taille') ? taille : `Taill
 const enMetres = (cm) => `${(cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
 
 // Tout ce qui est en HTML par-dessus la 3D : barre, repères, fiche produit, panier.
-// Le catalogue est dans catalogue.js, le menu dans menu.js, la page d'arrivée dans accueil.js.
+// Le catalogue est dans catalogue.js, le menu dans menu.js, la discussion avec les vendeurs dans discussion.js,
+// la page d'arrivée dans accueil.js.
 // L'habillage suit la charte Boutik (boutik/charte.css), comme la page d'arrivée.
-export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetureFiche, surVisiterBoutique, surPause }) {
+export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, surFermetureFiche, surVisiterBoutique, surPause }) {
   const panier = panierGarde.lire().filter((ligne) => trouver(ligne.id));
   let produitOuvert = null;
   let tailleChoisie = null;
@@ -28,6 +30,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
 
   const fiche = $('#fiche');
   const panneauPanier = $('#panier');
+  const panneaux = [fiche, panneauPanier, $('#discussion')];
   const catalogue = $('#catalogue');
   const aide = $('#aide');
   const reperes = $('#reperes');
@@ -95,7 +98,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     visuel,
     surOuvrir: (id) => ouvrirFiche(id),
     surVisiter: (idBoutique) => {
-      fermer(fiche);
+      panneaux.forEach(fermer);
       changerMode('3d');
       surVisiterBoutique?.(idBoutique);
     },
@@ -112,6 +115,18 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     bouton.addEventListener('click', () => surVoirProduit(p.id));
     reperes.append(bouton);
     boutonsRepere[p.id] = bouton;
+  }
+
+  // Les vendeurs ont le même genre de repère, avec « Parler à … » : main.js les annonce quand la 3D est prête.
+  function ajouterRepereVendeur({ id, appel }) {
+    const bouton = document.createElement('button');
+    bouton.className = 'repere repere-vendeur';
+    bouton.hidden = true;
+    bouton.innerHTML = `<span class="repere-point" aria-hidden="true"></span><span class="repere-texte"><b>Parler ${appel}</b></span>`;
+    bouton.setAttribute('aria-label', `Parler ${appel}`);
+    bouton.addEventListener('click', () => surParler?.(id));
+    reperes.append(bouton);
+    boutonsRepere[`vendeur-${id}`] = bouton;
   }
 
   function placerRepere(id, x, y, visible, proche) {
@@ -164,8 +179,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     choisirTaille(p.tailleParDefaut);
     conseiller(p);
     $('#ajouter-texte').textContent = 'Ajouter au panier';
-    ouvrir(fiche);
-    fermer(panneauPanier);
+    ouvrirSeul(fiche);
     masquerAide();
   }
   $('#fiche-tailles').addEventListener('click', (event) => {
@@ -214,14 +228,25 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     majPanier();
   });
   $('#ouvrir-panier').addEventListener('click', () => {
-    if (panneauPanier.dataset.ouvert !== undefined) {
-      fermer(panneauPanier);
-    } else {
-      fermer(fiche);
-      ouvrir(panneauPanier);
-    }
+    if (panneauPanier.dataset.ouvert !== undefined) fermer(panneauPanier);
+    else ouvrirSeul(panneauPanier);
   });
   majPanier();
+
+  // --- Discussion avec la personne qui tient une boutique (voir discussion.js) ---
+  const discussion = creerDiscussion({
+    surVoirProduit: (id) => surVoirProduit(id),
+    surCatalogue: (idBoutique) => {
+      fermer(discussion.panneau);
+      vueCatalogue.montrerBoutique(idBoutique);
+      changerMode('catalogue');
+    },
+  });
+  function ouvrirDiscussion(idBoutique) {
+    discussion.commencer(idBoutique);
+    ouvrirSeul(discussion.panneau);
+    masquerAide();
+  }
 
   // --- Ouverture et fermeture des panneaux ---
   function ouvrir(panneau) {
@@ -232,8 +257,14 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     const etaitOuvert = panneau.dataset.ouvert !== undefined;
     delete panneau.dataset.ouvert;
     panneau.inert = true;
-    if (etaitOuvert && panneau === fiche) surFermetureFiche?.();
+    // La fiche et la discussion cadrent la caméra de près : en les fermant, elle reprend sa place.
+    if (etaitOuvert && panneau !== panneauPanier && !panneaux.some((autre) => autre !== panneauPanier && autre.dataset.ouvert !== undefined)) surFermetureFiche?.();
     return etaitOuvert;
+  }
+  // Un seul panneau à la fois.
+  function ouvrirSeul(panneau) {
+    ouvrir(panneau);
+    for (const autre of panneaux) if (autre !== panneau) fermer(autre);
   }
   document.querySelectorAll('[data-fermer]').forEach((bouton) =>
     bouton.addEventListener('click', () => fermer(bouton.closest('aside'))));
@@ -242,16 +273,17 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
   // (Quand le menu ou une fenêtre de compte est ouvert, c'est le navigateur qui le ferme.)
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !estEntre() || document.querySelector('dialog[open]')) return;
-    const fermes = [fermer(fiche), fermer(panneauPanier)];
+    const fermes = panneaux.map(fermer);
     if (fermes.some(Boolean)) return;
     event.preventDefault();
     setTimeout(() => menu.ouvrir(), 0);
   });
-  fermer(fiche);
-  fermer(panneauPanier);
+  panneaux.forEach(fermer);
 
   return {
     ouvrirFiche,
+    ouvrirDiscussion,
+    ajouterRepereVendeur,
     fermerFiche: () => fermer(fiche),
     placerRepere,
     annoncer,

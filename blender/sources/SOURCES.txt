@@ -1,0 +1,12 @@
+Modèles 3D venus d'ailleurs.
+
+fauteuil-polyhaven/
+  « Wheelchair 01 », par Garreth Dean, Poly Haven. Licence CC0 1.0 (domaine public).
+  https://polyhaven.com/a/wheelchair_01 · https://polyhaven.com/license
+  Préparé par blender/fauteuil.py (public/personnage/fauteuil.glb).
+
+rocketbox/  (pas dans le dépôt : 280 Mo, remis en place par blender/telecharger-rocketbox.sh)
+  Les personnes et leurs animations : « Microsoft Rocketbox Avatar Library ».
+  Copyright (c) 2020 Microsoft, licence MIT : voir LICENCE-rocketbox.md.
+  https://github.com/microsoft/Microsoft-Rocketbox
+  Préparé par blender/humains.py (public/personnage/personnes et public/personnage/animations).

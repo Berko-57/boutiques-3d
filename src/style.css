@@ -512,6 +512,76 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 
 .panier-total b { font-variant-numeric: tabular-nums; }
 
+/* ---------- Discussion avec un vendeur ---------- */
+
+.discussion-fil {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bulle {
+  max-width: 92%;
+  padding: 10px 14px;
+  border-radius: 16px 16px 16px 4px;
+  background: var(--bk-blanc);
+}
+
+.bulle.client {
+  justify-self: end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--bk-violet-clair);
+}
+
+.bulle-actions { display: grid; justify-items: start; margin-top: 4px; }
+.bulle-actions .bk-lien { min-height: 44px; font-size: 16px; text-align: left; }
+
+.discussion-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.discussion-question {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 2px solid var(--bk-gris-trait);
+  border-radius: 10px;
+  background: var(--bk-blanc);
+  font: 600 16px / 22px var(--bk-titre);
+  text-align: left;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.discussion-question:hover { border-color: var(--bk-violet-fonce); background: var(--bk-violet-clair); }
+
+.discussion-saisie {
+  display: flex;
+  gap: 8px;
+  margin: 16px 0 10px;
+}
+
+.discussion-saisie input {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: var(--trait);
+  border-radius: 999px;
+  background: var(--bk-blanc);
+  color: var(--bk-bleu-nuit);
+  font: 400 17px / 24px var(--bk-texte);
+}
+
+.discussion-saisie input:focus-visible { outline: 3px solid var(--bk-violet-fonce); outline-offset: 2px; }
+.discussion-saisie .bk-bouton { padding: 8px 18px; font-size: 17px; }
+
+/* Le repère d'un vendeur garde toujours son étiquette. */
+.repere-vendeur .repere-point::after { background: var(--bk-bleu-nuit); }
+
 /* ---------- Catalogue ---------- */
 
 #catalogue {

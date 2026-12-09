@@ -24,12 +24,13 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Catalogue (recherche, boutiques, rayons, tri) | `src/catalogue.js`, et le bloc « CATALOGUE » de `index.html` |
 | Menu du monde (compte, mode léger, quitter), touche Échap | `src/menu.js`, et le bloc « MENU DU MONDE » de `index.html` |
 | Taille conseillée d'après l'avatar | `src/tailles.js` |
+| Les personnes qui tiennent les boutiques, et la discussion avec elles (réponses écrites d'avance) | `src/vendeurs.js`, `src/discussion.js`, le bloc « DISCUSSION » de `index.html`, et `vendeur` dans `src/produits.js` |
 | Icônes ajoutées à celles de la page d'arrivée | `src/pictos.js` |
 | Liste des boutiques et des articles | `src/produits.js` |
 | La rue (immeubles, devantures, sol, mobilier), fabriquée dans Blender | `src/rue.js`, `src/plan-rue.json`, `public/rue/` |
 | Assemblage de la rue et des boutiques, zones où l'on marche | `src/monde.js` |
 | Intérieur des boutiques, fabriqué dans Blender | `src/galerie.js`, `src/plans.json`, `public/boutiques/<boutique>/` |
-| Les scripts Blender : l'intérieur des boutiques, la rue, le personnage, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/personnage.py`, `blender/fiches.py` |
+| Les scripts Blender : l'intérieur des boutiques, la rue, le personnage, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/humains.py`, `blender/fauteuil.py`, `blender/fiches.py` |
 | Intérieur simple construit en code (pour une boutique sans modèle Blender) | `src/boutique.js` |
 | Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
 | Le mode réaliste (matières, reflets, vent, halo) et la case « Mode léger » | `src/realisme.js` |
@@ -94,17 +95,26 @@ Sans le mot `web`, le script calcule les images de contrôle de `blender/rendus/
 
 Le modèle étant compressé, le site a besoin d'un décodeur : c'est le dossier `public/draco/`, copié tel quel depuis la bibliothèque three.js.
 
-## Le personnage
+## Les personnages
 
-Le personnage vient de `blender/personnage.py` : un corps aux proportions humaines (1,75 m), sans visage comme les avatars de la charte, et des vêtements à part (tee-shirt, pantalon, baskets) posés sur un squelette. Le script écrit `public/personnage/personnage.glb` (moins de 100 Ko), en quelques secondes :
+L'avatar et les personnes qui tiennent les boutiques sont de vrais humains habillés, avec des animations toutes faites : repos, marche, course, parole, assis. Ils viennent de la bibliothèque **Microsoft Rocketbox** (licence MIT, 115 personnes disponibles). La posture « en fauteuil » assoit l'avatar dans un fauteuil roulant (« Wheelchair 01 » de Garreth Dean, Poly Haven, licence CC0), dont les grandes roues tournent avec la distance parcourue. Les licences sont dans `blender/sources/` (voir `SOURCES.txt`) et dans `public/personnage/`.
+
+Les fichiers d'origine des personnes sont lourds (280 Mo) : ils ne sont pas dans le dépôt. Pour refaire ou ajouter une personne :
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/personnage.py -- web
+sh blender/telecharger-rocketbox.sh    # remet les fichiers d'origine dans blender/sources/rocketbox
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/humains.py
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/fauteuil.py
 ```
 
-Sans le mot `web`, il calcule les images de contrôle de `blender/rendus/personnage/`.
+`blender/humains.py` écrit, dans `public/personnage/` : une personne par fichier (`personnes/femme-08.glb`, images allégées), une animation par fichier en version féminine et masculine (`animations/m-marche.glb`), et `animations/reglages.json` (taille de chaque personne, durée et cadence de chaque animation). Toutes les personnes ont le même squelette : une animation va à n'importe laquelle. Pour ajouter une personne, la choisir sur https://github.com/microsoft/Microsoft-Rocketbox, puis compléter la liste de `blender/telecharger-rocketbox.sh` et `PERSONNES` dans `blender/humains.py`.
 
-Chaque pièce porte une matière à son nom (`peau`, `cheveux`, `haut`, `bas`, `chaussures`, `semelle`). Sur le site, `src/personnage.js` leur donne leur couleur (c'est `tenue`, qui servira à l'essayage) et fait marcher le personnage en tournant ses os : la marche est écrite dans le code, pas dans le modèle.
+Sur le site, `src/personnage.js` charge une personne et mélange ses animations : les pas suivent la distance parcourue, pour que les pieds ne glissent pas. Qui est qui :
+
+- l'avatar du visiteur dépend de la morphologie choisie sur la page d'arrivée (`PERSONNES` dans `src/main.js`), et il est mis à sa taille ;
+- chaque boutique a sa personne (`vendeur.personne` dans `src/produits.js`).
+
+Les vitesses de marche et de course de `src/controles.js` sont réglées sur ces animations. Un long trajet demandé d'un clic se fait en courant.
 
 ## Le mode réaliste et le mode léger
 

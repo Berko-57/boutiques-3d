@@ -7,8 +7,8 @@ import { creerNavigation } from './navigation.js';
 import { creerPersonnage } from './personnage.js';
 import { creerRealisme } from './realisme.js';
 import { creerControles } from './controles.js';
+import { creerVendeurs } from './vendeurs.js';
 import { creerInterface } from './interface.js';
-import { TEINTES, TENUES } from './boutik/avatar.js';
 import { creerVitrine } from './vitrine.js';
 
 const canvas = document.querySelector('#scene');
@@ -22,6 +22,12 @@ let vitrine = null;
 let mondeCharge = null;
 
 let voirProduit = (id) => ui.ouvrirFiche(id);
+let parler = () => {};
+// La personne qui représente le visiteur, selon la morphologie choisie sur la page d'arrivée
+// (fichiers de public/personnage/personnes).
+const PERSONNES = { feminine: 'femme-08', masculine: 'homme-16', neutre: 'homme-09' };
+let finDiscussion = () => {};
+let interlocuteur = null; // la personne à qui l'on parle : tant qu'elle parle, l'image se redessine
 
 const ui = creerInterface({
   surEntrer: ({ avatar, boutique } = {}) => {
@@ -53,7 +59,11 @@ const ui = creerInterface({
     redessiner();
   },
   surVoirProduit: (id) => voirProduit(id),
-  surFermetureFiche: () => controles?.quitterFocus(),
+  surParler: (id) => parler(id),
+  surFermetureFiche: () => {
+    controles?.quitterFocus();
+    finDiscussion();
+  },
 });
 
 let renderer = null;
@@ -80,16 +90,16 @@ if (renderer) {
   mondeCharge = monde;
 
   let realisme = null;
-  const perso = creerPersonnage(monde.kit, { surPret: redessiner });
+  const perso = creerPersonnage(monde.kit, { personne: PERSONNES.neutre, surPret: redessiner });
   scene.add(perso.groupe);
   habillerAvatar = (avatar) => {
     if (!avatar) return;
-    const tenue = TENUES[avatar.tenue] ?? TENUES.orange;
     const imc = avatar.poids / (avatar.taille / 100) ** 2;
     perso.habiller({
-      couleurs: { peau: (TEINTES[avatar.teinte] ?? TEINTES[2]).couleur, haut: tenue.haut, bas: tenue.bas, chaussures: tenue.chaussures },
+      personne: PERSONNES[avatar.morphologie] ?? PERSONNES.neutre,
       taille: avatar.taille,
       corpulence: Math.min(1.35, Math.max(0.85, 1 + (imc - 22) * 0.025)),
+      posture: avatar.posture,
     });
     redessiner();
   };
@@ -98,6 +108,7 @@ if (renderer) {
   controles = creerControles({
     camera, canvas, scene, perso, nav, monde,
     surProduit: (id) => voirProduit(id),
+    surVendeur: (id) => parler(id),
     surChangement: redessiner,
     surPremierPas: () => ui.masquerAide(),
   });
@@ -105,17 +116,45 @@ if (renderer) {
   habillerAvatar(ui.accueil.compte?.avatar);
   window.addEventListener('boutik:avatar', (e) => habillerAvatar(e.detail));
 
-  voirProduit = (id) => {
-    if (ui.mode !== '3d') {
-      ui.ouvrirFiche(id);
-      return;
-    }
-    // La fiche s'ouvre en bas sur téléphone, à droite sur grand écran : on décale le regard pour garder l'article visible.
+  // Un panneau s'ouvre en bas sur téléphone, à droite sur grand écran : on décale le regard pour garder le sujet visible.
+  const decalagePanneau = () => {
     const etroit = window.innerWidth < 760;
     const champVertical = THREE.MathUtils.degToRad(camera.fov);
     const champHorizontal = 2 * Math.atan(Math.tan(champVertical / 2) * camera.aspect);
-    const decalage = etroit ? { lacet: 0, elevation: -0.27 * champVertical } : { lacet: -0.13 * champHorizontal, elevation: 0 };
-    controles.allerVoir(monde.ancres[id], () => ui.ouvrirFiche(id), decalage);
+    return etroit ? { lacet: 0, elevation: -0.27 * champVertical } : { lacet: -0.13 * champHorizontal, elevation: 0 };
+  };
+
+  voirProduit = (id) => {
+    const ancre = monde.ancres[id]; // les articles de la réserve n'ont pas de place dans la boutique
+    if (ui.mode !== '3d' || !ancre) {
+      ui.ouvrirFiche(id);
+      return;
+    }
+    controles.allerVoir(ancre, () => ui.ouvrirFiche(id), decalagePanneau());
+  };
+
+  // Les personnes qui tiennent les boutiques : on marche jusqu'au comptoir, puis la discussion s'ouvre.
+  const vendeurs = creerVendeurs({ kit: monde.kit, scene, lieux: monde.lieux, surPret: redessiner });
+  vendeurs.forEach((vendeur) => ui.ajouterRepereVendeur(vendeur));
+  parler = (id) => {
+    const vendeur = vendeurs.find((v) => v.id === id);
+    if (!vendeur) return;
+    controles.allerVoir(vendeur, () => {
+      interlocuteur = vendeur;
+      vendeur.perso.parler(true);
+      ui.ouvrirDiscussion(id);
+    }, decalagePanneau());
+  };
+  finDiscussion = () => {
+    interlocuteur?.perso.parler(false);
+    interlocuteur = null;
+    redessiner();
+  };
+
+  // Les animations ne tournent que pour ce qu'on voit : l'avatar, et la personne de la boutique où l'on est.
+  const animerPersonnages = (dt) => {
+    perso.actualiser(dt);
+    vendeurs.find((v) => v.id === lieuCourant?.id)?.perso.actualiser(dt);
   };
 
   function dimensionner() {
@@ -161,7 +200,7 @@ if (renderer) {
     monde.surPosition(x, z, lieu?.id ?? null);
     if (lieu === lieuCourant) return;
     lieuCourant = lieu;
-    if (lieu) ui.annoncer(lieu.nom);
+    if (lieu) ui.annoncer(lieu.vendeur ? `${lieu.nom} · Vous pouvez parler ${lieu.vendeur.appel}` : lieu.nom, 5000);
   }
 
   // Les repères ne s'affichent que pour les articles de la boutique où l'on se trouve.
@@ -181,6 +220,19 @@ if (renderer) {
       const visible = devant && Math.abs(point.x) < 1.05 && Math.abs(point.y) < 1.05;
       ui.placerRepere(produit.id, ((point.x + 1) / 2) * largeur, ((1 - point.y) / 2) * hauteur, visible, distance < 6.5);
     }
+    for (const vendeur of vendeurs) {
+      const cle = `vendeur-${vendeur.id}`;
+      if (!lieuCourant || vendeur.id !== lieuCourant.id) {
+        ui.placerRepere(cle, 0, 0, false, false);
+        continue;
+      }
+      point.copy(vendeur.repere).applyMatrix4(camera.matrixWorldInverse);
+      const devant = point.z < -0.4;
+      const distance = point.length();
+      point.copy(vendeur.repere).project(camera);
+      const visible = devant && Math.abs(point.x) < 1.05 && Math.abs(point.y) < 1.05;
+      ui.placerRepere(cle, ((point.x + 1) / 2) * largeur, ((1 - point.y) / 2) * hauteur, visible, distance < 8);
+    }
   }
 
   const timer = new THREE.Timer();
@@ -193,20 +245,22 @@ if (renderer) {
       vitrine.actualiser(dt);
       // Tant que la page d'arrivée est là, c'est la planète qui se dessine : la rue attend.
       if (document.body.dataset.titre !== undefined) return;
+      animerPersonnages(dt);
       camera.updateMatrixWorld();
       realisme.rendre(timer.getElapsed(), controles.position);
       return;
     }
     const enMouvement = controles.actualiser(dt);
     // En mode réaliste, le vent ne s'arrête pas : une image à chaque passage. Sinon, seulement quand quelque chose change.
-    if (!enMouvement && !aRedessiner && !realisme.anime) return;
+    if (!enMouvement && !aRedessiner && !realisme.anime && !interlocuteur) return;
     aRedessiner = false;
     reperer();
+    animerPersonnages(dt);
     camera.updateMatrixWorld();
     realisme.rendre(timer.getElapsed(), controles.position);
     placerReperes();
   });
 
   // Accès pour les tests automatisés.
-  window.__boutique = { scene, camera, monde, renderer, controles, nav, realisme, voirProduit: (id) => voirProduit(id) };
+  window.__boutique = { scene, camera, monde, renderer, controles, nav, realisme, perso, vendeurs, voirProduit: (id) => voirProduit(id), parler: (id) => parler(id) };
 }
