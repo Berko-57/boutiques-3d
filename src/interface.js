@@ -40,9 +40,10 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
 
   // --- Écran d'entrée (voir accueil.js) ---
   const accueil = creerAccueil({
-    surEntrer: () => {
+    // `detail` vaut { user, avatar, simpleMode, boutique } : le compte, l'avatar et la boutique choisie pour commencer.
+    surEntrer: (detail) => {
       document.body.dataset.entre = '';
-      surEntrer();
+      surEntrer(detail);
       annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer · Maj pour courir', 9000);
     },
     surClassique: () => {

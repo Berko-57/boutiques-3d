@@ -588,8 +588,7 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   color: var(--vert);
 }
 
-#classique h1,
-.accueil h1 {
+#classique h1 {
   margin-top: 10px;
   font: 600 clamp(30px, 6vw, 44px) / 1.08 var(--serif);
   letter-spacing: -0.02em;

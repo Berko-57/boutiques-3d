@@ -110,5 +110,13 @@ export function creerPersonnage(kit, { surPret } = {}) {
     os.bassin.objet.position.y = hauteurBassin + Math.abs(c) * (0.022 + 0.04 * course) * allure;
   }
 
-  return { groupe, tenue, animer };
+  // Habille le personnage d'après l'avatar réglé sur la page d'arrivée : couleurs de la tenue et de la peau,
+  // taille (170 cm = taille du modèle) et corpulence (largeur et épaisseur).
+  function habiller({ couleurs, taille = 170, corpulence = 1 } = {}) {
+    for (const [partie, couleur] of Object.entries(couleurs ?? {})) tenue[partie]?.color.set(couleur);
+    const echelle = Math.min(1.3, Math.max(0.65, taille / 170));
+    groupe.scale.set(echelle * corpulence, echelle, echelle * corpulence);
+  }
+
+  return { groupe, tenue, animer, habiller };
 }

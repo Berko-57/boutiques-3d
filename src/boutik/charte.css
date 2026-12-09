@@ -1,0 +1,237 @@
+/* Charte graphique Boutik, version 1 (décembre 2026), traduite en variables pour l'écran.
+   Règles à garder en tête en modifiant ces écrans :
+   - aplats seulement : pas de dégradé, pas de transparence, pas d'ombre portée ;
+   - deux couleurs vives au maximum par écran (violet, vert néon, orange), hors vêtements et avatars ;
+   - le vert néon sert au seul bouton principal de l'écran ;
+   - sur une couleur vive ou sur le blanc cassé, le texte est toujours bleu nuit ;
+   - texte courant jamais sous 16 px, aligné à gauche, interligne 1,5 ;
+   - zones à toucher de 48 px au minimum, repère de focus bien visible. */
+
+:root {
+  /* Palette principale */
+  --bk-blanc-casse: #f3f3f1;
+  --bk-bleu-nuit: #181d30;
+  --bk-violet: #b27ffe;
+  --bk-vert: #cff933;
+  --bk-orange: #ff5a40;
+
+  /* Nuances pour les écrans (jamais sur le logo) */
+  --bk-violet-fonce: #6a2bd9;
+  --bk-violet-clair: #efe5ff;
+  --bk-vert-clair: #f4fed1;
+  --bk-succes: #17693f;
+  --bk-succes-clair: #ddf3e6;
+  --bk-erreur: #b92a14;
+  --bk-erreur-clair: #ffe4df;
+  --bk-gris-texte: #5a6072;
+  --bk-gris-trait: #c9cbd2;
+  --bk-blanc: #ffffff;
+
+  /* Polices : Lexend pour les titres, boutons et chiffres ; Atkinson Hyperlegible pour le texte. */
+  --bk-titre: "Lexend", Verdana, sans-serif;
+  --bk-texte: "Atkinson Hyperlegible", Verdana, sans-serif;
+
+  /* Échelle typographique (ordinateur) */
+  --bk-grand-titre: 700 64px / 68px var(--bk-titre);
+  --bk-titre-2: 700 40px / 46px var(--bk-titre);
+  --bk-sous-titre: 600 24px / 32px var(--bk-titre);
+  --bk-courant: 400 18px / 28px var(--bk-texte);
+  --bk-bouton: 600 18px / 24px var(--bk-titre);
+  --bk-legende: 400 16px / 24px var(--bk-texte);
+
+  --bk-rayon: 12px;
+  --bk-cible: 48px;
+}
+
+@media (max-width: 720px) {
+  :root { --bk-grand-titre: 700 40px / 44px var(--bk-titre); --bk-titre-2: 700 32px / 38px var(--bk-titre); }
+}
+
+.bk {
+  color: var(--bk-bleu-nuit);
+  font: var(--bk-courant);
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.bk :focus-visible {
+  outline: 3px solid var(--bk-violet-fonce);
+  outline-offset: 3px;
+}
+
+.bk-fonce :focus-visible { outline-color: var(--bk-blanc-casse); }
+
+/* --- Boutons --- */
+.bk-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: var(--bk-cible);
+  padding: 12px 22px;
+  border: 2px solid var(--bk-bleu-nuit);
+  border-radius: 999px;
+  background: var(--bk-blanc);
+  color: var(--bk-bleu-nuit);
+  font: var(--bk-bouton);
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s;
+}
+
+.bk-bouton:hover { background: var(--bk-violet-clair); }
+.bk-bouton:active { transform: scale(0.97); }
+.bk-bouton svg { flex: none; }
+
+/* Le seul bouton vert néon de l'écran. */
+.bk-bouton.principal {
+  border-color: var(--bk-vert);
+  background: var(--bk-vert);
+  color: var(--bk-bleu-nuit);
+  padding-inline: 26px;
+}
+
+.bk-bouton.principal:hover { border-color: var(--bk-bleu-nuit); background: var(--bk-vert); }
+
+.bk-bouton.fonce {
+  border-color: var(--bk-bleu-nuit);
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
+}
+
+.bk-bouton.fonce:hover { background: var(--bk-bleu-nuit); border-color: var(--bk-violet); }
+
+.bk-lien {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--bk-cible);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bk-violet-fonce);
+  font: 600 18px / 24px var(--bk-titre);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.bk-lien:hover { color: var(--bk-bleu-nuit); }
+
+.bk-icone {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Champs de formulaire --- */
+.bk-champ { display: grid; gap: 6px; }
+
+.bk-champ label,
+.bk-groupe legend {
+  font: 700 18px / 24px var(--bk-texte);
+}
+
+.bk-aide { font: var(--bk-legende); color: var(--bk-gris-texte); }
+
+.bk-champ input {
+  width: 100%;
+  min-height: var(--bk-cible);
+  padding: 10px 14px;
+  border: 2px solid var(--bk-gris-texte);
+  border-radius: 10px;
+  background: var(--bk-blanc);
+  color: var(--bk-bleu-nuit);
+  font: 400 18px / 26px var(--bk-texte);
+}
+
+.bk-champ input:focus-visible { outline-offset: 1px; border-color: var(--bk-violet-fonce); }
+.bk-champ input[aria-invalid="true"] { border-color: var(--bk-erreur); }
+
+.bk-avec-unite { position: relative; }
+.bk-avec-unite input { padding-right: 56px; }
+.bk-avec-unite span {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font: 600 16px / 1 var(--bk-titre);
+  color: var(--bk-gris-texte);
+  pointer-events: none;
+}
+
+.bk-erreur-champ {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--bk-erreur);
+  font: 700 16px / 24px var(--bk-texte);
+}
+
+.bk-erreur-champ:empty { display: none; }
+.bk-erreur-champ svg { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+
+/* Choix en cartes (boutons radio) */
+.bk-groupe { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; }
+.bk-choix { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.bk-choix label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--bk-cible);
+  padding: 10px 16px;
+  border: 2px solid var(--bk-gris-trait);
+  border-radius: 10px;
+  background: var(--bk-blanc);
+  font: 600 17px / 22px var(--bk-titre);
+  cursor: pointer;
+}
+
+.bk-choix input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.bk-choix label:has(input:checked) {
+  border-color: var(--bk-violet-fonce);
+  background: var(--bk-violet-clair);
+}
+
+.bk-choix label:has(input:checked)::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bk-violet-fonce);
+}
+
+.bk-choix label:has(input:focus-visible) {
+  outline: 3px solid var(--bk-violet-fonce);
+  outline-offset: 3px;
+}
+
+.bk-pastille {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid var(--bk-bleu-nuit);
+  flex: none;
+}
+
+.bk-masque {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

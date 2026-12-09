@@ -8,17 +8,36 @@ import { creerPersonnage } from './personnage.js';
 import { creerRealisme } from './realisme.js';
 import { creerControles } from './controles.js';
 import { creerInterface } from './interface.js';
+import { TEINTES, TENUES } from './boutik/avatar.js';
+import { creerVitrine } from './vitrine.js';
 
 const canvas = document.querySelector('#scene');
 let controles = null;
 let aRedessiner = true;
 const redessiner = () => { aRedessiner = true; };
 
+// Branchés plus bas, quand la 3D est prête : l'avatar de la page d'arrivée, la caméra qui descend dans la rue, le monde.
+let habillerAvatar = () => {};
+let vitrine = null;
+let mondeCharge = null;
+
 let voirProduit = (id) => ui.ouvrirFiche(id);
 
 const ui = creerInterface({
-  surEntrer: () => controles?.activer(true),
+  surEntrer: ({ avatar, boutique } = {}) => {
+    habillerAvatar(avatar);
+    const prendreLaMain = () => {
+      controles?.activer(true);
+      const lieu = boutique && mondeCharge?.lieux.find((l) => l.id === boutique);
+      if (lieu) controles.allerVers(lieu.seuil.x, lieu.seuil.z); // l'avatar marche jusqu'à la boutique choisie
+      redessiner();
+    };
+    // La caméra arrive du ciel (la planète de la page d'arrivée) et vient se poser derrière l'avatar.
+    if (vitrine?.actif) vitrine.descendre({ duree: 3.2, depuisLeCiel: true }).then(prendreLaMain);
+    else prendreLaMain();
+  },
   surMode: (mode) => {
+    if (mode === '3d' && ui.accueil.ferme) vitrine?.arreter();
     controles?.activer(mode === '3d' && ui.accueil.ferme);
     redessiner();
   },
@@ -49,10 +68,22 @@ if (renderer) {
 
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 140);
   const monde = construireMonde(scene, renderer, { leger, surChangement: redessiner });
+  mondeCharge = monde;
 
   let realisme = null;
   const perso = creerPersonnage(monde.kit, { surPret: redessiner });
   scene.add(perso.groupe);
+  habillerAvatar = (avatar) => {
+    if (!avatar) return;
+    const tenue = TENUES[avatar.tenue] ?? TENUES.orange;
+    const imc = avatar.poids / (avatar.taille / 100) ** 2;
+    perso.habiller({
+      couleurs: { peau: (TEINTES[avatar.teinte] ?? TEINTES[2]).couleur, haut: tenue.haut, bas: tenue.bas, chaussures: tenue.chaussures },
+      taille: avatar.taille,
+      corpulence: Math.min(1.35, Math.max(0.85, 1 + (imc - 22) * 0.025)),
+    });
+    redessiner();
+  };
   const nav = creerNavigation({ zones: monde.zones, obstacles: monde.obstacles, rayon: RAYON });
 
   controles = creerControles({
@@ -61,6 +92,9 @@ if (renderer) {
     surChangement: redessiner,
     surPremierPas: () => ui.masquerAide(),
   });
+  vitrine = creerVitrine({ camera, controles });
+  habillerAvatar(ui.accueil.compte?.avatar);
+  window.addEventListener('boutik:avatar', (e) => habillerAvatar(e.detail));
 
   voirProduit = (id) => {
     if (ui.mode !== '3d') {
@@ -146,6 +180,14 @@ if (renderer) {
     timer.update();
     if (ui.mode !== '3d') return;
     const dt = Math.min(timer.getDelta(), 0.05);
+    if (vitrine.actif) {
+      vitrine.actualiser(dt);
+      // Tant que la page d'arrivée est là, c'est la planète qui se dessine : la rue attend.
+      if (document.body.dataset.titre !== undefined) return;
+      camera.updateMatrixWorld();
+      realisme.rendre(timer.getElapsed(), controles.position);
+      return;
+    }
     const enMouvement = controles.actualiser(dt);
     // En mode réaliste, le vent ne s'arrête pas : une image à chaque passage. Sinon, seulement quand quelque chose change.
     if (!enMouvement && !aRedessiner && !realisme.anime) return;
