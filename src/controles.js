@@ -10,6 +10,8 @@ const TRAJET_LONG = 6;          // mètres : au-delà, un trajet demandé d'un c
 const TRAJET_COURT = 2.5;       // ...jusqu'à cette distance de l'arrivée
 const HAUTEUR_REGARD = 1.5;     // point que la caméra vise sur le personnage
 const VITESSE_ROTATION = 1.9;   // radians par seconde, aux flèches
+const PLEINE_MARCHE_MANETTE = 0.55; // joystick poussé à plus de la moitié : on marche à pleine vitesse
+const COURSE_MANETTE = 0.92;    // poussé à fond : on court
 const ELEVATION = { min: 0.04, max: 1.0, depart: 0.22 };
 
 const ecartAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
@@ -17,7 +19,8 @@ const ecartAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Le personnage et la caméra qui le suit.
 // Un clic ou un toucher sur le sol pour y aller, un glissement pour tourner autour du personnage,
 // les touches ZQSD ou les flèches en complément sur ordinateur, Maj enfoncée pour courir.
-export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surVendeur, surChangement, surPremierPas }) {
+// Sur écran tactile, le joystick (src/manette.js) fait le travail des touches : il passe par `diriger`.
+export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surVendeur, surChangement, surPremierPas, surActivation }) {
   const depart = monde.depart;
   const etat = {
     actif: false,
@@ -37,6 +40,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     aBouge: false,
   };
   const touches = new Set();
+  const manette = { x: 0, y: 0 }; // ce que demande le joystick : x vers la droite, y vers l'avant, de -1 à 1
   const raycaster = new THREE.Raycaster();
   const pointeur = new THREE.Vector2();
   const planSol = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -299,7 +303,8 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
       [px, pz] = [cx, cz];
     }
     etat.presse = aFaire > (etat.presse ? TRAJET_COURT : TRAJET_LONG);
-    etat.course = THREE.MathUtils.damp(etat.course, (majuscule && etat.actif) || etat.presse ? 1 : 0, 7, dt);
+    const pousse = Math.hypot(manette.x, manette.y); // 0 : joystick lâché ; 1 : poussé à fond
+    etat.course = THREE.MathUtils.damp(etat.course, (majuscule && etat.actif) || etat.presse || pousse > COURSE_MANETTE ? 1 : 0, 7, dt);
     const allant = THREE.MathUtils.lerp(VITESSE, VITESSE_COURSE, etat.course); // la vitesse du moment
 
     const tourner = Number(touches.has('ArrowLeft')) - Number(touches.has('ArrowRight'));
@@ -309,8 +314,8 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
       etat.dernierGlisser = etat.temps;
     }
 
-    const avancer = Number(touches.has('KeyW') || touches.has('ArrowUp')) - Number(touches.has('KeyS') || touches.has('ArrowDown'));
-    const cote = Number(touches.has('KeyD')) - Number(touches.has('KeyA'));
+    const avancer = Number(touches.has('KeyW') || touches.has('ArrowUp')) - Number(touches.has('KeyS') || touches.has('ArrowDown')) + manette.y;
+    const cote = Number(touches.has('KeyD')) - Number(touches.has('KeyA')) + manette.x;
 
     if (avancer || cote) {
       arreter();
@@ -319,8 +324,10 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
       let vx = -Math.sin(etat.lacet) * avancer + Math.cos(etat.lacet) * cote;
       let vz = -Math.cos(etat.lacet) * avancer - Math.sin(etat.lacet) * cote;
       const norme = Math.hypot(vx, vz) || 1;
-      vx = (vx / norme) * allant * dt;
-      vz = (vz / norme) * allant * dt;
+      // Au clavier, on va toujours à la vitesse du moment ; au joystick, peu poussé, on va moins vite.
+      const elan = touches.size > 0 ? 1 : Math.min(1, pousse / PLEINE_MARCHE_MANETTE);
+      vx = (vx / norme) * allant * elan * dt;
+      vz = (vz / norme) * allant * elan * dt;
       const avant = [etat.x, etat.z];
       if (nav.estLibre(etat.x + vx, etat.z + vz)) {
         etat.x += vx; etat.z += vz;
@@ -382,10 +389,20 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     quitterFocus,
     get position() { return { x: etat.x, z: etat.z }; },
     get focus() { return Boolean(etat.focus); },
+    // Le joystick : la direction demandée, par rapport à la caméra.
+    diriger(x, y) {
+      if (!etat.actif) x = y = 0;
+      manette.x = x;
+      manette.y = y;
+      if (x || y) premierPas();
+      surChangement();
+    },
     activer(actif) {
       etat.actif = actif;
+      surActivation?.(actif);
       if (!actif) {
         touches.clear();
+        manette.x = manette.y = 0;
         glisser = null;
         marqueSurvol.visible = false;
       }

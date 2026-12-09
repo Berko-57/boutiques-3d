@@ -38,15 +38,17 @@ function champ({ id, etiquette, type = 'text', valeur = '', aide = '', unite = '
   </div>`;
 }
 
-function choix({ nom, legende, aide = '', options, valeur }) {
+// `nuancier` : les choix sont des ronds de couleur seuls ; le nom de celui qui est choisi s'écrit à côté de la légende.
+function choix({ nom, legende, aide = '', options, valeur, nuancier = false }) {
+  const choisi = options.find((o) => String(o.valeur) === String(valeur));
   return `<fieldset class="bk-groupe" ${aide ? `aria-describedby="${nom}-aide"` : ''}>
-    <legend>${legende}</legend>
+    <legend>${legende}${nuancier ? `<span class="bk-choisi" data-choisi="${nom}" aria-hidden="true">${choisi?.texte ?? ''}</span>` : ''}</legend>
     ${aide ? `<p class="bk-aide" id="${nom}-aide">${aide}</p>` : ''}
-    <div class="bk-choix">
-      ${options.map((o) => `<label>
+    <div class="bk-choix ${nuancier ? 'bk-nuancier' : ''}">
+      ${options.map((o) => `<label ${nuancier ? `title="${o.texte}"` : ''}>
         <input type="radio" name="${nom}" value="${o.valeur}" ${String(o.valeur) === String(valeur) ? 'checked' : ''}>
         ${o.pastille ? `<span class="bk-pastille" style="background:${o.pastille}" aria-hidden="true"></span>` : ''}
-        ${o.texte}
+        ${nuancier ? `<span class="bk-masque" data-nom>${o.texte}</span>` : o.texte}
       </label>`).join('')}
     </div>
   </fieldset>`;
@@ -94,15 +96,18 @@ export function creerCompte({ surChangement }) {
 
   // --- Affichage ---
   function enTete(titre) {
-    const onglets = mode === 'avatar' ? '' : `<div class="bk-onglets" role="group" aria-label="Compte">
+    // Passer de « créer » à « se connecter » n'a de sens qu'au début.
+    const onglets = mode === 'avatar' || (mode === 'creation' && etape > 1) ? '' : `<div class="bk-onglets" role="group" aria-label="Compte">
       <button type="button" class="bk-onglet" data-action="onglet-connexion" aria-pressed="${mode === 'connexion'}">Se connecter</button>
       <button type="button" class="bk-onglet" data-action="onglet-creation" aria-pressed="${mode === 'creation'}">Créer un compte</button>
     </div>`;
     return `<div class="bk-dialogue-haut">
       ${onglets}
-      <button type="button" class="bk-bouton bk-fermer" data-action="fermer">${icone('fermer')}Fermer</button>
+      ${onglets ? '' : suivi()}
+      <button type="button" class="bk-bouton bk-fermer" data-action="fermer">${icone('fermer')}<span>Fermer</span></button>
     </div>
-    <h2 class="bk-dialogue-titre" id="bk-dialogue-titre" tabindex="-1">${titre}</h2>`;
+    ${onglets ? suivi() : ''}
+    <h2 class="bk-dialogue-titre" id="bk-dialogue-titre" tabindex="-1">${mode === 'creation' ? `<span class="bk-masque">Étape ${etape} sur 3 : </span>` : ''}${titre}</h2>`;
   }
 
   function suivi() {
@@ -112,7 +117,7 @@ export function creerCompte({ surChangement }) {
         const n = i + 1;
         const statut = n < etape ? 'fait' : n === etape ? 'actuelle' : 'a-venir';
         return `<li data-statut="${statut}" ${n === etape ? 'aria-current="step"' : ''}>
-          <span class="bk-etape-numero" aria-hidden="true">${n < etape ? icone('valide', { taille: 20 }) : n}</span>
+          <span class="bk-etape-numero" aria-hidden="true">${n < etape ? icone('valide', { taille: 18 }) : n}</span>
           <span>${nom}${n < etape ? '<span class="bk-masque"> (terminée)</span>' : ''}</span>
         </li>`;
       }).join('')}
@@ -137,7 +142,7 @@ export function creerCompte({ surChangement }) {
 
   function vueInformations() {
     const b = brouillon.user;
-    return `${enTete(`Étape 1 sur 3 : vos informations`)}${suivi()}${RESUME}
+    return `${enTete('Créez votre compte')}${RESUME}
       <form class="bk-formulaire bk-colonne" novalidate>
         ${champ({ id: 'prenom', etiquette: 'Prénom ou pseudo', valeur: b.prenom, aide: 'Il s\'affiche sur l\'accueil, rien de plus.', attributs: 'autocomplete="given-name" required' })}
         ${champ({ id: 'email', etiquette: 'Adresse e-mail', type: 'email', valeur: b.email, attributs: 'autocomplete="email" inputmode="email" required' })}
@@ -150,8 +155,7 @@ export function creerCompte({ surChangement }) {
 
   function vueAvatar() {
     const a = brouillon.avatar;
-    const titre = mode === 'avatar' ? 'Votre avatar' : 'Étape 2 sur 3 : votre avatar';
-    return `${enTete(titre)}${suivi()}${RESUME}
+    return `${enTete(mode === 'avatar' ? 'Votre avatar' : 'Réglez votre avatar')}${RESUME}
       <form class="bk-formulaire bk-avatar-reglages" novalidate>
         <div class="bk-apercu" aria-live="polite">
           <div class="bk-apercu-dessin">${apercuAvatar(a)}</div>
@@ -159,7 +163,7 @@ export function creerCompte({ surChangement }) {
         </div>
         <div class="bk-colonne">
           ${choix({
-            nom: 'morphologie', legende: 'Morphologie', aide: 'Elle règle la forme des épaules et des hanches.',
+            nom: 'morphologie', legende: 'Morphologie', aide: 'Elle choisit la silhouette de votre personnage.',
             valeur: a.morphologie, options: Object.entries(MORPHOLOGIES).map(([valeur, m]) => ({ valeur, texte: m.nom })),
           })}
           <div class="bk-trois">
@@ -172,12 +176,13 @@ export function creerCompte({ surChangement }) {
             valeur: a.posture, options: [{ valeur: 'debout', texte: 'Debout' }, { valeur: 'fauteuil', texte: 'En fauteuil roulant' }],
           })}
           ${choix({
-            nom: 'teinte', legende: 'Teinte de peau (facultatif)', valeur: a.teinte,
+            nom: 'teinte', legende: 'Teinte de peau', valeur: a.teinte, nuancier: true,
             options: TEINTES.map((t, i) => ({ valeur: i, texte: t.nom, pastille: t.couleur })),
           })}
           ${choix({
-            nom: 'tenue', legende: 'Tenue de départ (facultatif)', valeur: a.tenue,
-            options: Object.entries(TENUES).map(([valeur, t]) => ({ valeur, texte: t.nom, pastille: t.haut })),
+            nom: 'tenue', legende: 'Couleurs de la tenue', valeur: a.tenue, nuancier: true,
+            // La pastille montre le haut et le bas, côte à côte.
+            options: Object.entries(TENUES).map(([valeur, t]) => ({ valeur, texte: t.nom, pastille: `linear-gradient(90deg, ${t.haut} 50%, ${t.bas} 50%)` })),
           })}
           <div class="bk-actions">
             ${mode === 'creation' ? `<button type="button" class="bk-bouton" data-action="retour">${icone('fleche-gauche')}Retour</button>` : ''}
@@ -190,7 +195,7 @@ export function creerCompte({ surChangement }) {
   function vueVerification() {
     const { user, avatar } = brouillon;
     const ligne = (terme, valeur) => `<div><dt>${terme}</dt><dd>${echapper(valeur)}</dd></div>`;
-    return `${enTete('Étape 3 sur 3 : vérifier')}${suivi()}${RESUME}
+    return `${enTete('Tout est bon ?')}${RESUME}
       <form class="bk-formulaire bk-avatar-reglages" novalidate>
         <div class="bk-apercu"><div class="bk-apercu-dessin">${apercuAvatar(avatar)}</div></div>
         <div class="bk-colonne">
@@ -201,7 +206,8 @@ export function creerCompte({ surChangement }) {
             ${ligne('Âge', `${avatar.age} ans`)}
             ${ligne('Taille et poids', `${avatar.taille} cm, ${avatar.poids} kg`)}
             ${ligne('Déplacement', avatar.posture === 'fauteuil' ? 'En fauteuil roulant' : 'Debout')}
-            ${ligne('Tenue de départ', TENUES[avatar.tenue].nom)}
+            ${ligne('Teinte de peau', TEINTES[avatar.teinte]?.nom ?? '')}
+            ${ligne('Tenue', TENUES[avatar.tenue].nom)}
           </dl>
           <p class="bk-note">Démo : votre compte reste sur cet appareil. Le mot de passe n'est ni envoyé ni enregistré.</p>
           <div class="bk-actions">
@@ -220,8 +226,19 @@ export function creerCompte({ surChangement }) {
     else dialogue.innerHTML = [vueInformations, vueAvatar, vueVerification][etape - 1]();
     dialogue.dataset.mode = mode;
     dialogue.scrollTop = 0;
+    if (brouillon) montrerApercu(brouillon.avatar);
     // On annonce la nouvelle étape en plaçant le focus sur son titre.
     requestAnimationFrame(() => dialogue.querySelector('#bk-dialogue-titre')?.focus());
+  }
+
+  // L'aperçu de l'avatar. Par défaut, un dessin schématique. On annonce aussi le cadre et l'avatar par l'évènement
+  // `boutik:apercu-avatar` : le monde 3D y met le vrai personnage de la rue quand il le peut (voir src/avatar-3d.js),
+  // et marque alors le cadre `data-vivant` pour qu'on ne le redessine plus par-dessus.
+  function montrerApercu(a) {
+    const cadre = dialogue.querySelector('.bk-apercu-dessin');
+    if (!cadre) return;
+    if (!cadre.dataset.vivant) cadre.innerHTML = apercuAvatar(a);
+    window.dispatchEvent(new CustomEvent('boutik:apercu-avatar', { detail: { cadre, avatar: { ...a } } }));
   }
 
   // --- Lecture et vérification des champs ---
@@ -238,8 +255,11 @@ export function creerCompte({ surChangement }) {
       const n = Number(valeurDe(nom));
       a[nom] = Number.isFinite(n) && valeurDe(nom) !== '' ? n : a[nom];
     }
-    const dessin = dialogue.querySelector('.bk-apercu-dessin');
-    if (dessin) dessin.innerHTML = apercuAvatar(a);
+    montrerApercu(a);
+    for (const nom of ['teinte', 'tenue']) {
+      const choisi = dialogue.querySelector(`[data-choisi="${nom}"]`);
+      if (choisi) choisi.textContent = dialogue.querySelector(`[name="${nom}"]:checked ~ [data-nom]`)?.textContent ?? '';
+    }
     const legende = dialogue.querySelector('.bk-apercu-legende');
     if (legende) legende.textContent = decrireAvatar(a);
   }

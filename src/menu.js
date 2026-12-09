@@ -1,11 +1,10 @@
 import { creerCompte } from './boutik/compte.js';
-import { decrireAvatar } from './boutik/avatar.js';
 import { voiler } from './boutik/transition.js';
 import { picto } from './pictos.js';
 
 // Le menu du monde : il s'ouvre avec le bouton « Menu » de la barre, ou avec la touche Échap.
-// On y trouve le compte (se connecter, créer un compte, modifier son avatar, se déconnecter),
-// le mode léger, un rappel des commandes, et la sortie vers la page d'arrivée.
+// C'est une liste courte : le compte, le mode léger (un interrupteur), les commandes (repliées), la sortie.
+// Il se ferme avec la croix, la touche Échap, ou un clic à côté.
 //
 // Son HTML est le bloc « menu » de index.html, ses styles sont dans style.css (partie « Menu »).
 //
@@ -26,7 +25,7 @@ export function creerMenu({ surPause, surCompte }) {
   let fenetreCompte = null;
 
   menu.querySelector('#menu-commandes').innerHTML = (tactile
-    ? ['Touchez le sol pour avancer.', 'Glissez le doigt pour tourner la vue.', 'Touchez un article pour le voir de près.']
+    ? ['Poussez le joystick pour avancer : à fond, vous courez.', 'Glissez le doigt sur l\'image pour tourner la vue.', 'Touchez un article pour le voir de près.']
     : ['Cliquez sur le sol pour avancer, ou utilisez les touches Z, Q, S, D.', 'Maintenez Maj pour courir.', 'Glissez la souris pour tourner la vue.', 'Échap ouvre et ferme ce menu.'])
     .map((ligne) => `<li>${ligne}</li>`).join('');
 
@@ -55,20 +54,14 @@ export function creerMenu({ surPause, surCompte }) {
   };
 
   function afficherCompte() {
-    const { user, avatar } = leCompte().etat;
+    const { user } = leCompte().etat;
+    const ligne = (action, icone, titre, detail) => `<button type="button" class="menu-ligne" data-menu="${action}">
+        ${picto(icone)}<span class="menu-ligne-texte"><b>${titre}</b>${detail ? `<small>${detail}</small>` : ''}</span></button>`;
+    // La fenêtre de compte a ses deux onglets (se connecter, créer un compte) : une seule ligne y mène.
     blocCompte.innerHTML = connecte()
-      ? `<h3>Bonjour ${echapper(user.prenom)}</h3>
-         <p>${echapper(decrireAvatar(avatar))}.</p>
-         <div class="menu-actions">
-           <button type="button" class="bk-bouton" data-menu="avatar">${picto('crayon')}Modifier mon avatar</button>
-           <button type="button" class="bk-bouton" data-menu="deconnexion">${picto('deconnexion')}Se déconnecter</button>
-         </div>`
-      : `<h3>Vous visitez sans compte</h3>
-         <p>Avec un compte, vous gardez votre avatar et recevez une taille conseillée pour chaque article.</p>
-         <div class="menu-actions">
-           <button type="button" class="bk-bouton" data-menu="creation">${picto('utilisateur')}Créer un compte</button>
-           <button type="button" class="bk-bouton" data-menu="connexion">${picto('connexion')}Se connecter</button>
-         </div>`;
+      ? ligne('avatar', 'utilisateur', `Bonjour ${echapper(user.prenom)}`, 'Modifier mon avatar')
+        + ligne('deconnexion', 'deconnexion', 'Se déconnecter')
+      : ligne('creation', 'utilisateur', 'Mon compte', 'Se connecter ou créer un compte');
   }
 
   function ouvrir() {
@@ -103,7 +96,13 @@ export function creerMenu({ surPause, surCompte }) {
 
   menu.addEventListener('click', (event) => {
     const action = event.target.closest('[data-menu]')?.dataset.menu;
-    if (!action) return;
+    if (!action) {
+      // Un clic à côté du menu le ferme.
+      const cadre = menu.getBoundingClientRect();
+      const dedans = event.clientX >= cadre.left && event.clientX <= cadre.right && event.clientY >= cadre.top && event.clientY <= cadre.bottom;
+      if (event.target === menu && !dedans) menu.close();
+      return;
+    }
     if (action === 'fermer') menu.close();
     else if (action === 'quitter') quitter();
     else if (action === 'deconnexion') leCompte().deconnecter();

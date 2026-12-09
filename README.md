@@ -20,9 +20,13 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Partie | Fichiers |
 | --- | --- |
 | **Écran d'entrée du site** | `src/accueil.css`, `src/accueil.js`, et le bloc « ÉCRAN D'ENTRÉE » à la fin de `index.html` |
-| Barre du haut, repères, fiche produit, panier | `index.html`, `src/style.css`, `src/interface.js` |
-| Catalogue (recherche, boutiques, rayons, tri) | `src/catalogue.js`, et le bloc « CATALOGUE » de `index.html` |
-| Menu du monde (compte, mode léger, quitter), touche Échap | `src/menu.js`, et le bloc « MENU DU MONDE » de `index.html` |
+| Barre du haut (logo ; outils en colonne à droite dans le monde 3D, chacun avec son icône et son nom : Marques, Avatar, Panier, Menu), repères, fiche produit, panier (retrait à Nancy ou livraison, puis confirmation) | `index.html`, `src/style.css`, `src/interface.js` |
+| Joystick des écrans tactiles | `src/manette.js`, et la partie « Joystick » de `src/style.css` |
+| Vue simple, en trois écrans : les marques (trois articles chacune, leur note, « Tout voir »), le catalogue d'une marque, « Découvrir » (toutes les marques mélangées, et la recherche) ; « Filtrer et trier » pour les rayons et le tri | `src/catalogue.js`, et le bloc « VUE SIMPLE » de `index.html` |
+| Logos des marques dans la vue simple : `logo` et `plaque` dans `src/produits.js` ; ceux des trois boutiques d'exemple sont leurs initiales, fabriquées par `blender/logos-exemples.mjs` | `public/boutiques/<marque>/logo.svg` |
+| Avatar en 3D : `reglagesPersonnage(avatar)` traduit l'avatar du compte (morphologie, taille, poids, posture, teinte de peau, tenue, âge) pour le personnage de la rue ; la fenêtre « Votre avatar » montre ce même personnage, qu'on fait tourner (sans 3D : le dessin schématique reste) | `src/avatar-3d.js`, `src/personnage-dessin.js`, `src/boutik/compte.js` |
+| Notes des marques en étoiles : la note d'un visiteur est gardée sur son appareil ; les boutiques d'exemple ont des notes d'exemple (`avis` dans `src/produits.js`), Sity n'a pas de note inventée | `src/notes.js` |
+| Menu du monde (liste courte : compte, mode léger, commandes, quitter), touche Échap | `src/menu.js`, et le bloc « MENU DU MONDE » de `index.html` |
 | Taille conseillée d'après l'avatar | `src/tailles.js` |
 | Les personnes qui tiennent les boutiques, et la discussion avec elles (réponses écrites d'avance) | `src/vendeurs.js`, `src/discussion.js`, le bloc « DISCUSSION » de `index.html`, et `vendeur` dans `src/produits.js` |
 | Icônes ajoutées à celles de la page d'arrivée | `src/pictos.js` |
@@ -32,8 +36,9 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Intérieur des boutiques, fabriqué dans Blender | `src/galerie.js`, `src/plans.json`, `public/boutiques/<boutique>/` |
 | Les scripts Blender : l'intérieur des boutiques, la rue, le personnage, les fiches des marques | `blender/boutique.py`, `blender/rue.py`, `blender/humains.py`, `blender/fauteuil.py`, `blender/fiches.py` |
 | Intérieur simple construit en code (pour une boutique sans modèle Blender) | `src/boutique.js` |
-| Personnage et caméra | `src/personnage.js`, `src/controles.js`, `src/navigation.js` |
-| Le mode réaliste (matières, reflets, vent, halo) et la case « Mode léger » | `src/realisme.js` |
+| Personnage et caméra | `src/personnage.js`, `src/personnage-dessin.js` (les personnages du style dessin), `src/controles.js`, `src/navigation.js` |
+| Le style dessin (aplats, tons nets, ombres violettes, trait bleu nuit) : le rendu par défaut | `src/dessin.js`, `public/rue-dessin/`, `src/plan-rue-dessin.json` |
+| L'ancien rendu réaliste (matières, reflets, vent, halo), visible avec `?style=realiste` dans l'adresse | `src/realisme.js` |
 | Fichiers de la marque Sity (logo, photos) | `marque/` |
 
 ## Refaire l'écran d'entrée
@@ -115,6 +120,31 @@ Sur le site, `src/personnage.js` charge une personne et mélange ses animations 
 - chaque boutique a sa personne (`vendeur.personne` dans `src/produits.js`).
 
 Les vitesses de marche et de course de `src/controles.js` sont réglées sur ces animations. Un long trajet demandé d'un clic se fait en courant.
+
+## Le style dessin
+
+C'est le rendu par défaut. La rue est fabriquée par le même script que la rue réaliste, avec un mot de plus :
+
+```
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/rue.py -- web dessin
+```
+
+Le calcul prend moins d'une minute (le soleil seul, sans rebond). Il écrit dans `public/rue-dessin/` le modèle (`rue.glb`) et deux images (`dessin-bas-*.png`, `dessin-haut-*.png`) : la couleur franche de chaque face, et dans la transparence la part de soleil qu'elle reçoit. Il écrit aussi `src/plan-rue-dessin.json` (ce qui gêne la marche). Cette version de la rue ajoute les stores violets des boutiques Boutik, les fanions, les chevalets et les jardinières ; les fichiers de la rue réaliste ne sont pas touchés.
+
+**L'architecture.** En style dessin, la rue n'imite plus une rue ancienne. Les devantures sont de grands aplats (`construire_devanture_dessin`) : vitrines au cadre bleu nuit, nom en grand, et pour les boutiques ouvertes un portique blanc en arche, deux stores violets, une enseigne ronde et un chevalet vert. Au-dessus, six immeubles simples (`STYLES_DESSIN`, `construire_etages_dessin`) : un mur d'une seule teinte de la charte, des fenêtres franches (grand rectangle, arche ou hublot), un toit plat ou en marches, un seul accent de couleur par immeuble. Le mobilier suit : lampadaire à globe, banc en dalle, pied d'arbre rond. Les portes et les vitrines restent aux mêmes endroits que dans la rue réaliste : l'intérieur des boutiques et les passages ne changent pas. Les boutiques à louer sont écrites en Lexend (`blender/polices/Lexend-Bold.ttf`, licence OFL).
+
+**Les personnages.** En style dessin, l'avatar et les personnes des boutiques sont des silhouettes en aplats : six modèles de **Quaternius** (domaine public, CC0), téléchargés sans compte sur poly.pizza. Les fichiers d'origine et leurs adresses sont dans `blender/sources/personnages-dessin/` (`SOURCES.txt`). `blender/alleger-personnages-dessin.mjs` n'en garde que quatre animations (repos, marche, course, salut) et écrit `public/personnage/dessin/`. Sur le site, `src/personnage-dessin.js` répond aux mêmes ordres que `src/personnage.js` : il choisit le modèle et reteint ses vêtements (`TENUES` : le visiteur en violet, chaque vendeur aux couleurs de sa boutique), pose la personne dans le fauteuil roulant (jambes et bras placés par le code), et fait saluer le vendeur au début d'une discussion. Les personnes réalistes ne servent plus qu'à `?style=realiste`.
+
+Sur le site, `src/dessin.js` fait le reste :
+
+- **les tons** : trois tons nets au soleil selon l'angle, un ton à l'ombre tiré vers le violet ;
+- **le trait** bleu nuit, tiré de la profondeur de l'image (une seule passe, coupée par la case « Mode léger ») ;
+- **le ciel** en aplat avec ses nuages, **les pastilles vertes** devant les portes des boutiques ;
+- **les personnages** en deux tons, et l'ombre du personnage au sol (sa silhouette vue du soleil).
+
+L'intérieur des boutiques garde pour l'instant sa lumière douce calculée dans Blender ; seul le trait s'y ajoute.
+
+Pour comparer avec l'ancien rendu : ajouter `?style=realiste` à l'adresse.
 
 ## Le mode réaliste et le mode léger
 

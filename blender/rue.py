@@ -8,6 +8,9 @@
 #   le modèle (rue.glb) et la lumière calculée une fois pour toutes (lumiere-bas-*.webp pour le sol,
 #   les devantures et le mobilier, lumiere-haut-*.webp pour les étages et les toits).
 #   Il écrit aussi src/plan-rue.json : ce qui gêne la marche dans la rue.
+# « web dessin » : la rue en style dessin, dans public/rue-dessin. Des aplats et des ombres nettes à la place
+#   de la lumière douce, plus les stores violets, les fanions, les chevalets et les jardinières de la charte Boutik.
+#   Le calcul est court (le soleil seul, sans rebond). Les fichiers de la rue réaliste ne sont pas touchés.
 # Des chiffres (1 2 3...) : ne refaire que ces vues.
 #
 # Repère : X = travers de la rue (de -3,5 à 3,5), Y = longueur (on arrive vers -2, on avance vers +53),
@@ -38,6 +41,9 @@ SORTIE_WEB = os.path.join(ICI, '..', 'public', 'rue')
 MOTS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 APERCU = 'apercu' in MOTS
 WEB = 'web' in MOTS
+DESSIN = 'dessin' in MOTS            # avec « web » : la rue en style dessin, dans public/rue-dessin
+if DESSIN:
+    SORTIE_WEB = os.path.join(ICI, '..', 'public', 'rue-dessin')
 SEULS_GENRES = 'genres' in MOTS      # avec « web » : ne refait que les images des genres, en une minute, sans recalculer la lumière
 
 with open(os.path.join(ICI, 'donnees.json'), encoding='utf-8') as fichier:
@@ -502,6 +508,10 @@ def feuillage(maille, centre, rayon, tons, graine, n=12, m=8, echelle=(1, 1, 0.8
 
 FER_FIN = lueur('#2c3034')
 VERTS = ['#6f9558', '#7ea463', '#63894f']
+if DESSIN:
+    VERTS = ['#2fae5c', '#3fc06c', '#259a4e']      # un vert franc, bien distinct du vert néon de la charte
+# Les couleurs de la charte Boutik, pour ce qui est propre au style dessin.
+BK_VIOLET, BK_VERT, BK_ORANGE, BK_NUIT, BK_BLANC = '#b27ffe', '#cff933', '#ff5a40', '#181d30', '#f3f3f1'
 FLEURS = ['#c94f4f', '#e7a6b3', '#f3ead9', '#d9793a', '#b25c9a']
 
 
@@ -519,6 +529,8 @@ def fleurs(maille, centre, rayon, hasard, nombre=7, hauteur=0.6):
 def construire_devanture(demi, d):
     """Rez-de-chaussée : piliers, vitrines, porte au centre, bandeau qui porte le nom.
     d : couleur, ouverte (on peut entrer), texte, police, taille, encre, espacement, logo."""
+    if DESSIN:
+        return construire_devanture_dessin(demi, d)
     c = d['couleur']
     mc, mf, ml = uni(c, 0.6, genre='boiserie'), uni(fonce(c, 0.3), 0.6, genre='boiserie'), uni(clair(c, 0.22), 0.6, genre='boiserie')
     pile = 0.95 if demi > 5 else 0.5
@@ -627,6 +639,13 @@ def construire_devanture(demi, d):
     for x in (-1.1, 1.1):
         pot_de_buis(x, Y0 - 0.36)
 
+    if DESSIN:
+        # Un store violet au-dessus de chaque vitrine : c'est à lui qu'on reconnaît une boutique Boutik.
+        for sens in (-1, 1):
+            xa, xb = sorted((sens * 1.45, sens * xf))
+            store(xa + 0.05, xb - 0.05)
+        chevalet(2.35, Y0 - 0.75, BK_VERT)
+
 
 LOGOS = Maille('logos', role='logo')
 TOUTES.append(LOGOS)
@@ -639,11 +658,73 @@ def matiere_logo(image):
     return logos_faits[image.name]
 
 
+def store(xa, xb, avancee=0.95, haut=2.74, bas=2.36):
+    """Store banne au-dessus d'une vitrine : une toile en pente et son lambrequin."""
+    toile, bord = uni(BK_VIOLET, 0.9), uni(BK_NUIT, 0.9)
+    ya, yb = Y0 - avancee, Y0
+    dessus = [(xa, ya, bas), (xb, ya, bas), (xb, yb, haut), (xa, yb, haut)]
+    BAS.face(dessus, toile)
+    BAS.face([(x, y, z - 0.025) for x, y, z in reversed(dessus)], toile)
+    for x, sens in ((xa, 1), (xb, -1)):      # les deux joues, visibles de biais
+        joue = [(x, ya, bas - 0.025), (x, ya, bas), (x, yb, haut), (x, yb, haut - 0.025)]
+        BAS.face(joue if sens > 0 else list(reversed(joue)), toile)
+    BAS.boite(xa, xb, ya - 0.02, ya, bas - 0.2, bas, toile)
+    BAS.boite(xa, xb, ya - 0.024, ya + 0.004, bas - 0.225, bas - 0.2, bord)
+
+
+def chevalet(x, y, couleur):
+    """Chevalet de trottoir : deux panneaux en A, une face de couleur, un rond de la charte."""
+    cadre_, face_ = uni(BK_NUIT, 0.8), uni(couleur, 0.85)
+    for sens in (-1, 1):
+        with repere(Matrix.Translation((x, y + sens * 0.21, 0)) @ Matrix.Rotation(sens * math.radians(13), 4, 'X')):
+            BAS.boite(-0.28, 0.28, -0.014, 0.014, 0.0, 0.95, cadre_, 'z-')
+            yf = sens * 0.018
+            panneau = [(-0.23, yf, 0.12), (0.23, yf, 0.12), (0.23, yf, 0.9), (-0.23, yf, 0.9)]
+            BAS.face(panneau if sens < 0 else list(reversed(panneau)), face_)
+            yr = sens * 0.021
+            rond = [(0.13 * math.cos(a), yr, 0.56 + 0.13 * math.sin(a)) for a in (k * math.tau / 20 for k in range(20))]
+            BAS.face(rond if sens < 0 else list(reversed(rond)), cadre_)
+    obstacle(x - 0.32, x + 0.32, y - 0.3, y + 0.3)
+
+
+def jardiniere(x, y, graine):
+    """Bac long posé au pied d'une façade, avec une haie taillée en boules."""
+    with repere(place(x, y)):
+        BAS.boite(-0.28, 0.28, -0.85, 0.85, 0.0, 0.5, uni(BK_BLANC, 0.8), 'z-')
+        BAS.boite(-0.3, 0.3, -0.87, 0.87, 0.5, 0.56, uni(BK_NUIT, 0.8))
+        for k, dy in enumerate((-0.56, 0.0, 0.56)):
+            feuillage(BAS, (0, dy, 0.82), 0.36, VERTS, graine=graine + k, n=12, m=8, echelle=(0.85, 1, 0.85), bosses=0.08)
+        obstacle(-0.32, 0.32, -0.9, 0.9)
+
+
+def fanions(y, hauteur=4.9, fleche=0.55):
+    """Guirlande de fanions tendue d'une façade à l'autre : triangles, carrés et demi-ronds aux couleurs de la charte."""
+    n = 16
+    points = [(-3.5 + 7.0 * k / n, y, hauteur - fleche * 4 * (k / n) * (1 - k / n)) for k in range(n + 1)]
+    LUEURS.fil(points, 0.008, lueur(BK_NUIT), n=3)
+    couleurs = [BK_VIOLET, BK_VERT, BK_ORANGE, BK_BLANC, BK_NUIT]
+    for k in range(n):
+        (x1, _, z1), (x2, _, z2) = points[k], points[k + 1]
+        xa, xb = x1 + 0.05, x2 - 0.05
+        za, zb = z1 + (z2 - z1) * 0.11, z2 - (z2 - z1) * 0.11
+        xm, zm, l = (xa + xb) / 2, (za + zb) / 2, xb - xa
+        forme = (k + int(y)) % 3
+        if forme == 0:
+            contour = [(xa, y, za), (xm, y, zm - 0.42), (xb, y, zb)]
+        elif forme == 1:
+            contour = [(xa, y, za), (xa, y, za - 0.34), (xb, y, zb - 0.34), (xb, y, zb)]
+        else:
+            contour = [(xa, y, za)] + [(xm - l / 2 * math.cos(a), y, zm - l / 2 * math.sin(a)) for a in (j * math.pi / 8 for j in range(1, 8))] + [(xb, y, zb)]
+        mat = uni(couleurs[(k + int(y) // 2) % len(couleurs)], 0.9)
+        HAUT.face(contour, mat)
+        HAUT.face([(px, py + 0.004, pz) for px, py, pz in reversed(contour)], mat)
+
+
 def pot_de_buis(x, y):
-    pot = uni('#3b4043', 0.7, genre='fonte')
+    pot = uni(BK_NUIT if DESSIN else '#3b4043', 0.7, genre='fonte')
     BAS.tour([(0.2, 0), (0.27, 0.46), (0.29, 0.46), (0.29, 0.5), (0.25, 0.5)], pot, centre=(x, y), n=4, lisse=False, decalage=math.pi / 4)
     BAS.tour([(0.25, 0.47), (0.0, 0.48)], uni('#3a3029', 1.0), centre=(x, y), n=4, lisse=False, decalage=math.pi / 4)
-    BAS.boule((x, y, 0.78), 0.3, uni('#4f7246', 0.95, genre='feuillage'), n=14, m=9, bosses=0.06, graine=x * 3 + y)
+    BAS.boule((x, y, 0.78), 0.3, uni(VERTS[2] if DESSIN else '#4f7246', 0.95, genre='feuillage'), n=14, m=9, bosses=0.06, graine=x * 3 + y)
     obstacle(x - 0.22, x + 0.22, y - 0.22, y + 0.22)
 
 
@@ -880,6 +961,258 @@ def lucarne(x, H, zinc, mod):
     HAUT.face([(x - 0.52, y1, z2), (x + 0.52, y1, z2), (x, y1, z2 + 0.29)], mod)
 
 
+# ---------------------------------------------------------------- le style dessin : devantures et immeubles
+#
+# En style dessin, la rue n'imite plus une rue ancienne : des volumes simples, de grands aplats aux teintes de la
+# charte Boutik, des fenêtres franches, et les formes du logo (l'arche, le point, le pas) pour seul ornement.
+# Les portes et les vitrines restent aux mêmes endroits : l'intérieur des boutiques et les passages ne changent pas.
+
+POLICE_DESSIN = 'Lexend-Bold.ttf'
+TEINTES_DESSIN = ['#f3f3f1', '#e9dcff', '#f7ead6', '#dfe8f7', '#f3f3f1']      # les devantures des boutiques à louer
+VITRE_DESSIN, REFLET_DESSIN = '#bcd6f7', '#e8f2ff'
+
+
+def portique(couleur, r=0.75, large=0.28, haut=2.86, saillie=0.32, n=12):
+    """Portique devant la porte d'une boutique ouverte : deux montants et une voûte en demi-cercle,
+    la forme « arche » de la charte. C'est à lui qu'on voit de loin où l'on peut entrer."""
+    mat = uni(couleur, 0.8)
+    zc = 2.5 - r                       # naissance de la voûte : son sommet arrive en haut de la porte
+    ya, yb, xe = Y0 - saillie, Y0, r + large
+    BAS.boite(-xe, -r, ya, yb, 0, zc, mat, 'z-z+y+')
+    BAS.boite(r, xe, ya, yb, 0, zc, mat, 'z-z+y+')
+    BAS.boite(-xe, -r, ya, yb, zc, haut, mat, 'z-z+y+x+')
+    BAS.boite(r, xe, ya, yb, zc, haut, mat, 'z-z+y+x-')
+    BAS.face([(-xe, ya, haut), (xe, ya, haut), (xe, yb, haut), (-xe, yb, haut)], mat)
+    arc = [(-r * math.cos(math.pi * k / n), zc + r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+    for (x1, z1), (x2, z2) in zip(arc, arc[1:]):
+        BAS.face([(x1, ya, z1), (x2, ya, z2), (x2, ya, haut), (x1, ya, haut)], mat)       # le devant
+        BAS.face([(x1, ya, z1), (x1, yb, z1), (x2, yb, z2), (x2, ya, z2)], mat)           # le dessous de la voûte
+    obstacle(-xe, -r, ya, yb)
+    obstacle(r, xe, ya, yb)
+
+
+def enseigne_ronde(x, d):
+    """Enseigne en drapeau du style dessin : un disque (le « point » de la charte), lisible en marchant dans la rue."""
+    yc, zc = Y0 - 0.62, 3.22
+    BAS.boite(x - 0.015, x + 0.015, Y0 - 0.3, Y0, zc - 0.02, zc + 0.02, uni(BK_NUIT, 0.8), 'y+')
+    BAS.cylindre((x - 0.012, yc, zc), (x + 0.012, yc, zc), 0.37, uni(BK_NUIT, 0.8), n=28)
+    BAS.cylindre((x - 0.022, yc, zc), (x + 0.022, yc, zc), 0.33, uni(d['couleur'], 0.8), n=28)
+    for sens in (-1, 1):
+        xs = x + sens * 0.025
+        if d.get('logo'):
+            image = lire_image(os.path.join(MARQUE, d['logo']))
+            l, h = 0.2, 0.2 * image.size[1] / image.size[0]
+            coins = [(xs, yc + sens * l, zc - h), (xs, yc - sens * l, zc - h), (xs, yc - sens * l, zc + h), (xs, yc + sens * l, zc + h)]
+            LOGOS.face(coins, matiere_logo(image), uv=[(0, 0), (1, 0), (1, 1), (0, 1)])
+        else:
+            mots = d['texte'].split(' ')
+            taille = min(0.14, 0.8 / max(len(mot) for mot in mots))
+            texte('\n'.join(mots), taille, (xs, yc, zc), d['encre'], d['police'], tourne=sens * math.pi / 2, interligne=0.95)
+
+
+def construire_devanture_dessin(demi, d):
+    """Rez-de-chaussée du style dessin : des aplats, de grandes vitrines au cadre bleu nuit, le nom en grand.
+    Une boutique ouverte a en plus son portique en arche, ses stores violets, son enseigne ronde et son chevalet."""
+    mc, nuit = uni(d['couleur'], 0.8), uni(BK_NUIT, 0.8)
+    pile = 0.95 if demi > 5 else 0.5
+    xf = demi - pile                                   # bord extérieur des vitrines
+
+    # Les pleins, avec un filet bleu nuit au ras du sol.
+    for x1, x2 in ((-demi, -xf), (-1.45, -0.75), (0.75, 1.45), (xf, demi)):
+        b(x1, x2, -EP, 0, 0, 2.7, mc, 'z-z+')
+        b(x1, x2, 0, 0.03, 0, 0.12, nuit, 'y+z-')
+
+    # Les vitrines : une allège, un cadre, un seul montant au milieu.
+    for sens in (-1, 1):
+        xa, xb = sorted((sens * 1.45, sens * xf))
+        b(xa, xb, -EP, 0, 0, 0.55, mc, 'z-x-x+')
+        b(xa, xb, 0, 0.03, 0, 0.12, nuit, 'y+z-x-x+')
+        v1, v2 = -0.16, -0.10
+        b(xa, xb, v1, v2, 0.55, 0.62, nuit, 'x-x+z-')
+        b(xa, xb, v1, v2, 2.63, 2.7, nuit, 'x-x+z+')
+        b(xa, xa + 0.06, v1, v2, 0.62, 2.63, nuit, 'x-z-z+')
+        b(xb - 0.06, xb, v1, v2, 0.62, 2.63, nuit, 'x+z-z+')
+        xm = (xa + xb) / 2
+        b(xm - 0.025, xm + 0.025, v1, v2, 0.62, 2.63, nuit, 'z-z+')
+        VITRES.face([(xa, Y0 + 0.13, 0.55), (xb, Y0 + 0.13, 0.55), (xb, Y0 + 0.13, 2.7), (xa, Y0 + 0.13, 2.7)], VERRE)
+
+    # Au-dessus : le linteau de la porte, le bandeau qui porte le nom, un filet bleu nuit pour le fermer.
+    b(-0.75, 0.75, -EP, 0, 2.5, 2.7, mc, 'x-x+z+')
+    b(-demi, demi, -EP, 0, 2.7, H_BOUTIQUE, mc, 'z+')
+    b(-demi, demi, 0, 0.1, H_BOUTIQUE - 0.12, H_BOUTIQUE, nuit, 'y+')
+    BAS.boite(-0.75, 0.75, Y0 - 0.05, Y0 + EP, 0, 0.02, uni(BK_BLANC, 0.8), 'z-')
+
+    # La porte : deux battants vitrés, ouverts vers l'intérieur ou fermés.
+    if d['ouverte']:
+        for sens in (-1, 1):
+            xa, xb = sorted((sens * 0.71, sens * 0.75))
+            ya, yb = Y0 + EP, Y0 + EP + 0.72
+            BAS.boite(xa, xb, ya, ya + 0.07, 0.02, 2.46, nuit)
+            BAS.boite(xa, xb, yb - 0.07, yb, 0.02, 2.46, nuit)
+            BAS.boite(xa, xb, ya + 0.07, yb - 0.07, 0.02, 0.24, nuit, 'y-y+')
+            BAS.boite(xa, xb, ya + 0.07, yb - 0.07, 2.38, 2.46, nuit, 'y-y+')
+            xm = (xa + xb) / 2
+            VITRES.face([(xm, ya + 0.07, 0.24), (xm, yb - 0.07, 0.24), (xm, yb - 0.07, 2.38), (xm, ya + 0.07, 2.38)], VERRE)
+    else:
+        ya, yb = Y0 + 0.1, Y0 + 0.15
+        for xa, xb in ((-0.75, 0), (0, 0.75)):
+            BAS.boite(xa, xa + 0.07, ya, yb, 0.02, 2.5, nuit)
+            BAS.boite(xb - 0.07, xb, ya, yb, 0.02, 2.5, nuit)
+            BAS.boite(xa + 0.07, xb - 0.07, ya, yb, 0.02, 0.26, nuit, 'x-x+')
+            BAS.boite(xa + 0.07, xb - 0.07, ya, yb, 2.42, 2.5, nuit, 'x-x+')
+        VITRES.face([(-0.75, Y0 + 0.125, 0.26), (0.75, Y0 + 0.125, 0.26), (0.75, Y0 + 0.125, 2.42), (-0.75, Y0 + 0.125, 2.42)], VERRE)
+        for x in (-0.1, 0.07):
+            BAS.boite(x, x + 0.03, ya - 0.05, ya - 0.02, 0.95, 1.25, nuit)
+
+    texte(d['texte'], d['taille'], (0, Y0 - 0.05, 3.2), d['encre'], d['police'], espacement=d.get('espacement', 1.0))
+    if not d['ouverte']:
+        return
+
+    portique(BK_BLANC)
+    enseigne_ronde(-(xf + pile / 2), d)
+    for x in (-1.52, 1.52):
+        pot_de_buis(x, Y0 - 0.36)
+    for sens in (-1, 1):
+        xa, xb = sorted((sens * 1.45, sens * xf))
+        store(xa + 0.05, xb - 0.05)
+    chevalet(2.6, Y0 - 0.75, BK_VERT)
+
+
+# Six immeubles du style dessin. niveaux : la hauteur de chaque étage. baie : la forme des fenêtres
+# (large = un grand rectangle, arche = un rectangle coiffé d'un demi-cercle, ronde = un hublot).
+# toit : plat, ou « pas » (deux blocs en marches, le « pas » de la charte). Les autres mots sont de petits ajouts.
+STYLES_DESSIN = {
+    'blanc': dict(mur='#f3f3f1', accent=BK_VIOLET, niveaux=[3.3, 3.1], baie='large', toit='pas', auvents=True),
+    'violet': dict(mur='#ece3ff', accent=BK_NUIT, niveaux=[3.2, 3.0, 3.0], baie='arche', toit='plat', points=True),
+    'sable': dict(mur='#f7e7cf', accent=BK_ORANGE, niveaux=[3.4, 3.0], baie='ronde', toit='plat', bandes=True),
+    'ciel': dict(mur='#d6e4f8', accent=BK_VIOLET, niveaux=[3.1, 3.0, 2.8], baie='large', toit='plat', bacs=True),
+    'nuit': dict(mur='#2b3350', accent=BK_VERT, niveaux=[3.3, 3.1], baie='arche', toit='pas', bandes=True),
+    'creme': dict(mur='#fbf3e3', accent=BK_VIOLET, niveaux=[3.2, 3.0, 2.9], baie='ronde', toit='plat', points=True),
+}
+
+
+def baie_dessin(contour, mur, vitre, p=0.14):
+    """Une fenêtre du style dessin : son embrasure et sa vitre, un aplat bleu.
+    contour : ses points (x, z), dans le sens inverse des aiguilles d'une montre vus de la rue."""
+    yf = Y0 + p
+    for (ax, az), (bx, bz) in zip(contour, contour[1:] + contour[:1]):
+        HAUT.face([(ax, Y0, az), (bx, Y0, bz), (bx, yf, bz), (ax, yf, az)], mur)
+    HAUT.face([(x, yf, z) for x, z in contour], vitre)
+
+
+def reflet_dessin(xa, xb, za, zb, p=0.14):
+    """Un reflet en biais sur une vitre : une bande plus claire."""
+    w, y = xb - xa, Y0 + p - 0.012
+    HAUT.face([(xa + 0.2 * w, y, za), (xa + 0.38 * w, y, za), (xa + 0.72 * w, y, zb), (xa + 0.54 * w, y, zb)], uni(REFLET_DESSIN, 0.5))
+
+
+def demi_cercle(cx, cz, r, n, bas=False):
+    """Les points d'un demi-cercle : par le haut de droite à gauche, ou par le bas de gauche à droite."""
+    s = -1 if bas else 1
+    return [(cx + s * r * math.cos(math.pi * k / n), cz + s * r * math.sin(math.pi * k / n)) for k in range(n + 1)]
+
+
+def pans_arrondis(x, cz, r, n, mur, haut=None, bas=None):
+    """Le mur entre un demi-cercle et le bord droit du rectangle percé autour de lui : une seule grande face.
+    (Des lamelles, ou un sommet ajouté au milieu du bord, laissaient des points sombres le long du raccord.)"""
+    if haut is not None:
+        arc = demi_cercle(x, cz, r, n)                    # de droite à gauche, par le haut
+        HAUT.face([(px, Y0, pz) for px, pz in [(x + r, haut), (x - r, haut)] + arc[::-1]], mur)
+    if bas is not None:
+        arc = demi_cercle(x, cz, r, n, bas=True)          # de gauche à droite, par le bas
+        HAUT.face([(px, Y0, pz) for px, pz in [(x - r, bas), (x + r, bas)] + arc[::-1]], mur)
+
+
+def construire_etages_dessin(demi, s, graine, travees):
+    """Les étages d'un immeuble du style dessin, au-dessus d'une devanture : un grand aplat, des fenêtres franches,
+    un toit plat ou en marches."""
+    hasard = random.Random(graine)
+    mur, accent, vitre = uni(s['mur'], 0.9), uni(s['accent'], 0.85), uni(VITRE_DESSIN, 0.5)
+    filet = accent if s['mur'] == '#2b3350' else uni(BK_NUIT, 0.8)
+    n = 10
+    z = H_BOUTIQUE
+    finesse(0.8)
+    for i, h in enumerate(s['niveaux']):
+        ouvertures = []
+        for x in travees:
+            if s['baie'] == 'large':
+                xa, xb, za, zb = x - 0.85, x + 0.85, z + 0.8, z + h - 0.55
+                ouvertures.append((xa, xb, za, zb))
+                baie_dessin([(xa, za), (xb, za), (xb, zb), (xa, zb)], mur, vitre)
+                reflet_dessin(xa, xb, za, zb)
+                b(xa - 0.1, xb + 0.1, 0, 0.12, za - 0.1, za, accent, 'y+', HAUT)
+                if s.get('auvents'):
+                    b(xa - 0.1, xb + 0.1, 0, 0.5, zb + 0.06, zb + 0.13, accent, 'y+', HAUT)
+                if s.get('bacs') and hasard.random() < 0.6:
+                    b(xa + 0.05, xb - 0.05, 0.12, 0.34, za - 0.1, za + 0.16, uni(BK_BLANC, 0.8), 'y+', HAUT)
+                    for k in range(3):
+                        xk = xa + (xb - xa) * (0.2 + 0.3 * k)
+                        feuillage(HAUT, (xk, Y0 - 0.23, za + 0.27), 0.2, VERTS, graine=xk * 5 + za, n=8, m=6, echelle=(1.25, 0.8, 0.75), bosses=0.06)
+            elif s['baie'] == 'arche':
+                r = 0.62
+                za, cz = z + 0.8, z + h - 0.55 - r
+                ouvertures.append((x - r, x + r, za, cz + r + 0.1))
+                arc = demi_cercle(x, cz, r, n)
+                baie_dessin([(x - r, za), (x + r, za)] + arc[1:-1] + [(x - r, cz)], mur, vitre)
+                pans_arrondis(x, cz, r, n, mur, haut=cz + r + 0.1)
+                reflet_dessin(x - r, x + r, za, cz)
+                b(x - r - 0.1, x + r + 0.1, 0, 0.12, za - 0.1, za, accent, 'y+', HAUT)
+            else:
+                r, cz = 0.7, z + h / 2 + 0.12
+                ouvertures.append((x - r, x + r, cz - r - 0.1, cz + r + 0.1))
+                haut_, bas_ = demi_cercle(x, cz, r, n), demi_cercle(x, cz, r, n, bas=True)
+                baie_dessin(haut_[:-1] + bas_[:-1], mur, vitre)
+                pans_arrondis(x, cz, r, n, mur, haut=cz + r + 0.1, bas=cz - r - 0.1)
+        mur_perce(HAUT, -demi, demi, z, z + h, ouvertures, mur)
+        if i and s.get('bandes'):
+            b(-demi, demi, 0, 0.05, z - 0.07, z + 0.07, accent, 'y+', HAUT)
+        z += h
+    H = z + (0.95 if s.get('points') else 0.5)
+    mur_perce(HAUT, -demi, demi, z, H, [], mur)
+    if s.get('points'):
+        # Une ligne de points sous le toit.
+        nombre = int(2 * demi / 1.3)
+        for k in range(nombre):
+            x = -demi + (k + 0.5) * 2 * demi / nombre
+            HAUT.cylindre((x, Y0 - 0.035, z + 0.4), (x, Y0, z + 0.4), 0.17, accent, n=16)
+    b(-demi, demi, 0, 0.12, H - 0.16, H, filet, 'y+', HAUT)
+
+    # Murs de côté et toit : ce qu'on voit le moins bien d'en bas.
+    finesse(0.4)
+    fond = Y0 + 5.0
+    HAUT.face([(-demi, Y0, H_BOUTIQUE), (-demi, Y0, H), (-demi, fond, H), (-demi, fond, H_BOUTIQUE)], mur)
+    HAUT.face([(demi, Y0, H_BOUTIQUE), (demi, fond, H_BOUTIQUE), (demi, fond, H), (demi, Y0, H)], mur)
+    HAUT.face([(-demi, Y0, H), (demi, Y0, H), (demi, fond, H), (-demi, fond, H)], mur)
+    if s['toit'] == 'pas':
+        # Deux blocs en marches au-dessus de la façade, du côté tiré au sort.
+        sens = hasard.choice((-1, 1))
+        for part1, part2, haut in ((0.0, 0.36, 1.5), (0.36, 0.68, 0.75)):
+            x1, x2 = sorted((sens * (demi - 2 * demi * part1), sens * (demi - 2 * demi * part2)))
+            HAUT.boite(x1, x2, Y0, fond, H, H + haut, mur, 'z-')
+            b(x1, x2, 0, 0.12, H + haut - 0.16, H + haut, filet, 'y+', HAUT)
+    finesse()
+    finesse()
+    return H
+
+
+def lampadaire_dessin(x, y):
+    """Lampadaire du style dessin : un mât bleu nuit et un globe, le « point » de la charte."""
+    nuit = uni(BK_NUIT, 0.8)
+    with repere(place(x, y)):
+        BAS.tour([(0.17, 0), (0.17, 0.08), (0.065, 0.14), (0.05, 3.2), (0.11, 3.24), (0.11, 3.3)], nuit, n=12)
+        LUEURS.boule((0, 0, 3.58), 0.3, lueur('#fff6dd', 1.5), n=14, m=9)
+        obstacle(-0.17, 0.17, -0.17, 0.17)
+
+
+def banc_dessin(x, y, angle):
+    """Banc du style dessin : une dalle claire posée sur deux blocs bleu nuit."""
+    with repere(place(x, y, angle)):
+        BAS.boite(-0.27, 0.27, -0.9, 0.9, 0.36, 0.47, uni(BK_BLANC, 0.8))
+        for ys in (-0.6, 0.6):
+            BAS.boite(-0.2, 0.2, ys - 0.12, ys + 0.12, 0, 0.36, uni(BK_NUIT, 0.8), 'z-z+')
+        obstacle(-0.4, 0.3, -0.9, 0.9)
+
+
 # ---------------------------------------------------------------- les lots
 
 NEUTRES = ['#b9b4a6', '#a9afae', '#bdb2a0', '#aeb1a4', '#b3aca6']
@@ -896,13 +1229,20 @@ def construire_lot(x, y, angle, numero, style, boutique=None, demi=LOT / 2, trav
         else:
             d = dict(couleur=NEUTRES[numero % len(NEUTRES)], ouverte=False, texte='Votre boutique ici', police='DMSerifDisplay-Italic.ttf',
                      taille=0.42, encre='#f4f1ea')
+            if DESSIN:
+                d.update(couleur=TEINTES_DESSIN[numero % len(TEINTES_DESSIN)], police=POLICE_DESSIN, taille=0.36, encre=BK_NUIT)
             construire_coquille(demi)
         construire_devanture(demi, d)
-        construire_etages(demi, STYLES[style], numero * 7 + 3, travees)
+        if DESSIN:
+            construire_etages_dessin(demi, STYLES_DESSIN[style], numero * 7 + 3, travees)
+        else:
+            construire_etages(demi, STYLES[style], numero * 7 + 3, travees)
 
 
 ouvertes = list(BOUTIQUES)
 ordre = {'gauche': ['ocre', 'pierre', 'perle', 'rose', 'creme', 'blanc'], 'droite': ['blanc', 'rose', 'creme', 'ocre', 'perle', 'pierre']}
+if DESSIN:
+    ordre = {'gauche': ['sable', 'blanc', 'violet', 'ciel', 'nuit', 'creme'], 'droite': ['ciel', 'creme', 'sable', 'violet', 'blanc', 'sable']}
 numero = 0
 X_LOT = LARGEUR_RUE / 2 + 4.25
 for k in range(LOTS_PAR_COTE):
@@ -912,8 +1252,8 @@ for k in range(LOTS_PAR_COTE):
     construire_lot(X_LOT, yc, -math.pi / 2, numero + 1, ordre['droite'][k], ouvertes.pop(0) if ouverte else None)
     numero += 2
 # Un immeuble ferme la rue à chaque bout : plus étroit, trois fenêtres par étage.
-construire_lot(0, Y_FIN + 4.25, 0, numero, 'creme', demi=3.5, travees=(-2.2, 0, 2.2))
-construire_lot(0, Y_DEBUT - 4.25, math.pi, numero + 1, 'pierre', demi=3.5, travees=(-2.2, 0, 2.2))
+construire_lot(0, Y_FIN + 4.25, 0, numero, 'violet' if DESSIN else 'creme', demi=3.5, travees=(-2.2, 0, 2.2))
+construire_lot(0, Y_DEBUT - 4.25, math.pi, numero + 1, 'blanc' if DESSIN else 'pierre', demi=3.5, travees=(-2.2, 0, 2.2))
 
 
 # ---------------------------------------------------------------- le sol
@@ -992,6 +1332,10 @@ for k in range(LOTS_PAR_COTE):
         y1 -= EP + 0.01
     if k == LOTS_PAR_COTE - 1:
         y2 += EP + 0.01
+    if DESSIN:
+        # Un seul morceau par lot : en style dessin le sol est d'une seule couleur, et le moindre raccord se verrait au trait.
+        SOL.face([(-BORD, y1, 0), (BORD, y1, 0), (BORD, y2, 0), (-BORD, y2, 0)], PAVES, uv=[(-BORD / 2.4, y1 / 2.4), (BORD / 2.4, y1 / 2.4), (BORD / 2.4, y2 / 2.4), (-BORD / 2.4, y2 / 2.4)])
+        continue
     for x1, x2 in ((-3.2, -0.17), (0.17, 3.2)):
         SOL.face([(x1, y1, 0), (x2, y1, 0), (x2, y2, 0), (x1, y2, 0)], PAVES, uv=[(x1 / 2.4, y1 / 2.4), (x2 / 2.4, y1 / 2.4), (x2 / 2.4, y2 / 2.4), (x1 / 2.4, y2 / 2.4)])
     for x1, x2 in ((-BORD, -3.2), (-0.17, 0.17), (3.2, BORD)):
@@ -1008,14 +1352,18 @@ def arbre(x, y, graine):
     hasard = random.Random(graine)
     ARBRES.append((round(x, 3), round(-y, 3)))      # dans le repère du site : x, z
     with repere(place(x, y, hasard.uniform(0, 6.28))):
-        # Grille d'arbre en fonte, autour du pied.
-        BAS.face([(-0.65, -0.65, 0.006), (0.65, -0.65, 0.006), (0.65, 0.65, 0.006), (-0.65, 0.65, 0.006)], uni('#3a332c', 1.0))
-        for a, c in ((0.65, 0.57), (0.5, 0.42), (0.35, 0.27)):
-            for x1, x2, y1, y2 in ((-a, a, -a, -c), (-a, a, c, a), (-a, -c, -c, c), (c, a, -c, c)):
-                BAS.boite(x1, x2, y1, y2, 0, 0.014, FER, 'z-')
-        for k in range(4):
-            with repere(Matrix.Rotation(k * math.pi / 2, 4, 'Z')):
-                BAS.boite(-0.02, 0.02, 0.24, 0.6, 0, 0.014, FER, 'z-')
+        if DESSIN:
+            # Le pied de l'arbre : un rond bleu nuit, tout simple.
+            BAS.tour([(0.72, 0), (0.72, 0.03)], uni(BK_NUIT, 0.8), n=24)
+        else:
+            # Grille d'arbre en fonte, autour du pied.
+            BAS.face([(-0.65, -0.65, 0.006), (0.65, -0.65, 0.006), (0.65, 0.65, 0.006), (-0.65, 0.65, 0.006)], uni('#3a332c', 1.0))
+            for a, c in ((0.65, 0.57), (0.5, 0.42), (0.35, 0.27)):
+                for x1, x2, y1, y2 in ((-a, a, -a, -c), (-a, a, c, a), (-a, -c, -c, c), (c, a, -c, c)):
+                    BAS.boite(x1, x2, y1, y2, 0, 0.014, FER, 'z-')
+            for k in range(4):
+                with repere(Matrix.Rotation(k * math.pi / 2, 4, 'Z')):
+                    BAS.boite(-0.02, 0.02, 0.24, 0.6, 0, 0.014, FER, 'z-')
         ecorce = uni('#6d5c4b', 0.95, genre='ecorce')
         BAS.tour([(0.15, 0), (0.115, 0.25), (0.095, 1.4), (0.085, 2.75)], ecorce, n=10)
         sommet = (0.0, 0.0, 2.7)
@@ -1031,6 +1379,8 @@ def arbre(x, y, graine):
 
 
 def lampadaire(x, y, graine):
+    if DESSIN:
+        return lampadaire_dessin(x, y)
     hasard = random.Random(graine)
     with repere(place(x, y)):
         BAS.tour([(0.17, 0), (0.17, 0.06), (0.13, 0.1), (0.13, 0.42), (0.15, 0.46), (0.15, 0.5), (0.09, 0.58)], FER, n=8, lisse=False)
@@ -1054,6 +1404,8 @@ def lampadaire(x, y, graine):
 
 def banc(x, y, angle):
     """Banc à lattes de bois sur piètement en fonte. Il regarde vers les X positifs de son repère."""
+    if DESSIN:
+        return banc_dessin(x, y, angle)
     bois = uni('#a67c52', 0.7, genre='bois')
     with repere(place(x, y, angle)):
         for k in range(4):
@@ -1076,7 +1428,7 @@ def banc(x, y, angle):
 
 def corbeille(x, y):
     with repere(place(x, y)):
-        gris = uni('#3b4043', 0.6, genre='fonte')
+        gris = uni(BK_NUIT if DESSIN else '#3b4043', 0.6, genre='fonte')
         BAS.tour([(0.05, 0), (0.05, 0.12), (0.19, 0.14), (0.21, 0.8), (0.225, 0.8), (0.225, 0.84), (0.19, 0.84)], gris, n=14)
         BAS.tour([(0.19, 0.82), (0.0, 0.81)], uni('#1c1e20', 0.9), n=14, lisse=False)
         obstacle(-0.22, 0.22, -0.22, 0.22)
@@ -1106,7 +1458,13 @@ corbeille(-0.75, 38.15)
 for k in range(LOTS_PAR_COTE):
     yc = Y_DEBUT + LOT * (k + 0.5)
     for dy in (-2.6, 2.6):
-        guirlande(yc + dy)
+        (fanions if DESSIN else guirlande)(yc + dy)
+if DESSIN:
+    # Une jardinière devant chaque boutique à louer, contre la porte fermée.
+    for k in (0, 3, 4, 5):
+        yc = Y_DEBUT + LOT * (k + 0.5)
+        jardiniere(-3.08, yc, k)
+        jardiniere(3.08, yc, k + 10)
 
 OBJETS = {maille.nom: maille.creer() for maille in TOUTES}
 for matrice, (largeur, profondeur), puissance in LUMIERES:
@@ -1358,6 +1716,14 @@ def cuire(nom, objets, taille):
         teintes[y:y + h, x:x + l] = couleurs[mat]
         numeros[y:y + h, x:x + l] = numero
 
+    if not DESSIN:
+        ecrire_genres(nom, mesh, rectangles, taille)
+    if SEULS_GENRES:
+        return []
+    return cuire_suite(nom, cuit, mesh, taille, teintes, numeros)
+
+
+def ecrire_genres(nom, mesh, rectangles, taille):
     # L'image des genres : pour chaque point, de quelle matière est la surface (un numéro, écrit dans le rouge, de 20 en 20).
     genres = np.zeros((taille, taille, 4), dtype=np.float32)
     genres[..., 3] = 1.0
@@ -1372,9 +1738,9 @@ def cuire(nom, objets, taille):
     bpy.data.images.remove(carte)
     del genres
     print(f'GENRES {nom} écrits')
-    if SEULS_GENRES:
-        return []
 
+
+def cuire_suite(nom, cuit, mesh, taille, teintes, numeros):
     # Le sol garde son image répétée : il est séparé du reste.
     sol = None
     repetes = {i for i, mat in enumerate(mesh.materials) if mat.name.startswith('tirage')}
@@ -1400,9 +1766,10 @@ def cuire(nom, objets, taille):
     lumiere = bpy.data.images.new('lumiere-' + nom, taille, taille, alpha=True, float_buffer=True)
     selectionner(tous)
     viser_image(tous, lumiere)
-    scene.cycles.samples = 48 if APERCU else 320
+    scene.cycles.samples = 12 if DESSIN else 48 if APERCU else 320
     scene.render.bake.margin_type = 'EXTEND'
-    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=2, use_clear=True, target='IMAGE_TEXTURES')
+    # En style dessin, seul le soleil compte : où il tape, et sous quel angle.
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT'} if DESSIN else {'DIRECT', 'INDIRECT'}, margin=2, use_clear=True, target='IMAGE_TEXTURES')
     print(f'LUMIERE {nom} calculée')
 
     px = np.empty(taille * taille * 4, dtype=np.float32)
@@ -1411,6 +1778,8 @@ def cuire(nom, objets, taille):
     clair = px[..., :3].copy()
     numeros[px[..., 3] < 0.5] = 0        # les points que le calcul n'a pas touchés ne comptent pas
     del px
+    if DESSIN:
+        clair = fermer(clair.mean(axis=2), numeros)[..., None]
     # La lumière sort avec un peu de grain. Chaque point prend la moyenne de ses voisins,
     # mais seulement de ceux qui sont sur la même face : rien ne déborde d'une face sur l'autre.
     somme = np.zeros_like(clair)
@@ -1425,6 +1794,10 @@ def cuire(nom, objets, taille):
             poids[yd, xd] += meme
     clair = somme / np.maximum(poids, 1e-6)[..., None]
     del somme, poids
+    if DESSIN:
+        ecrire_dessin(nom, lumiere, teintes, clair.mean(axis=2), numeros > 0, taille)
+        del teintes, clair, numeros
+        return finir_modele(nom, cuit, sol, tous)
     resultat = np.ones((taille, taille, 4), dtype=np.float32)
     resultat[..., :3] = teintes * clair
     del teintes, clair, numeros
@@ -1442,7 +1815,61 @@ def cuire(nom, objets, taille):
     lumiere.scale(1024, 1024)
     lumiere.save_render(os.path.join(TEXTURES, 'web', f'rue-{nom}-controle.png'), scene=scene)
     bpy.data.images.remove(lumiere)
+    return finir_modele(nom, cuit, sol, tous)
 
+
+def fermer(soleil_, numeros, rayon=2):
+    """Efface les ombres trop fines pour être dessinées proprement (barreaux, fils) : elles feraient des pointillés.
+    Chaque point prend le plus clair de ses voisins de la même face, puis le plus sombre : seuls les traits fins disparaissent."""
+    taille = soleil_.shape[0]
+
+    def filtre(valeurs, prendre):
+        sortie = valeurs.copy()
+        for dy in range(-rayon, rayon + 1):
+            for dx in range(-rayon, rayon + 1):
+                if dx == 0 and dy == 0:
+                    continue
+                ys, yd = slice(max(dy, 0), taille + min(dy, 0)), slice(max(-dy, 0), taille + min(-dy, 0))
+                xs, xd = slice(max(dx, 0), taille + min(dx, 0)), slice(max(-dx, 0), taille + min(-dx, 0))
+                meme = numeros[ys, xs] == numeros[yd, xd]
+                sortie[yd, xd] = np.where(meme, prendre(sortie[yd, xd], valeurs[ys, xs]), sortie[yd, xd])
+        return sortie
+
+    return filtre(filtre(soleil_, np.maximum), np.minimum)
+
+
+def ecrire_dessin(nom, lumiere, teintes, soleil_, valide, taille):
+    """L'image du style dessin : la couleur franche de chaque face, et à côté (dans la transparence)
+    la part de soleil qu'elle reçoit : 0 à l'ombre, 1 face au soleil. Le site en tire trois tons nets."""
+    bpy.data.images.remove(lumiere)
+    # Une face tournée droit vers le soleil vaut 1 ; le sol, sous ce soleil, vaut 0,88.
+    plein = soleil_data.energy / math.pi * sum(soleil_data.color) / 3
+    print(f'SOLEIL {nom} : plein soleil = {plein:.3f}, le plus clair de l\'image = {float(np.percentile(soleil_[valide], 99.8)):.3f}')
+    srgb = np.where(teintes <= 0.0031308, teintes * 12.92, 1.055 * np.power(np.maximum(teintes, 1e-9), 1 / 2.4) - 0.055)
+    points = np.zeros((taille, taille, 4), dtype=np.float32)
+    points[..., :3] = srgb
+    points[..., 3] = np.clip(soleil_ / plein, 0.0, 1.0)
+    # Les points hors des faces prennent la couleur de leurs voisins : rien de noir ne bave aux bords, même de loin.
+    plein_ = valide.copy()
+    for _ in range(8):
+        for axe, pas in ((0, 1), (0, -1), (1, 1), (1, -1)):
+            voisin, voisin_plein = np.roll(points, pas, axis=axe), np.roll(plein_, pas, axis=axe)
+            a_remplir = ~plein_ & voisin_plein
+            points[a_remplir] = voisin[a_remplir]
+            plein_ |= a_remplir
+    image = bpy.data.images.new('dessin-' + nom, taille, taille, alpha=True)
+    image.alpha_mode = 'STRAIGHT'
+    image.pixels.foreach_set(points.ravel())
+    image.file_format = 'PNG'
+    image.filepath_raw = os.path.join(SORTIE_WEB, f'dessin-{nom}-grande.png')
+    image.save()
+    image.scale(taille // 2, taille // 2)
+    image.filepath_raw = os.path.join(SORTIE_WEB, f'dessin-{nom}-petite.png')
+    image.save()
+    bpy.data.images.remove(image)
+
+
+def finir_modele(nom, cuit, sol, tous):
     # Préparation du modèle : le décor n'a plus qu'une matière, et ses seules coordonnées sont celles de l'image de lumière.
     for objet in tous:
         for mat in objet.data.materials:
@@ -1479,6 +1906,16 @@ def sortir_pour_le_web():
     for objet in (textes, logos):
         objet.hide_render = True
 
+    if DESSIN:
+        # Le soleil seul, net : ni ciel, ni lampes, ni rebonds.
+        fond.inputs['Strength'].default_value = 0.0
+        soleil_data.angle = 0.0
+        scene.cycles.max_bounces = 0
+        scene.cycles.use_denoising = False
+        for objet in scene.objects:
+            if objet.type == 'LIGHT' and objet.data.type == 'AREA':
+                objet.hide_render = True
+        OBJETS['lueurs'].hide_render = True
     taille = 2048 if APERCU else 4096
     groupes = {nom: [o for o in OBJETS.values() if o and o.get('atlas') == nom] for nom in ('bas', 'haut')}
     livres = []
@@ -1491,7 +1928,8 @@ def sortir_pour_le_web():
     livres += [textes, logos, OBJETS['vitres'], OBJETS['lueurs']]
     for objet in livres:
         print('TRIANGLES', objet.name, triangles(objet))
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'rue_web.blend'))
+    OBJETS['lueurs'].hide_render = False
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ICI, 'rue_dessin.blend' if DESSIN else 'rue_web.blend'))
     selectionner(livres)
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(SORTIE_WEB, 'rue.glb'), export_format='GLB', use_selection=True,
@@ -1505,7 +1943,7 @@ def sortir_pour_le_web():
     # Ce qui gêne la marche. Le site compte autrement : sa profondeur est notre Y à l'envers.
     # Chaque obstacle : x mini, x maxi, z mini, z maxi.
     lignes = [json.dumps([round(v, 3) for v in (x1, x2, -y2, -y1)]) for x1, x2, y1, y2 in OBSTACLES]
-    with open(os.path.join(ICI, '..', 'src', 'plan-rue.json'), 'w', encoding='utf-8') as fichier:
+    with open(os.path.join(ICI, '..', 'src', 'plan-rue-dessin.json' if DESSIN else 'plan-rue.json'), 'w', encoding='utf-8') as fichier:
         arbres = ', '.join('[%s, %s]' % pied for pied in ARBRES)
         fichier.write('{\n "obstacles": [\n  ' + ',\n  '.join(lignes) + '\n ],\n "arbres": [' + arbres + ']\n}\n')
     for nom in sorted(os.listdir(SORTIE_WEB)):

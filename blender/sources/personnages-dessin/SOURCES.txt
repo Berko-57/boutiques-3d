@@ -1,0 +1,12 @@
+Personnages du style dessin : modèles de Quaternius (https://quaternius.com), domaine public (CC0 1.0),
+téléchargés le 9 décembre 2026 sur poly.pizza, sans compte. Aucun crédit n'est exigé ; on cite l'auteur par correction.
+
+homme-tee.glb    Casual Character   https://poly.pizza/m/kZ3DmIoGip
+homme-sweat.glb  Hoodie Character   https://poly.pizza/m/gKLBoRsyKe
+homme-crete.glb  Punk               https://poly.pizza/m/BTALZymknF
+femme-robe.glb   Animated Woman     https://poly.pizza/m/nIItLV9nxS
+femme-veste.glb  Animated Woman     https://poly.pizza/m/qJ2gsTUBHL
+femme-rose.glb   Punk               https://poly.pizza/m/djXoqejw6w
+
+Tous ont le même squelette et les mêmes animations. blender/alleger-personnages-dessin.mjs n'en garde que quatre
+(repos, marche, course, salut) et écrit les fichiers du site dans public/personnage/dessin.

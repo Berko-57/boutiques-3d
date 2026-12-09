@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { PIECE } from './boutique.js';
-import PLAN from './plan-rue.json';
+import PLAN_REALISTE from './plan-rue.json';
+import PLAN_DESSIN from './plan-rue-dessin.json';
+import { DESSIN, matiereDecorDessin, matiereSolDessin } from './dessin.js';
+
+const PLAN = DESSIN ? PLAN_DESSIN : PLAN_REALISTE;
 
 // La rue est fabriquée dans Blender (voir blender/rue.py) : les immeubles, les devantures, le sol, le mobilier,
 // et la lumière, calculée là-bas une fois pour toutes. Ici, on charge le modèle et ses deux images de lumière,
@@ -25,9 +29,12 @@ export function ecransDevanture(kit, groupe, ouverte) {
   const { volume } = kit;
   const z = PIECE.profondeur / 2 + 0.125; // milieu de l'épaisseur de la devanture
   const hauteur = LOT.hauteurBoutique;
+  // En style dessin, un store dépasse au-dessus de chaque vitrine : la caméra ne doit pas passer dedans.
+  const stores = DESSIN && ouverte ? [-2.9, 2.9].map((x) => volume(groupe, 2.9, 0.75, 1.0, x, 2.45, PIECE.profondeur / 2 + 0.25 + 0.5)) : [];
   if (!ouverte) return [volume(groupe, LOT.largeur, hauteur, 0.3, 0, hauteur / 2, z)];
   const cote = LOT.largeur / 2 - LOT.demiPorte;
   return [
+    ...stores,
     volume(groupe, cote, hauteur, 0.3, -(LOT.demiPorte + cote / 2), hauteur / 2, z),
     volume(groupe, cote, hauteur, 0.3, LOT.demiPorte + cote / 2, hauteur / 2, z),
     volume(groupe, LOT.demiPorte * 2, hauteur - 2.5, 0.3, 0, 2.5 + (hauteur - 2.5) / 2, z),
@@ -52,9 +59,10 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
   attente.position.z = (zDebut + zFin) / 2;
   scene.add(attente);
 
-  const dossier = `${import.meta.env.BASE_URL}rue/`;
+  // La rue existe en deux versions : réaliste (public/rue) et dessin (public/rue-dessin).
+  const dossier = `${import.meta.env.BASE_URL}${DESSIN ? 'rue-dessin' : 'rue'}/`;
   const taille = leger ? 'petite' : 'grande';
-  const chargerLumiere = (nom) => kit.chargerImage(`${dossier}lumiere-${nom}-${taille}.webp`);
+  const chargerLumiere = (nom) => kit.chargerImage(DESSIN ? `${dossier}dessin-${nom}-${taille}.png` : `${dossier}lumiere-${nom}-${taille}.webp`);
 
   // Le modèle est compressé : il faut le décodeur Draco (public/draco, copié depuis three).
   const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
@@ -68,7 +76,14 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
       const nom = origine.name;
       // Certaines matières portent leur couleur à la fin de leur nom : textes, ampoules, garde-corps.
       const couleur = nom.match(/#[0-9a-f]{6}$/i)?.[0];
-      if (nom === 'decor bas' || nom === 'decor haut') {
+      if (DESSIN && (nom === 'decor bas' || nom === 'decor haut')) {
+        // Style dessin : l'image porte la couleur franche et la part de soleil, la matière en tire des tons nets.
+        objet.material = matiereDecorDessin(nom === 'decor bas' ? bas : haut);
+      } else if (DESSIN && nom.startsWith('tirage')) {
+        const geometrie = objet.geometry;
+        geometrie.setAttribute('uv', geometrie.getAttribute('uv1'));
+        objet.material = matiereSolDessin(bas);
+      } else if (nom === 'decor bas' || nom === 'decor haut') {
         objet.material = new THREE.MeshBasicMaterial({ map: nom === 'decor bas' ? bas : haut, ...cuit });
         kit.habiller(objet, nom === 'decor bas' ? 'decor-bas' : 'decor-haut');
       } else if (nom.startsWith('tirage')) {
@@ -88,7 +103,7 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
         objet.material = new THREE.MeshBasicMaterial({ color: couleur ?? '#161616', ...cuit });
         if (nom.startsWith('lueur')) kit.habiller(objet, 'lueur');
       } else if (nom === 'verre') {
-        objet.material = new THREE.MeshBasicMaterial({ color: '#dfeaf0', transparent: true, opacity: 0.16, depthWrite: false, ...cuit });
+        objet.material = new THREE.MeshBasicMaterial({ color: DESSIN ? '#bfe6ff' : '#dfeaf0', transparent: true, opacity: DESSIN ? 0.3 : 0.16, depthWrite: false, ...cuit });
         objet.renderOrder = 1;
         kit.habiller(objet, 'verre');
       }

@@ -6,10 +6,13 @@ import { construireMonde, RAYON } from './monde.js';
 import { creerNavigation } from './navigation.js';
 import { creerPersonnage } from './personnage.js';
 import { creerRealisme } from './realisme.js';
+import { DESSIN, creerDessin } from './dessin.js';
 import { creerControles } from './controles.js';
 import { creerVendeurs } from './vendeurs.js';
+import { creerManette } from './manette.js';
 import { creerInterface } from './interface.js';
 import { creerVitrine } from './vitrine.js';
+import { PERSONNES, reglagesPersonnage, brancherApercuAvatar } from './avatar-3d.js';
 
 const canvas = document.querySelector('#scene');
 let controles = null;
@@ -23,9 +26,6 @@ let mondeCharge = null;
 
 let voirProduit = (id) => ui.ouvrirFiche(id);
 let parler = () => {};
-// La personne qui représente le visiteur, selon la morphologie choisie sur la page d'arrivée
-// (fichiers de public/personnage/personnes).
-const PERSONNES = { feminine: 'femme-08', masculine: 'homme-16', neutre: 'homme-09' };
 let finDiscussion = () => {};
 let interlocuteur = null; // la personne à qui l'on parle : tant qu'elle parle, l'image se redessine
 
@@ -66,6 +66,8 @@ const ui = creerInterface({
   },
 });
 
+brancherApercuAvatar(); // la fenêtre « Votre avatar » montre le personnage de la rue
+
 let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -94,19 +96,16 @@ if (renderer) {
   scene.add(perso.groupe);
   habillerAvatar = (avatar) => {
     if (!avatar) return;
-    const imc = avatar.poids / (avatar.taille / 100) ** 2;
-    perso.habiller({
-      personne: PERSONNES[avatar.morphologie] ?? PERSONNES.neutre,
-      taille: avatar.taille,
-      corpulence: Math.min(1.35, Math.max(0.85, 1 + (imc - 22) * 0.025)),
-      posture: avatar.posture,
-    });
+    perso.habiller(reglagesPersonnage(avatar)); // la même traduction que pour l'aperçu de la fenêtre « Votre avatar »
     redessiner();
   };
   const nav = creerNavigation({ zones: monde.zones, obstacles: monde.obstacles, rayon: RAYON });
 
+  // Le joystick des écrans tactiles : il n'est là que lorsque le personnage répond.
+  const manette = creerManette({ surDirection: (x, y) => controles?.diriger(x, y) });
   controles = creerControles({
     camera, canvas, scene, perso, nav, monde,
+    surActivation: (actif) => manette.afficher(actif),
     surProduit: (id) => voirProduit(id),
     surVendeur: (id) => parler(id),
     surChangement: redessiner,
@@ -173,8 +172,9 @@ if (renderer) {
   // Le mode réaliste (matières, reflets, vent, halo) et la case « Mode léger » qui le coupe.
   // Sur téléphone, le mode léger est coché d'avance ; le choix est gardé d'une visite à l'autre.
   const caseLeger = document.getElementById('mode-leger');
-  realisme = creerRealisme({
-    renderer, scene, camera, kit: monde.kit, cache: [perso.groupe], surChangement: dimensionner,
+  // En style dessin, c'est dessin.js qui affiche : la case « Mode léger » y coupe seulement le trait.
+  realisme = (DESSIN ? creerDessin : creerRealisme)({
+    renderer, scene, camera, monde, kit: monde.kit, cache: [perso.groupe], surChangement: dimensionner,
     // Si l'affichage saccade plusieurs secondes de suite, le site passe de lui-même en mode léger.
     surSaccade: () => {
       caseLeger.checked = true;
@@ -184,7 +184,8 @@ if (renderer) {
     },
   });
   const choix = localStorage.getItem('boutik-mode-leger');
-  caseLeger.checked = choix ? choix === 'oui' : leger;
+  // Le style dessin est léger par nature : le trait reste affiché sur téléphone, sauf si on le coupe.
+  caseLeger.checked = choix ? choix === 'oui' : leger && !DESSIN;
   caseLeger.addEventListener('change', () => {
     localStorage.setItem('boutik-mode-leger', caseLeger.checked ? 'oui' : 'non');
     realisme.activer(!caseLeger.checked);
@@ -218,7 +219,8 @@ if (renderer) {
       const distance = point.length();
       point.copy(ancre.position).project(camera);
       const visible = devant && Math.abs(point.x) < 1.05 && Math.abs(point.y) < 1.05;
-      ui.placerRepere(produit.id, ((point.x + 1) / 2) * largeur, ((1 - point.y) / 2) * hauteur, visible, distance < 6.5);
+      // Seuls les articles tout proches montrent leur nom : de loin, un point suffit.
+      ui.placerRepere(produit.id, ((point.x + 1) / 2) * largeur, ((1 - point.y) / 2) * hauteur, visible, distance < 3.6);
     }
     for (const vendeur of vendeurs) {
       const cle = `vendeur-${vendeur.id}`;

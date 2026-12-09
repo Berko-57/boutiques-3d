@@ -18,6 +18,7 @@ const libelleTaille = (taille) => (taille.startsWith('Taille') ? taille : `Taill
 const enMetres = (cm) => `${(cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
 
 // Tout ce qui est en HTML par-dessus la 3D : barre, repères, fiche produit, panier.
+// Règle de l'interface : une chose à la fois, le moins de mots possible, un seul bouton vert par écran.
 // Le catalogue est dans catalogue.js, le menu dans menu.js, la discussion avec les vendeurs dans discussion.js,
 // la page d'arrivée dans accueil.js.
 // L'habillage suit la charte Boutik (boutik/charte.css), comme la page d'arrivée.
@@ -60,6 +61,8 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     surCompte: () => { if (produitOuvert && fiche.dataset.ouvert !== undefined) conseiller(produitOuvert); },
   });
   $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
+  // L'avatar : on le règle si l'on a un compte, sinon on en crée un.
+  $('#ouvrir-avatar').addEventListener('click', () => menu.ouvrirCompte(menu.connecte ? 'avatar' : 'creation'));
   $('#retour-accueil').addEventListener('click', () => menu.quitter());
 
   // --- Page d'arrivée (voir accueil.js) ---
@@ -73,7 +76,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
         return;
       }
       surEntrer(detail);
-      annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer · Maj pour courir', 9000);
+      annoncer(tactile ? 'Poussez le joystick pour avancer' : 'Cliquez sur le sol pour avancer · Maj pour courir', 9000);
     },
     surClassique: () => {
       document.body.dataset.entre = '';
@@ -82,16 +85,24 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   });
 
   // --- Les deux façons de visiter : le monde 3D et le catalogue ---
-  const boutonsMode = document.querySelectorAll('.modes [data-mode]');
+  // Un seul bouton dans la barre : il dit où l'on va (« Marques » depuis le monde, « Monde 3D » depuis la liste).
+  const bascule = $('#bascule');
+  function majBascule() {
+    const versListe = mode === '3d';
+    bascule.innerHTML = versListe ? `${picto('boutique')}<span>Marques</span>` : `${picto('cube')}<span>Monde 3D</span>`;
+    bascule.title = versListe ? 'Les marques et leurs articles, en liste' : 'Revenir au monde 3D';
+    bascule.setAttribute('aria-label', bascule.title);
+  }
   function changerMode(nouveau) {
     mode = nouveau;
     document.body.dataset.mode = nouveau;
     catalogue.hidden = nouveau !== 'catalogue';
-    boutonsMode.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === nouveau)));
+    majBascule();
     if (nouveau === 'catalogue') masquerAide();
     surMode(nouveau);
   }
-  boutonsMode.forEach((bouton) => bouton.addEventListener('click', () => changerMode(bouton.dataset.mode)));
+  bascule.addEventListener('click', () => changerMode(mode === '3d' ? 'catalogue' : '3d'));
+  majBascule();
 
   // --- Catalogue (voir catalogue.js) ---
   const vueCatalogue = creerCatalogue({
@@ -141,21 +152,22 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   }
 
   // --- Fiche produit ---
-  // Taille conseillée d'après l'avatar (voir tailles.js). Sans compte, on propose d'en créer un.
+  // Taille conseillée d'après l'avatar (voir tailles.js), en une ligne sous les tailles.
+  // Sans compte, la ligne propose d'en créer un.
   function conseiller(p) {
     const bloc = $('#fiche-conseil');
     const conseil = conseillerTaille(p, menu.avatar);
     bloc.hidden = !conseil;
+    $('#fiche-tailles').querySelectorAll('button').forEach((b) => b.toggleAttribute('data-conseillee', Boolean(conseil && menu.connecte && b.dataset.taille === conseil.taille)));
     if (!conseil) return;
     if (!menu.connecte) {
-      bloc.innerHTML = `${picto('regle')}<p><b>Quelle taille choisir ?</b> Créez votre avatar : nous vous conseillerons une taille.
-        <button type="button" class="bk-lien" data-compte="creation">Créer mon avatar</button></p>`;
+      bloc.innerHTML = `<button type="button" class="bk-lien" data-compte="creation">${picto('regle', { taille: 20 })}Quelle taille choisir ? Créer mon avatar</button>`;
       return;
     }
     const { taille, poids } = menu.avatar;
-    bloc.innerHTML = `${picto('regle')}<p><b>Taille conseillée pour votre avatar : ${conseil.taille}</b>
-      ${conseil.exacte ? '' : `Cet article n'existe pas en ${conseil.ideale} : ${conseil.taille} est la taille la plus proche. `}
-      Estimation d'après votre avatar (${enMetres(taille)}, ${poids} kg), à titre indicatif.</p>`;
+    bloc.innerHTML = `${picto('regle', { taille: 20 })}<p><b>Taille conseillée : ${conseil.taille}</b>
+      ${conseil.exacte ? '' : `(pas de ${conseil.ideale} pour cet article) `}
+      <span>d'après votre avatar, ${enMetres(taille)} et ${poids} kg</span></p>`;
     choisirTaille(conseil.taille);
   }
 
@@ -172,9 +184,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     $('#fiche-nom').textContent = p.nom;
     $('#fiche-prix').textContent = prixFormate(p.prix);
     $('#fiche-description').textContent = p.description;
-    $('#fiche-matiere').textContent = p.matiere ?? '';
-    $('#fiche-matiere').parentElement.style.display = p.matiere ? '' : 'none';
-    $('#fiche-couleur').textContent = p.nomCouleur;
+    $('#fiche-details').textContent = [p.matiere, p.nomCouleur].filter(Boolean).join(' · ');
     $('#fiche-tailles').innerHTML = p.tailles.map((t) => `<button type="button" data-taille="${t}">${t}</button>`).join('');
     choisirTaille(p.tailleParDefaut);
     conseiller(p);
@@ -203,7 +213,8 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     panierGarde.ecrire(panier);
     const compteur = $('#compteur');
     compteur.textContent = panier.length;
-    compteur.dataset.plein = panier.length > 0 ? 'oui' : 'non';
+    compteur.hidden = panier.length === 0; // un panier vide ne montre pas de zéro
+    $('#ouvrir-panier').setAttribute('aria-label', panier.length === 0 ? 'Panier, vide' : `Panier, ${panier.length} ${panier.length > 1 ? 'articles' : 'article'}`);
     const liste = $('#panier-liste');
     if (panier.length === 0) {
       liste.innerHTML = '<li class="panier-vide">Votre panier est vide.</li>';
@@ -220,7 +231,28 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     }
     const total = panier.reduce((somme, ligne) => somme + trouver(ligne.id).prix, 0);
     $('#panier-total').textContent = prixFormate(total);
+    // Le choix du retrait ou de la livraison n'a de sens qu'avec un article dans le panier.
+    $('#panier-reception').hidden = $('#panier-valider').hidden = panier.length === 0;
+    montrerConfirmation(false);
   }
+
+  // Le choix validé : une confirmation claire, qui redit ce qui a été choisi. Rien n'est commandé (démo).
+  function montrerConfirmation(oui) {
+    $('#panier-contenu').hidden = oui;
+    $('#panier-confirmation').hidden = !oui;
+    if (!oui) return;
+    const retrait = document.querySelector('input[name="reception"]:checked').value === 'retrait';
+    const boutiques = [...new Set(panier.map((ligne) => trouver(ligne.id).nomBoutique))];
+    const lieux = new Intl.ListFormat('fr', { type: 'conjunction' }).format(boutiques);
+    const nombre = `${panier.length} ${panier.length > 1 ? 'articles' : 'article'}`;
+    $('#panier-confirmation-titre').textContent = retrait ? 'C’est noté : retrait en boutique à Nancy' : 'C’est noté : livraison à domicile';
+    $('#panier-confirmation-texte').textContent = retrait
+      ? `Vous passerez chercher ${nombre} chez ${lieux}, à Nancy.`
+      : `Vous recevrez ${nombre} de chez ${lieux} à votre adresse.`;
+    $('#panier-confirmation-titre').focus();
+  }
+  $('#panier-valider').addEventListener('click', () => montrerConfirmation(true));
+  $('#panier-retour').addEventListener('click', () => montrerConfirmation(false));
   $('#panier-liste').addEventListener('click', (event) => {
     const bouton = event.target.closest('[data-retirer]');
     if (!bouton) return;

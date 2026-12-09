@@ -14,9 +14,9 @@ export const TEINTES = [
 
 // Les vêtements ne comptent pas dans la limite des couleurs vives de l'écran.
 export const TENUES = {
-  orange: { nom: 'Pull orange, pantalon bleu nuit', haut: '#ff5a40', bas: '#181d30', chaussures: '#f3f3f1' },
-  blanc: { nom: 'Chemise blanche, jean', haut: '#f3f3f1', bas: '#3c4a7a', chaussures: '#181d30' },
-  lin: { nom: 'Veste en lin, pantalon gris', haut: '#e6d6b8', bas: '#5a6072', chaussures: '#181d30' },
+  orange: { nom: 'Haut orange, bas bleu nuit', haut: '#ff5a40', bas: '#181d30', chaussures: '#f3f3f1' },
+  blanc: { nom: 'Haut blanc, bas bleu jean', haut: '#f3f3f1', bas: '#3c4a7a', chaussures: '#181d30' },
+  lin: { nom: 'Haut couleur lin, bas gris', haut: '#e6d6b8', bas: '#5a6072', chaussures: '#181d30' },
 };
 
 export const MORPHOLOGIES = {

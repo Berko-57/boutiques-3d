@@ -1,14 +1,21 @@
-/* Le monde et le catalogue : barre, repères, fiche produit, panier, catalogue, menu.
+/* Le monde et le catalogue : barre, repères, joystick, fiche produit, panier, discussion, catalogue, menu.
    Habillage : charte Boutik. Les couleurs, les polices, les boutons (.bk-bouton), les liens (.bk-lien)
    et les champs viennent de src/boutik/charte.css, comme pour la page d'arrivée (src/accueil.css).
    Règles de la charte à garder : aplats seulement (ni ombre, ni dégradé, ni transparence), texte bleu nuit
    sur les couleurs vives, deux couleurs vives au plus par écran (ici le violet et le vert du bouton principal),
-   aucun texte sous 16 px, zones à toucher de 48 px. */
+   aucun texte sous 16 px, zones à toucher de 48 px.
+
+   Règles de cette interface, pour qu'elle reste légère :
+   - le trait bleu nuit est réservé à ce qui flotte sur la 3D (barre, joystick, panneaux) ; ailleurs, des fonds pleins ;
+   - une croix ronde ferme chaque panneau, toujours au même endroit ;
+   - un seul bouton vert par écran ; les réglages secondaires sont repliés (« Filtrer », « Comment se déplacer »). */
 
 :root {
   --haut: env(safe-area-inset-top, 0px);
   --bas: env(safe-area-inset-bottom, 0px);
   --trait: 2px solid var(--bk-bleu-nuit);
+  --filet: 1px solid var(--bk-gris-trait);
+  --barre: 82px; /* hauteur de la barre du haut, marges comprises */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -54,7 +61,7 @@ ul { padding: 0; list-style: none; }
   -webkit-user-select: none;
 }
 
-/* ---------- Barre du haut ---------- */
+/* ---------- Barre du haut : deux groupes sur une seule ligne ---------- */
 
 .barre {
   position: fixed;
@@ -62,97 +69,91 @@ ul { padding: 0; list-style: none; }
   top: 0;
   left: 0;
   right: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-areas: "logo droite" "modes modes";
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  padding: calc(var(--haut) + 12px) 12px 0;
+  padding: calc(var(--haut) + 12px) 12px 12px;
   pointer-events: none;
 }
 
-.barre > * { pointer-events: auto; }
-
 /* Dans le catalogue, la barre est posée sur un bandeau plein : la liste défile dessous sans se mélanger aux boutons. */
 body[data-mode="catalogue"] .barre {
-  padding-bottom: 12px;
-  border-bottom: var(--trait);
+  border-bottom: var(--filet);
   background: var(--bk-blanc-casse);
 }
 
-.barre-logo {
-  grid-area: logo;
+.barre-groupe {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: var(--trait);
+  border-radius: 999px;
+  background: var(--bk-blanc-casse);
+  pointer-events: auto;
+}
+
+.barre-logo,
+.barre-bouton {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   min-width: 48px;
   height: 48px;
-  padding: 0 10px;
-  border: var(--trait);
-  border-radius: 999px;
-  background: var(--bk-blanc-casse);
-  color: var(--bk-bleu-nuit);
-}
-
-.barre-logo:hover { background: var(--bk-violet-clair); }
-.barre-logo span { display: inline-flex; }
-.barre-logo .logo-complet { display: none; }
-
-.modes {
-  grid-area: modes;
-  justify-self: start;
-  display: inline-flex;
-  padding: 4px;
-  border: var(--trait);
-  border-radius: 999px;
-  background: var(--bk-blanc);
-}
-
-.modes button {
-  min-height: 40px;
-  padding: 0 18px;
+  padding: 0 12px;
   border: 0;
   border-radius: 999px;
   background: none;
+  color: var(--bk-bleu-nuit);
   font: 600 17px / 24px var(--bk-titre);
   white-space: nowrap;
-  transition: background-color 0.2s, color 0.2s;
+  transition: background-color 0.2s;
 }
 
-.modes button[aria-pressed="true"] {
+.barre-logo:hover,
+.barre-bouton:hover { background: var(--bk-violet-clair); }
+
+.barre-logo { padding: 0 8px; }
+.barre-logo span { display: inline-flex; }
+.barre-logo .logo-complet { display: none; }
+
+.bascule { padding: 0 16px 0 12px; }
+.bascule .long { display: none; }
+
+/* Depuis la liste, le chemin du retour vers la 3D se voit tout de suite. */
+body[data-mode="catalogue"] .bascule {
   background: var(--bk-bleu-nuit);
   color: var(--bk-blanc-casse);
 }
 
-.barre-droite {
-  grid-area: droite;
-  justify-self: end;
-  display: flex;
-  gap: 8px;
-}
+body[data-sans3d] .bascule { display: none; }
 
-.barre .bk-bouton {
-  padding: 8px 14px;
-  font-size: 17px;
-  white-space: nowrap;
-}
-
-#ouvrir-panier { padding-right: 8px; }
+/* Sur téléphone, le panier et le menu sont deux icônes ; leurs mots reviennent sur grand écran. */
+.barre-mot { display: none; }
+#ouvrir-panier, #ouvrir-menu { padding: 0; width: 48px; }
 
 #compteur {
+  position: absolute;
+  top: 2px;
+  right: 0;
   display: grid;
   place-items: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 8px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 999px;
-  background: var(--bk-violet-clair);
-  font: 700 16px / 1 var(--bk-titre);
+  background: var(--bk-violet);
+  font: 700 14px / 1 var(--bk-titre);
   font-variant-numeric: tabular-nums;
-  transition: background-color 0.2s;
 }
 
-#compteur[data-plein="oui"] { background: var(--bk-violet); }
+@media (min-width: 380px) {
+  .bascule .long { display: inline; }
+  .bascule .court { display: none; }
+}
 
 /* ---------- Repères sur les articles ---------- */
 
@@ -193,7 +194,7 @@ body:not([data-entre]) #reperes { display: none; }
 .repere-point::after {
   content: "";
   position: absolute;
-  inset: 13px;
+  inset: 14px;
   border-radius: 50%;
 }
 
@@ -207,12 +208,13 @@ body:not([data-entre]) #reperes { display: none; }
   background: var(--bk-violet-fonce);
 }
 
+/* Le nom d'un article n'apparaît que de près, ou sous la souris. */
 .repere-texte {
   margin-left: -12px;
   padding: 6px 14px;
-  border: var(--trait);
   border-radius: 999px;
-  background: var(--bk-blanc);
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
   font: 400 16px / 22px var(--bk-texte);
   white-space: nowrap;
   opacity: 0;
@@ -226,7 +228,11 @@ body:not([data-entre]) #reperes { display: none; }
   font: 600 16px / 22px var(--bk-titre);
 }
 
-.repere.proche .repere-texte {
+.repere-vendeur .repere-texte b { margin-right: 0; }
+
+.repere.proche .repere-texte,
+.repere:hover .repere-texte,
+.repere:focus-visible .repere-texte {
   opacity: 1;
   transform: none;
   pointer-events: auto;
@@ -239,8 +245,10 @@ body:not([data-entre]) #reperes { display: none; }
   margin-right: -12px;
 }
 
+.repere-vendeur .repere-point::after { background: var(--bk-bleu-nuit); }
+
 /* Une fiche ouverte dit déjà le nom et le prix : on allège la scène. */
-body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
+body:has(.panneau[data-ouvert]) .repere .repere-texte { opacity: 0; }
 
 /* ---------- Message d'aide ---------- */
 
@@ -268,7 +276,59 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   transform: translate(-50%, 0);
 }
 
-/* ---------- Panneaux : fiche produit et panier ---------- */
+/* ---------- Joystick (écrans tactiles, voir src/manette.js) ---------- */
+
+.manette {
+  position: fixed;
+  z-index: 20;
+  left: calc(env(safe-area-inset-left, 0px) + 20px);
+  bottom: calc(var(--bas) + 24px);
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  border: var(--trait);
+  border-radius: 50%;
+  background: var(--bk-blanc-casse);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.manette-rond {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--bk-bleu-nuit);
+  transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+
+/* Sous le pouce, le rond suit sans retard et prend la couleur de la marque. */
+.manette[data-tenu] .manette-rond {
+  background: var(--bk-violet-fonce);
+  transition: none;
+}
+
+/* Un panneau ouvert, ou le catalogue : on ne se déplace pas. */
+body[data-mode="catalogue"] .manette,
+body:has(.panneau[data-ouvert]) .manette { display: none; }
+
+/* Le message d'aide passe à droite du joystick, à sa hauteur. */
+body[data-manette] .aide {
+  left: auto;
+  right: 12px;
+  bottom: calc(var(--bas) + 56px);
+  max-width: calc(100vw - 168px);
+  border-radius: 20px;
+  text-align: left;
+  transform: translateY(8px);
+}
+
+body[data-manette] .aide[data-visible] { transform: none; }
+
+/* ---------- Panneaux : fiche produit, panier, discussion ---------- */
 
 .panneau {
   position: fixed;
@@ -296,23 +356,57 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s;
 }
 
+/* La croix ronde qui ferme un panneau ou le menu : toujours en haut à droite. */
+.fermer {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bk-blanc);
+  color: var(--bk-bleu-nuit);
+  transition: background-color 0.2s;
+}
+
+.fermer:hover { background: var(--bk-violet-clair); }
+
 .panneau .fermer {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
   z-index: 1;
-  min-height: 44px;
-  padding: 6px 16px 6px 12px;
-  font-size: 16px;
+}
+
+.panneau-titre {
+  min-height: 32px;
+  padding-right: 52px;
+  font: 700 24px / 32px var(--bk-titre);
+  letter-spacing: -0.01em;
+}
+
+.surtitre {
+  padding-right: 52px;
+  font: 600 16px / 22px var(--bk-titre);
+  color: var(--bk-violet-fonce);
+}
+
+/* --- Fiche d'un article --- */
+
+.fiche-haut {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
 }
 
 .fiche-image {
   display: grid;
   place-items: center;
-  float: left;
-  width: 96px;
-  height: 116px;
-  margin: 0 16px 8px 0;
+  width: 88px;
+  height: 104px;
   border-radius: 12px;
   background: var(--bk-blanc);
 }
@@ -337,132 +431,106 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   object-fit: contain;
 }
 
-.surtitre { font: 600 16px / 22px var(--bk-titre); color: var(--bk-violet-fonce); }
-
-.fiche-texte h2 {
-  padding-right: 120px;
-  font: 700 26px / 32px var(--bk-titre);
+.fiche-titre h2 {
+  padding-right: 44px;
+  font: 700 22px / 28px var(--bk-titre);
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
 
-.fiche-texte .surtitre + h2 { margin-top: 2px; padding-right: 0; }
-.fiche-texte .surtitre { padding-right: 120px; }
-
 .fiche-prix {
-  margin-top: 6px;
-  font: 700 22px / 28px var(--bk-titre);
+  margin-top: 2px;
+  font: 700 20px / 28px var(--bk-titre);
   font-variant-numeric: tabular-nums;
 }
 
-#fiche-description {
-  margin-top: 10px;
-  color: var(--bk-gris-texte);
-}
-
-.fiche-texte dl {
-  clear: both;
-  margin-top: 16px;
-  border-top: 2px solid var(--bk-gris-trait);
-}
-
-.fiche-texte dl div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
-  border-bottom: 2px solid var(--bk-gris-trait);
-}
-
-.fiche-texte dt { color: var(--bk-gris-texte); }
-.fiche-texte dd { text-align: right; font-weight: 700; }
+.fiche-description { margin-top: 14px; }
+.fiche-details { color: var(--bk-gris-texte); }
+.fiche-details:empty { display: none; }
 
 .etiquette-champ {
   margin-top: 16px;
-  font: 700 18px / 24px var(--bk-texte);
+  font: 700 17px / 24px var(--bk-texte);
 }
 
 .tailles {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 
 .tailles button {
+  position: relative;
   min-width: 52px;
   min-height: 48px;
   padding: 0 14px;
-  border: 2px solid var(--bk-gris-trait);
-  border-radius: 10px;
+  border: 2px solid var(--bk-blanc);
+  border-radius: 12px;
   background: var(--bk-blanc);
   font: 600 17px / 22px var(--bk-titre);
   font-variant-numeric: tabular-nums;
   transition: background-color 0.15s, border-color 0.15s;
 }
 
+.tailles button:hover { border-color: var(--bk-gris-trait); }
+
 .tailles button[aria-pressed="true"] {
-  border-color: var(--bk-violet-fonce);
-  background: var(--bk-violet-clair);
+  border-color: var(--bk-bleu-nuit);
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
 }
 
-/* Taille conseillée d'après l'avatar */
+/* La taille conseillée porte un point violet. */
+.tailles button[data-conseillee]::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--bk-blanc-casse);
+  border-radius: 50%;
+  background: var(--bk-violet);
+}
+
+/* Taille conseillée d'après l'avatar : une ligne sous les tailles. */
 .conseil-taille {
   display: flex;
-  gap: 10px;
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bk-violet-clair);
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--bk-gris-texte);
 }
 
-.conseil-taille svg { flex: none; margin-top: 2px; }
-.conseil-taille b { display: block; font: 600 17px / 24px var(--bk-titre); }
-.conseil-taille .bk-lien { min-height: 0; margin-top: 4px; font-size: 16px; }
+.conseil-taille > svg { flex: none; margin-top: 2px; color: var(--bk-violet-fonce); }
+.conseil-taille b { color: var(--bk-bleu-nuit); font: 600 16px / 24px var(--bk-titre); }
+.conseil-taille .bk-lien { font-size: 16px; text-align: left; }
 
 .bk-bouton.large {
   width: 100%;
   min-height: 52px;
-  margin-top: 10px;
+  margin-top: 18px;
 }
 
-.conseil-taille + .bk-bouton.large,
-.tailles + .conseil-taille[hidden] + .bk-bouton.large { margin-top: 18px; }
-
-.bk-bouton:disabled {
-  border-color: var(--bk-gris-trait);
-  background: var(--bk-blanc-casse);
-  color: var(--bk-gris-texte);
-  cursor: default;
-}
-
-.bk-bouton:disabled:active { transform: none; }
-
-.etiquette {
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--bk-blanc);
-  font: 600 16px / 22px var(--bk-titre);
-}
-
-/* Panier */
+/* --- Panier --- */
 
 .panier-liste {
-  margin-top: 14px;
-  border-top: 2px solid var(--bk-gris-trait);
+  margin-top: 8px;
 }
 
 .panier-liste li {
   display: grid;
   grid-template-columns: 52px 1fr auto;
   align-items: center;
-  gap: 2px 12px;
+  gap: 0 12px;
   padding: 12px 0;
-  border-bottom: 2px solid var(--bk-gris-trait);
+  border-bottom: var(--filet);
 }
 
 .panier-liste .panier-vide {
   display: block;
+  padding: 8px 0 16px;
   color: var(--bk-gris-texte);
 }
 
@@ -492,6 +560,7 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 }
 
 .panier-prix {
+  align-self: start;
   font: 700 17px / 22px var(--bk-titre);
   font-variant-numeric: tabular-nums;
 }
@@ -499,25 +568,55 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 .panier-retirer {
   grid-column: 2 / -1;
   justify-self: start;
-  min-height: 44px;
   font-size: 16px;
 }
 
 .panier-total {
   display: flex;
   justify-content: space-between;
-  margin: 16px 0 10px;
-  font: 700 22px / 28px var(--bk-titre);
+  margin: 16px 0 8px;
+  font: 700 20px / 28px var(--bk-titre);
 }
 
 .panier-total b { font-variant-numeric: tabular-nums; }
 
-/* ---------- Discussion avec un vendeur ---------- */
+/* Retrait à Nancy ou livraison : deux grandes cases, une seule cochée, puis un seul bouton vert. */
+.panier-etape { display: grid; gap: 20px; }
+.panier-etape[hidden] { display: none; }
+
+.panier-reception {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panier-reception legend {
+  margin-bottom: 10px;
+  padding: 0;
+  font: 600 18px / 24px var(--bk-titre);
+}
+
+.panier-choix { flex-direction: column; }
+.panier-choix label { align-items: center; gap: 12px; }
+.panier-choix label svg { flex: none; }
+.panier-choix-texte { display: grid; gap: 2px; flex: 1; }
+.panier-choix-texte small { font: 400 16px / 22px var(--bk-texte); color: var(--bk-gris-texte); }
+
+#panier-valider { width: 100%; }
+
+.panier-confirmation-titre {
+  margin: 0;
+  font: 600 22px / 28px var(--bk-titre);
+}
+
+.panier-confirmation p { margin: 0; }
+
+/* --- Discussion avec un vendeur --- */
 
 .discussion-fil {
   display: grid;
   gap: 8px;
-  margin: 16px 0 0;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
@@ -536,32 +635,32 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 }
 
 .bulle-actions { display: grid; justify-items: start; margin-top: 4px; }
-.bulle-actions .bk-lien { min-height: 44px; font-size: 16px; text-align: left; }
+.bulle-actions .bk-lien { font-size: 16px; text-align: left; }
 
 .discussion-questions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 14px;
 }
 
 .discussion-question {
   min-height: 48px;
   padding: 8px 16px;
-  border: 2px solid var(--bk-gris-trait);
-  border-radius: 10px;
+  border: 0;
+  border-radius: 999px;
   background: var(--bk-blanc);
   font: 600 16px / 22px var(--bk-titre);
   text-align: left;
-  transition: border-color 0.15s, background-color 0.15s;
+  transition: background-color 0.15s;
 }
 
-.discussion-question:hover { border-color: var(--bk-violet-fonce); background: var(--bk-violet-clair); }
+.discussion-question:hover { background: var(--bk-violet-clair); }
 
 .discussion-saisie {
   display: flex;
   gap: 8px;
-  margin: 16px 0 10px;
+  margin: 14px 0 8px;
 }
 
 .discussion-saisie input {
@@ -569,7 +668,7 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   min-width: 0;
   min-height: 48px;
   padding: 10px 16px;
-  border: var(--trait);
+  border: 2px solid var(--bk-gris-texte);
   border-radius: 999px;
   background: var(--bk-blanc);
   color: var(--bk-bleu-nuit);
@@ -578,9 +677,6 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 
 .discussion-saisie input:focus-visible { outline: 3px solid var(--bk-violet-fonce); outline-offset: 2px; }
 .discussion-saisie .bk-bouton { padding: 8px 18px; font-size: 17px; }
-
-/* Le repère d'un vendeur garde toujours son étiquette. */
-.repere-vendeur .repere-point::after { background: var(--bk-bleu-nuit); }
 
 /* ---------- Catalogue ---------- */
 
@@ -595,68 +691,73 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 .catalogue-contenu {
   max-width: 1200px;
   margin: 0 auto;
-  padding: calc(var(--haut) + 152px) 16px calc(var(--bas) + 56px);
+  padding: calc(var(--haut) + var(--barre) + 16px) 16px calc(var(--bas) + 56px);
 }
 
-#catalogue h1 {
-  font: var(--bk-grand-titre);
-  letter-spacing: -0.03em;
+/* La recherche : une seule ligne, tout en haut. */
+.catalogue-recherche {
+  position: relative;
+  max-width: 560px;
 }
 
-.chapeau {
-  max-width: 52ch;
-  margin-top: 10px;
-  color: var(--bk-gris-texte);
-  text-wrap: pretty;
-}
-
-.catalogue-recherche { max-width: 560px; margin-top: 28px; }
-.catalogue-recherche-champ { position: relative; }
-
-.catalogue-recherche-champ svg {
+.catalogue-recherche svg {
   position: absolute;
-  left: 14px;
+  left: 16px;
   top: 50%;
   transform: translateY(-50%);
+  color: var(--bk-gris-texte);
   pointer-events: none;
 }
 
-.catalogue-recherche .catalogue-recherche-champ input {
+.catalogue-recherche input {
+  width: 100%;
   min-height: 52px;
-  padding-left: 48px;
-  border-color: var(--bk-bleu-nuit);
+  padding: 10px 16px 10px 50px;
+  border: 2px solid var(--bk-gris-texte);
   border-radius: 999px;
+  background: var(--bk-blanc);
+  color: var(--bk-bleu-nuit);
+  font: 400 17px / 26px var(--bk-texte);
 }
+
+.catalogue-recherche input::placeholder { color: var(--bk-gris-texte); opacity: 1; }
+.catalogue-recherche input:focus-visible { outline: 3px solid var(--bk-violet-fonce); outline-offset: 2px; border-color: var(--bk-violet-fonce); }
 
 .catalogue-filtre {
   min-width: 0;
-  margin: 28px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
 }
 
-/* Les boutiques : une tuile par marque, celle qui est choisie passe en violet. */
+/* Les boutiques : une rangée de pastilles qui défile sous le pouce. Celle qui est choisie passe en bleu nuit. */
 .catalogue-boutiques {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
   gap: 8px;
+  margin: 12px -16px 0;
+  padding: 4px 16px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+
+.catalogue-boutiques::-webkit-scrollbar { display: none; }
 
 .catalogue-boutique {
   position: relative;
-  display: grid;
-  align-content: center;
-  gap: 2px;
-  min-height: 76px;
-  padding: 12px 14px;
-  border: 2px solid var(--bk-blanc);
-  border-radius: 16px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
   background: var(--bk-blanc);
+  font: 600 17px / 22px var(--bk-titre);
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s;
+  transition: background-color 0.2s, color 0.2s;
 }
 
-.catalogue-boutique:hover { border-color: var(--bk-bleu-nuit); }
+.catalogue-boutique:hover { background: var(--bk-violet-clair); }
 
 .catalogue-boutique input {
   position: absolute;
@@ -666,8 +767,8 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
 }
 
 .catalogue-boutique:has(input:checked) {
-  border-color: var(--bk-violet);
-  background: var(--bk-violet);
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
 }
 
 .catalogue-boutique:has(input:focus-visible) {
@@ -675,42 +776,96 @@ body:has(.panneau[data-ouvert]) .repere-texte { opacity: 0; }
   outline-offset: 3px;
 }
 
-.catalogue-boutique-nom { font: 700 18px / 24px var(--bk-titre); }
-.catalogue-boutique-genre { font: var(--bk-legende); color: var(--bk-gris-texte); }
-.catalogue-boutique:has(input:checked) .catalogue-boutique-genre { color: var(--bk-bleu-nuit); }
-
 /* La boutique choisie : qui elle est, et le chemin vers sa porte dans le monde 3D. */
 .catalogue-presentation {
   display: grid;
-  gap: 16px;
+  gap: 14px;
   margin-top: 12px;
-  padding: 20px;
+  padding: 18px;
   border-radius: 20px;
   background: var(--bk-bleu-nuit);
   color: var(--bk-blanc-casse);
 }
 
-.catalogue-presentation h2 { font: var(--bk-titre-2); letter-spacing: -0.015em; }
-.catalogue-presentation-genre { font: 600 17px / 24px var(--bk-titre); color: var(--bk-violet); }
-.catalogue-presentation-texte p + p { max-width: 60ch; margin-top: 10px; }
+.catalogue-presentation h2 { font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.01em; }
+.catalogue-presentation-genre { font: 600 16px / 24px var(--bk-titre); color: var(--bk-violet); }
+.catalogue-presentation-texte p + p { max-width: 60ch; margin-top: 8px; }
 .catalogue-visiter { justify-self: start; }
 .bk-bouton.fonce.catalogue-visiter { border-color: var(--bk-blanc-casse); background: var(--bk-blanc-casse); color: var(--bk-bleu-nuit); }
 .bk-bouton.fonce.catalogue-visiter:hover { border-color: var(--bk-violet); background: var(--bk-violet-clair); }
 .catalogue-presentation :focus-visible { outline-color: var(--bk-blanc-casse); }
 body[data-sans3d] .catalogue-visiter { display: none; }
 
-.catalogue-outils {
-  display: grid;
-  gap: 0 24px;
+/* Le nombre d'articles, et le bouton qui déplie les rayons et le tri. */
+.catalogue-resultat {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  min-height: 48px;
+  margin-top: 12px;
 }
 
-.catalogue-tri { display: grid; align-content: start; margin-top: 28px; }
+#catalogue-compte { font: 600 17px / 24px var(--bk-titre); }
+#catalogue-effacer { font-size: 16px; }
+
+.catalogue-filtrer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-left: auto;
+  padding: 0 16px 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bk-blanc);
+  font: 600 17px / 22px var(--bk-titre);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.catalogue-filtrer:hover { background: var(--bk-violet-clair); }
+
+.catalogue-filtrer[aria-expanded="true"] {
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
+}
+
+.catalogue-filtres-actifs {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bk-violet);
+  color: var(--bk-bleu-nuit);
+  font: 700 14px / 1 var(--bk-titre);
+}
+
+.catalogue-outils {
+  display: grid;
+  gap: 16px;
+  margin-top: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--bk-blanc);
+}
+
+.catalogue-etiquette {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+  font: 700 17px / 24px var(--bk-texte);
+}
+
+.catalogue-outils .bk-choix label { background: var(--bk-blanc-casse); border-color: var(--bk-blanc-casse); }
+.catalogue-outils .bk-choix label:has(input:checked) { border-color: var(--bk-violet-fonce); background: var(--bk-violet-clair); }
 
 .catalogue-tri select {
   min-height: 48px;
   padding: 0 14px;
-  border: 2px solid var(--bk-gris-trait);
-  border-radius: 10px;
+  border: 2px solid var(--bk-gris-texte);
+  border-radius: 12px;
   background: var(--bk-blanc);
   color: var(--bk-bleu-nuit);
   font: 600 17px / 22px var(--bk-titre);
@@ -718,25 +873,13 @@ body[data-sans3d] .catalogue-visiter { display: none; }
 
 .catalogue-tri select:focus-visible { outline: 3px solid var(--bk-violet-fonce); outline-offset: 3px; }
 
-.catalogue-resultat {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-  min-height: 48px;
-  margin-top: 28px;
-  padding-top: 12px;
-  border-top: var(--trait);
-}
-
-#catalogue-compte { font: 700 18px / 24px var(--bk-titre); }
 .catalogue-vide { margin-top: 8px; color: var(--bk-gris-texte); }
 
 .grille {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px 12px;
-  margin-top: 16px;
+  gap: 20px 12px;
+  margin-top: 12px;
 }
 
 .carte {
@@ -769,22 +912,158 @@ body[data-sans3d] .catalogue-visiter { display: none; }
 
 .carte-boutique {
   display: block;
-  margin-top: 10px;
-  font: 600 16px / 22px var(--bk-titre);
-  color: var(--bk-violet-fonce);
+  margin-top: 8px;
+  font: 400 16px / 22px var(--bk-texte);
+  color: var(--bk-gris-texte);
 }
 
 .carte-nom {
   display: block;
-  font: 600 18px / 24px var(--bk-titre);
+  font: 600 17px / 24px var(--bk-titre);
 }
 
 .carte-prix {
   display: block;
-  margin-top: 2px;
   font: 400 17px / 24px var(--bk-texte);
   font-variant-numeric: tabular-nums;
 }
+
+/* --- L'écran d'arrivée : les marques --- */
+
+.catalogue-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 20px;
+}
+
+.catalogue-entete h2,
+#catalogue-titre { font: 700 28px / 34px var(--bk-titre); letter-spacing: -0.01em; }
+.catalogue-entete h2:focus-visible,
+#catalogue-titre:focus-visible,
+.catalogue-presentation h2:focus-visible { outline: none; }
+.catalogue-entete p { margin-top: 4px; color: var(--bk-gris-texte); }
+
+.marque {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: var(--bk-blanc);
+}
+
+.marque-tete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.marque-logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 12px;
+  border-radius: 16px;
+}
+
+/* Le logo de Sity a sa marge ; ceux des boutiques d'exemple l'ont déjà dans leur dessin. */
+.marque-logo img { width: 62%; height: 62%; object-fit: contain; }
+.marque-logo img[src$=".svg"] { width: 100%; height: 100%; }
+/* Sur le bandeau bleu nuit de sa page, la plaque est cernée de clair pour rester lisible, même foncée. */
+.catalogue-presentation .marque-logo { outline: 2px solid var(--bk-blanc-casse); }
+
+.marque-nom h3 { margin: 0; font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.01em; }
+.marque-genre { margin: 0; color: var(--bk-gris-texte); }
+.marque-tout { padding: 10px 16px 10px 20px; }
+
+/* Trois articles côte à côte, même sur téléphone : on voit la marque d'un coup d'œil. */
+.grille.grille-apercu {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.grille-apercu .carte-image { aspect-ratio: 1; background: var(--bk-blanc-casse); }
+.grille-apercu .carte-nom { margin-top: 8px; font-size: 16px; line-height: 22px; overflow-wrap: anywhere; }
+.grille-apercu .carte-prix { font-size: 16px; }
+
+/* --- Le retour vers les marques, le titre de « Découvrir » --- */
+
+.catalogue-retour { margin-top: 8px; text-decoration: none; }
+.catalogue-retour:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+#catalogue-decouvrir .catalogue-filtre { margin-top: 12px; }
+
+/* --- Les notes en étoiles (voir src/notes.js) --- */
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 4px;
+  font: 600 16px / 24px var(--bk-titre);
+  font-variant-numeric: tabular-nums;
+}
+
+.note-vide { color: var(--bk-gris-texte); font-weight: 400; }
+.note-nombre { font-weight: 400; color: var(--bk-gris-texte); }
+
+/* Deux rangs d'étoiles l'un sur l'autre : les vides dessous, les pleines dessus, coupées à la hauteur de la note. */
+.note-etoiles { position: relative; display: inline-flex; }
+.note-fond, .note-pleines { display: inline-flex; flex: none; }
+.note-pleines { position: absolute; inset: 0 auto 0 0; overflow: hidden; }
+
+.etoile {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+/* Les étoiles d'une note sont des aplats : gris clair quand elles sont vides, violettes quand elles sont pleines. */
+.note-fond .etoile { fill: var(--bk-gris-trait); stroke: var(--bk-gris-trait); }
+.note-pleines .etoile { fill: var(--bk-violet-fonce); stroke: var(--bk-violet-fonce); }
+
+/* Sur le bandeau bleu nuit d'une marque. */
+.catalogue-presentation .note-nombre { color: inherit; }
+.catalogue-presentation .note-fond .etoile { fill: rgb(255 255 255 / 0.28); stroke: transparent; }
+.catalogue-presentation .note-pleines .etoile,
+.noter label.pleine .etoile { fill: var(--bk-violet); stroke: var(--bk-violet); }
+
+.noter {
+  margin-top: 16px;
+  padding: 0;
+  border: 0;
+}
+
+.noter legend { padding: 0; font: 600 17px / 24px var(--bk-titre); }
+.noter-etoiles { display: flex; margin-left: -9px; }
+
+.noter label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.noter input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.noter label:hover { background: rgb(255 255 255 / 0.12); }
+.noter label:has(input:focus-visible) { outline: 3px solid var(--bk-blanc-casse); outline-offset: 2px; }
+.noter-merci { min-height: 24px; }
 
 .sans3d {
   display: none;
@@ -794,14 +1073,29 @@ body[data-sans3d] .catalogue-visiter { display: none; }
 #catalogue .bk-note { margin-top: 32px; }
 
 body[data-sans3d] .sans3d { display: block; }
-body[data-sans3d] .modes,
 body[data-sans3d] .menu-3d { display: none; }
 
-/* ---------- Menu ---------- */
+/* ---------- Menu : une liste courte, posée en bas de l'écran sur téléphone ---------- */
 
 .bk-dialogue.menu {
-  width: min(560px, calc(100vw - 24px));
-  padding: clamp(20px, 3vw, 32px);
+  inset: auto 0 0;
+  width: 100vw;
+  max-width: 100vw;
+  height: fit-content;
+  max-height: 84dvh;
+  margin: 0;
+  padding: 16px 16px calc(var(--bas) + 20px);
+  border-top: var(--trait);
+  border-radius: 20px 20px 0 0;
+}
+
+/* Pas de rideau : le monde reste visible derrière, un clic à côté ferme le menu. */
+.bk-dialogue.menu::backdrop { background: none; }
+.bk-dialogue.menu[open] { animation: menu-monte 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes menu-monte {
+  from { transform: translateY(100%); }
+  to { transform: none; }
 }
 
 .menu-haut {
@@ -809,110 +1103,183 @@ body[data-sans3d] .menu-3d { display: none; }
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding-left: 4px;
 }
 
-.menu-haut h2 { font: var(--bk-titre-2); letter-spacing: -0.015em; }
+.menu-haut h2 { font: 700 24px / 32px var(--bk-titre); letter-spacing: -0.01em; }
 .menu-haut h2:focus { outline: none; }
 
-.menu-bloc {
-  margin-top: 16px;
-  padding: 16px;
+.menu-liste {
+  margin-top: 12px;
   border-radius: 16px;
   background: var(--bk-blanc);
+  overflow: hidden;
 }
 
-.menu-bloc h3 { margin: 0; font: 700 20px / 26px var(--bk-titre); }
-.menu-bloc p { margin-top: 4px; font: var(--bk-legende); color: var(--bk-gris-texte); }
-
-.menu-actions {
+.menu-ligne {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.menu-case {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-height: 48px;
-  margin-top: 8px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 0;
+  border-top: var(--filet);
+  background: none;
+  color: var(--bk-bleu-nuit);
+  text-align: left;
   cursor: pointer;
+  transition: background-color 0.2s;
 }
 
-.menu-case input {
+.menu-liste > :first-child .menu-ligne:first-child,
+.menu-liste > .menu-ligne:first-child { border-top: 0; }
+
+.menu-ligne:hover { background: var(--bk-violet-clair); }
+.menu-ligne:focus-visible { outline-offset: -3px; }
+.menu-ligne > svg { flex: none; }
+.menu-ligne-texte { flex: 1; min-width: 0; }
+.menu-ligne-texte b { display: block; font: 600 17px / 24px var(--bk-titre); }
+.menu-ligne-texte small { display: block; font: var(--bk-legende); color: var(--bk-gris-texte); }
+
+/* L'interrupteur du mode léger. */
+.interrupteur {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
   flex: none;
+  width: 52px;
+  height: 32px;
+  margin: 0;
+  border-radius: 999px;
+  background: var(--bk-gris-trait);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.interrupteur::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 4px;
   width: 24px;
   height: 24px;
-  margin: 2px 0 0;
-  accent-color: var(--bk-violet-fonce);
-  cursor: pointer;
+  border-radius: 50%;
+  background: var(--bk-blanc);
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.menu-case b { display: block; font: 600 18px / 24px var(--bk-titre); }
-.menu-case small { font: var(--bk-legende); color: var(--bk-gris-texte); }
+.interrupteur:checked { background: var(--bk-violet-fonce); }
+.interrupteur:checked::after { transform: translateX(20px); }
+.interrupteur:focus-visible { outline: 3px solid var(--bk-violet-fonce); outline-offset: 3px; }
+
+/* « Comment se déplacer » : replié, il ne prend qu'une ligne. */
+.menu-aide summary { list-style: none; }
+.menu-aide summary::-webkit-details-marker { display: none; }
+.menu-aide summary > svg:last-child { transition: transform 0.2s; }
+.menu-aide[open] summary > svg:last-child { transform: rotate(180deg); }
 
 #menu-commandes {
   display: grid;
   gap: 4px;
-  margin-top: 8px;
-  padding-left: 20px;
+  padding: 0 16px 14px 74px;
   list-style: disc;
   font: var(--bk-legende);
   color: var(--bk-gris-texte);
 }
 
-.menu-bas {
-  display: flex;
-  flex-wrap: wrap;
+/* ---------- Dans le monde 3D : les outils en colonne sur le bord droit ---------- */
+
+/* Quatre tuiles blanches cernées de bleu nuit : une icône et, dessous, son nom en toutes lettres. */
+body[data-mode="3d"] .barre { align-items: flex-start; }
+
+body[data-mode="3d"] .barre-outils {
+  flex-direction: column;
   gap: 8px;
-  margin-top: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
-.menu-bas .bk-bouton { flex: 1 1 200px; min-height: 52px; }
+body[data-mode="3d"] .barre-outils .barre-bouton,
+body[data-mode="3d"] #ouvrir-avatar,
+body[data-mode="3d"] #ouvrir-panier,
+body[data-mode="3d"] #ouvrir-menu {
+  flex-direction: column;
+  gap: 2px;
+  width: 84px;
+  height: 68px;
+  min-width: 0;
+  padding: 0;
+  border: var(--trait);
+  border-radius: 14px;
+  background: var(--bk-blanc);
+  font: 600 16px / 20px var(--bk-titre);
+}
+
+body[data-mode="3d"] .barre-outils .barre-bouton:hover { background: var(--bk-violet-clair); }
+body[data-mode="3d"] .barre-outils .barre-bouton:active { transform: scale(0.95); }
+
+body[data-mode="3d"] .barre-outils .barre-mot,
+body[data-mode="3d"] .bascule span { display: block; }
+
+body[data-mode="3d"] #compteur {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  min-width: 24px;
+  height: 24px;
+  border: var(--trait);
+  font-size: 14px;
+}
+
+/* Sans 3D, il n'y a que la liste : l'avatar garde ses mots sur grand écran seulement. */
+#ouvrir-avatar { padding: 0; width: 48px; }
 
 /* ---------- Écrans larges ---------- */
 
 @media (min-width: 760px) {
-  .barre {
-    display: flex;
-    justify-content: space-between;
-    padding: 20px 20px 0;
-  }
+  :root { --barre: 98px; }
 
-  body[data-mode="catalogue"] .barre { padding-bottom: 16px; }
+  .barre { padding: 20px 20px 20px; }
 
-  .barre-logo { padding: 0 18px; }
+  .barre-logo { padding: 0 14px; }
   .barre-logo .logo-complet { display: inline-flex; }
   .barre-logo .logo-court { display: none; }
 
-  .modes {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
+  .barre-mot { display: inline; }
+  #ouvrir-panier, #ouvrir-menu, #ouvrir-avatar { width: auto; padding: 0 16px 0 12px; }
+
+  #compteur {
+    position: static;
+    min-width: 26px;
+    height: 26px;
+    font-size: 15px;
   }
 
-  .barre .bk-bouton { padding: 8px 20px; }
-  #ouvrir-panier { padding-right: 8px; }
+  body[data-manette] .aide { bottom: calc(var(--bas) + 60px); }
 
   .panneau {
-    top: 88px;
+    top: var(--barre);
     right: 20px;
-    bottom: 20px;
+    bottom: auto;
     left: auto;
-    width: 420px;
-    max-height: none;
+    width: 400px;
+    max-height: calc(100dvh - var(--barre) - 20px);
     padding: 24px;
     border: var(--trait);
     border-radius: 20px;
     transform: translateX(calc(100% + 28px));
   }
 
+  .panneau .fermer { top: 16px; right: 16px; }
+
+  .fiche-haut { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
   .fiche-image {
-    float: none;
     width: 100%;
-    height: 250px;
-    margin: 0 0 20px;
+    height: 220px;
   }
 
   .fiche-image svg {
@@ -920,25 +1287,67 @@ body[data-sans3d] .menu-3d { display: none; }
     height: 78%;
   }
 
-  .fiche-texte h2,
-  .fiche-texte .surtitre { padding-right: 0; }
+  .fiche-titre h2 { padding-right: 0; font: 700 26px / 32px var(--bk-titre); }
 
-  #panier .fiche-texte h2 { padding-right: 130px; }
+  .catalogue-contenu { padding: calc(var(--barre) + 20px) 32px 72px; }
 
-  .catalogue-contenu { padding: 132px 32px 72px; }
-  .catalogue-boutiques { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .catalogue-boutiques {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
 
   .catalogue-presentation {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: end;
-    padding: 28px;
+    padding: 24px;
   }
 
-  .catalogue-outils { grid-template-columns: minmax(0, 1fr) auto; }
+  .catalogue-outils { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+
+  /* Sur grand écran, une marque tient sur une ligne : son nom, sa note et « Tout voir » à gauche, ses trois articles à droite. */
+  .marque {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    padding: 24px;
+  }
+
+  .marque-tete { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .grille.grille-apercu { gap: 20px; max-width: 720px; margin-top: 0; }
 
   .grille {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 32px 20px;
+  }
+
+  /* Dans le monde, les panneaux se rangent à gauche de la colonne d'outils, tout en haut. */
+  body[data-mode="3d"] .panneau {
+    top: 20px;
+    right: 120px;
+    max-height: calc(100dvh - 40px);
+  }
+
+  body[data-mode="3d"] .bk-dialogue.menu { inset: 20px 120px auto auto; }
+
+  /* Le menu : une carte sous le bouton « Menu ». */
+  .bk-dialogue.menu {
+    inset: var(--barre) 20px auto auto;
+    width: 380px;
+    max-width: calc(100vw - 40px);
+    max-height: calc(100dvh - var(--barre) - 20px);
+    padding: 16px;
+    border: var(--trait);
+    border-radius: 20px;
+  }
+
+  .bk-dialogue.menu[open] { animation-name: menu-descend; }
+
+  @keyframes menu-descend {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
   }
 }
 
@@ -946,12 +1355,13 @@ body[data-sans3d] .menu-3d { display: none; }
   .grille { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
   /* La fiche s'ouvre à droite : la liste lui laisse la place. */
-  body[data-mode="catalogue"]:has(.panneau[data-ouvert]) .catalogue-contenu { padding-right: 468px; }
+  body[data-mode="catalogue"]:has(.panneau[data-ouvert]) .catalogue-contenu { padding-right: 448px; }
   body[data-mode="catalogue"]:has(.panneau[data-ouvert]) .grille { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }

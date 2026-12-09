@@ -5,6 +5,9 @@
 // `produits` : les articles exposés dans la boutique en 3D (leur place vient de Blender, voir src/plans.json).
 // `reserve`  : les articles qu'on ne trouve que dans le catalogue. Ce sont tous des exemples.
 // `histoire` : la marque en une ou deux phrases, pour sa page du catalogue et pour la personne qui tient la boutique.
+// `logo`     : le logo de la marque, en clair, et `plaque` la couleur sur laquelle il se pose (celle de sa devanture).
+// `avis`     : la note de départ de la marque (sur 5) et le nombre d'avis, pour les boutiques d'exemple seulement.
+//              Sity est une vraie marque : pas de note inventée, elle n'a que celles des visiteurs (voir src/notes.js).
 // `vendeur`  : la personne derrière le comptoir, à qui l'on peut parler (voir src/vendeurs.js et src/discussion.js).
 //              `nom` s'affiche en titre, `appel` complète « Parler … », `personne` est son modèle 3D
 //              (un fichier de public/personnage/personnes).
@@ -28,6 +31,7 @@ export const BOUTIQUES = [
     dossier: 'boutiques/sity/',
     enseigne: { texte: 'SITY', police: 'sans', graisse: 500, espacement: 44, taille: 0.56 },
     logo: 'boutiques/sity/logo-clair.webp',
+    plaque: '#2f3035',
     produits: [
       {
         id: 'camo-shirt', nom: 'Camo Shirt', prix: 44.95, categorie: 'Hauts',
@@ -51,6 +55,8 @@ export const BOUTIQUES = [
   },
   {
     id: 'maison-colette',
+    logo: 'boutiques/maison-colette/logo.svg', plaque: '#a34d3f', // logo d'exemple : ses initiales (voir blender/logos-exemples.mjs)
+    avis: { note: 4.7, nombre: 41 }, // note d'exemple, comme le reste de cette boutique
     nom: 'Maison Colette',
     genre: 'Prêt-à-porter féminin',
     histoire: 'Maison Colette habille le quotidien avec des matières naturelles et des coupes simples, pensées pour durer plus d’une saison.',
@@ -116,6 +122,8 @@ export const BOUTIQUES = [
   },
   {
     id: 'bleu-minuit',
+    logo: 'boutiques/bleu-minuit/logo.svg', plaque: '#1f2a44',
+    avis: { note: 4.5, nombre: 28 }, // note d'exemple, comme le reste de cette boutique
     nom: 'Bleu Minuit',
     genre: 'Laines et denim',
     histoire: 'Bleu Minuit travaille la laine et le denim brut : des pièces sobres et solides, qui se patinent avec le temps.',
@@ -181,6 +189,8 @@ export const BOUTIQUES = [
   },
   {
     id: 'grand-air',
+    logo: 'boutiques/grand-air/logo.svg', plaque: '#b07a1f',
+    avis: { note: 4.3, nombre: 36 }, // note d'exemple, comme le reste de cette boutique
     nom: 'Grand Air',
     genre: 'Sport et plein air',
     histoire: 'Grand Air équipe les sorties en plein air avec des matières recyclées, légères et faciles à vivre.',

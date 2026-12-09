@@ -17,135 +17,169 @@
   <canvas id="scene" aria-label="Rue de boutiques en 3D. Le catalogue présente les mêmes articles en liste."></canvas>
   <div id="reperes"></div>
 
-  <!-- BARRE DU MONDE : le logo (retour à la page d'arrivée), les deux façons de visiter, le panier et le menu.
+  <!-- BARRE DU MONDE : à gauche le logo (retour à la page d'arrivée) ; à droite les outils : les marques (la vue simple,
+       en liste), l'avatar, le panier et le menu. Dans le monde 3D, les outils sont une colonne de carrés sur le bord
+       droit, chacun avec son icône et son nom dessous ; dans la liste, ils sont en ligne.
        Habillage : charte Boutik (src/boutik/charte.css) et src/style.css. Comportement : src/interface.js. -->
   <header class="barre bk">
-    <button type="button" class="barre-logo" id="retour-accueil" aria-label="Boutik : revenir à la page d'arrivée"></button>
-    <div class="modes" role="group" aria-label="Façon de visiter">
-      <button type="button" data-mode="3d" aria-pressed="true">Monde 3D</button>
-      <button type="button" data-mode="catalogue" aria-pressed="false">Catalogue</button>
+    <div class="barre-groupe">
+      <button type="button" class="barre-logo" id="retour-accueil" aria-label="Boutik : revenir à la page d'arrivée"></button>
     </div>
-    <div class="barre-droite">
-      <button type="button" class="bk-bouton" id="ouvrir-panier"><span data-picto="panier"></span>Panier <span id="compteur" data-plein="non">0</span></button>
-      <button type="button" class="bk-bouton fonce" id="ouvrir-menu" aria-haspopup="dialog"><span data-picto="menu"></span>Menu</button>
+    <div class="barre-groupe barre-outils">
+      <button type="button" class="barre-bouton bascule" id="bascule"></button>
+      <button type="button" class="barre-bouton" id="ouvrir-avatar" aria-label="Mon avatar" title="Mon avatar"><span data-picto="utilisateur"></span><span class="barre-mot">Avatar</span></button>
+      <button type="button" class="barre-bouton" id="ouvrir-panier" title="Panier"><span data-picto="panier"></span><span class="barre-mot">Panier</span><span id="compteur" hidden>0</span></button>
+      <button type="button" class="barre-bouton" id="ouvrir-menu" aria-haspopup="dialog" aria-label="Menu" title="Menu"><span data-picto="menu"></span><span class="barre-mot">Menu</span></button>
     </div>
   </header>
 
   <p class="aide" id="aide" role="status"></p>
 
-  <!-- CATALOGUE : toutes les boutiques en liste. Comportement dans src/catalogue.js. -->
+  <!-- VUE SIMPLE : les marques de la rue en liste. Trois écrans, un seul visible à la fois :
+       les marques (trois articles chacune, leur note, « Tout voir »), le catalogue d'une marque,
+       et « Découvrir » (toutes les marques mélangées, où arrive aussi la recherche).
+       Les rayons et le tri sont derrière le bouton « Filtrer ». Comportement dans src/catalogue.js. -->
   <main id="catalogue" class="bk" hidden>
     <div class="catalogue-contenu">
-      <h1>Le catalogue</h1>
-      <p class="chapeau">Toutes les boutiques de la rue, en liste. Cherchez une marque ou un article, puis ajoutez-le au panier.</p>
+      <h1 class="bk-masque">Les marques de la rue</h1>
 
-      <form class="catalogue-recherche bk-champ" id="catalogue-recherche" role="search">
-        <label for="catalogue-champ">Rechercher une marque ou un article</label>
-        <div class="catalogue-recherche-champ">
-          <span data-picto="recherche"></span>
-          <input type="search" id="catalogue-champ" autocomplete="off" enterkeyhint="search" placeholder="Sity, pull, lin, bleu…">
-        </div>
+      <form class="catalogue-recherche" id="catalogue-recherche" role="search">
+        <label class="bk-masque" for="catalogue-champ">Rechercher une marque ou un article</label>
+        <span data-picto="recherche"></span>
+        <input type="search" id="catalogue-champ" autocomplete="off" enterkeyhint="search" placeholder="Rechercher une marque, un article…">
       </form>
 
-      <fieldset class="catalogue-filtre">
-        <legend class="bk-bloc-titre">Les boutiques</legend>
-        <div class="catalogue-boutiques" id="catalogue-boutiques"></div>
-      </fieldset>
-
-      <section class="catalogue-presentation" id="catalogue-presentation" aria-live="polite" hidden></section>
-
-      <div class="catalogue-outils">
-        <fieldset class="catalogue-filtre">
-          <legend class="bk-bloc-titre">Les rayons</legend>
-          <div class="bk-choix" id="catalogue-rayons"></div>
-        </fieldset>
-        <div class="catalogue-tri">
-          <label class="bk-bloc-titre" for="catalogue-tri">Trier</label>
-          <select id="catalogue-tri"></select>
+      <!-- Écran 1 : les marques. -->
+      <section id="catalogue-marques" aria-labelledby="catalogue-titre-marques">
+        <div class="catalogue-entete">
+          <div>
+            <h2 id="catalogue-titre-marques" tabindex="-1">Les marques</h2>
+            <p>Quatre boutiques de Nancy. Envie de tout voir d'un coup ?</p>
+          </div>
+          <button type="button" class="bk-bouton principal" data-decouvrir><span data-picto="melange"></span>Découvrir</button>
         </div>
-      </div>
+        <div id="catalogue-liste-marques"></div>
+      </section>
 
-      <div class="catalogue-resultat">
-        <p id="catalogue-compte" role="status"></p>
-        <button type="button" class="bk-lien" id="catalogue-effacer" data-effacer hidden>Tout afficher</button>
-      </div>
-      <ul class="grille" id="catalogue-grille"></ul>
-      <p class="catalogue-vide" id="catalogue-vide" hidden>Essayez un autre mot, ou revenez à tous les articles avec « Tout afficher ».</p>
+      <!-- Écrans 2 et 3 : le catalogue d'une marque, ou toutes les marques mélangées. -->
+      <section id="catalogue-articles" hidden>
+        <button type="button" class="bk-lien catalogue-retour" data-retour><span data-picto="fleche-gauche"></span>Toutes les marques</button>
+
+        <div id="catalogue-decouvrir">
+          <h2 id="catalogue-titre" tabindex="-1">Découvrir</h2>
+          <fieldset class="catalogue-filtre">
+            <legend class="bk-masque">Les marques</legend>
+            <div class="catalogue-boutiques" id="catalogue-boutiques"></div>
+          </fieldset>
+        </div>
+
+        <section class="catalogue-presentation" id="catalogue-presentation" aria-labelledby="catalogue-titre-marque" hidden></section>
+
+        <div class="catalogue-resultat">
+          <p id="catalogue-compte" role="status"></p>
+          <button type="button" class="bk-lien" id="catalogue-effacer" data-effacer hidden>Tout afficher</button>
+          <button type="button" class="catalogue-filtrer" id="catalogue-filtrer" aria-expanded="false" aria-controls="catalogue-outils"><span data-picto="filtres"></span>Filtrer et trier<span class="catalogue-filtres-actifs" id="catalogue-filtres-actifs" hidden></span></button>
+        </div>
+
+        <div class="catalogue-outils" id="catalogue-outils" hidden>
+          <fieldset class="catalogue-filtre">
+            <legend class="catalogue-etiquette">Rayon</legend>
+            <div class="bk-choix" id="catalogue-rayons"></div>
+          </fieldset>
+          <div class="catalogue-tri">
+            <label class="catalogue-etiquette" for="catalogue-tri">Trier</label>
+            <select id="catalogue-tri"></select>
+          </div>
+        </div>
+
+        <ul class="grille" id="catalogue-grille"></ul>
+        <p class="catalogue-vide" id="catalogue-vide" hidden>Essayez un autre mot, ou revenez à tous les articles avec « Tout afficher ».</p>
+      </section>
 
       <p class="sans3d">Le monde 3D ne peut pas s'afficher sur cet appareil. Tous les articles restent disponibles ici.</p>
-      <p class="bk-note">Démo : Sity est une vraie marque. Les trois autres boutiques et leurs articles sont des exemples.</p>
+      <p class="bk-note">Démo : Sity est une vraie marque. Les trois autres boutiques, leurs articles et leurs notes sont des exemples. Votre note est gardée sur cet appareil.</p>
     </div>
   </main>
 
+  <!-- FICHE D'UN ARTICLE : l'image, le nom, le prix, la taille, un seul bouton. -->
   <aside id="fiche" class="panneau bk" aria-labelledby="fiche-nom">
-    <button type="button" class="bk-bouton fermer" data-fermer aria-label="Fermer la fiche"><span data-picto="fermer"></span>Fermer</button>
-    <div class="fiche-image" id="fiche-image"></div>
-    <div class="fiche-texte">
-      <p class="surtitre" id="fiche-boutique"></p>
-      <h2 id="fiche-nom"></h2>
-      <p class="fiche-prix" id="fiche-prix"></p>
-      <p id="fiche-description"></p>
-      <dl>
-        <div><dt>Matière</dt><dd id="fiche-matiere"></dd></div>
-        <div><dt>Couleur</dt><dd id="fiche-couleur"></dd></div>
-      </dl>
-      <p class="etiquette-champ" id="titre-tailles">Taille</p>
-      <div class="tailles" id="fiche-tailles" role="group" aria-labelledby="titre-tailles"></div>
-      <div class="conseil-taille" id="fiche-conseil" aria-live="polite" hidden></div>
-      <button type="button" class="bk-bouton principal large" id="ajouter"><span data-picto="panier"></span><span id="ajouter-texte">Ajouter au panier</span></button>
-      <button type="button" class="bk-bouton large" disabled>Essayer sur mon avatar <span class="etiquette">bientôt</span></button>
+    <button type="button" class="fermer" data-fermer aria-label="Fermer la fiche"><span data-picto="fermer"></span></button>
+    <div class="fiche-haut">
+      <div class="fiche-image" id="fiche-image"></div>
+      <div class="fiche-titre">
+        <p class="surtitre" id="fiche-boutique"></p>
+        <h2 id="fiche-nom"></h2>
+        <p class="fiche-prix" id="fiche-prix"></p>
+      </div>
     </div>
+    <p class="fiche-description" id="fiche-description"></p>
+    <p class="fiche-details" id="fiche-details"></p>
+    <p class="etiquette-champ" id="titre-tailles">Taille</p>
+    <div class="tailles" id="fiche-tailles" role="group" aria-labelledby="titre-tailles"></div>
+    <div class="conseil-taille" id="fiche-conseil" aria-live="polite" hidden></div>
+    <button type="button" class="bk-bouton principal large" id="ajouter"><span data-picto="panier"></span><span id="ajouter-texte">Ajouter au panier</span></button>
   </aside>
 
   <aside id="panier" class="panneau bk" aria-labelledby="panier-titre">
-    <button type="button" class="bk-bouton fermer" data-fermer aria-label="Fermer le panier"><span data-picto="fermer"></span>Fermer</button>
-    <div class="fiche-texte">
-      <h2 id="panier-titre">Votre panier</h2>
+    <button type="button" class="fermer" data-fermer aria-label="Fermer le panier"><span data-picto="fermer"></span></button>
+    <h2 class="panneau-titre" id="panier-titre">Panier</h2>
+    <div class="panier-etape" id="panier-contenu">
       <ul id="panier-liste" class="panier-liste"></ul>
       <p class="panier-total">Total <b id="panier-total">0 €</b></p>
+      <!-- Le choix de Boutik : passer chercher ses articles à Nancy, ou les recevoir chez soi. -->
+      <fieldset class="panier-reception" id="panier-reception">
+        <legend>Comment recevoir vos articles ?</legend>
+        <div class="bk-choix panier-choix">
+          <label><input type="radio" name="reception" value="retrait" checked><span data-picto="boutique"></span><span class="panier-choix-texte"><b>Retrait en boutique à Nancy</b><small>Vous passez chercher vos articles dans la boutique.</small></span></label>
+          <label><input type="radio" name="reception" value="livraison"><span data-picto="livraison"></span><span class="panier-choix-texte"><b>Livraison à domicile</b><small>Vos articles arrivent chez vous.</small></span></label>
+        </div>
+      </fieldset>
+      <button type="button" class="bk-bouton principal" id="panier-valider">Valider mon choix</button>
       <p class="bk-note">Démo : le paiement n'est pas disponible.</p>
+    </div>
+    <div class="panier-etape panier-confirmation" id="panier-confirmation" hidden>
+      <h3 class="panier-confirmation-titre" id="panier-confirmation-titre" tabindex="-1"></h3>
+      <p id="panier-confirmation-texte"></p>
+      <p class="bk-note">Démo : aucune commande n'est passée et rien n'est à payer.</p>
+      <button type="button" class="bk-bouton" id="panier-retour">Revenir au panier</button>
     </div>
   </aside>
 
   <!-- DISCUSSION avec la personne qui tient une boutique. Comportement dans src/discussion.js. -->
   <aside id="discussion" class="panneau bk" aria-labelledby="discussion-nom">
-    <button type="button" class="bk-bouton fermer" data-fermer aria-label="Fermer la discussion"><span data-picto="fermer"></span>Fermer</button>
-    <div class="fiche-texte">
-      <p class="surtitre" id="discussion-boutique"></p>
-      <h2 id="discussion-nom"></h2>
-      <ol class="discussion-fil" id="discussion-fil" aria-live="polite" aria-label="Messages"></ol>
-      <div class="discussion-questions" id="discussion-questions" role="group" aria-label="Questions proposées"></div>
-      <form class="discussion-saisie" id="discussion-saisie">
-        <label class="bk-masque" for="discussion-champ">Votre message</label>
-        <input type="text" id="discussion-champ" autocomplete="off" enterkeyhint="send" placeholder="Écrire un message…" maxlength="200">
-        <button type="submit" class="bk-bouton fonce">Envoyer</button>
-      </form>
-      <p class="bk-note">Démo : les réponses sont écrites à l'avance.</p>
-    </div>
+    <button type="button" class="fermer" data-fermer aria-label="Fermer la discussion"><span data-picto="fermer"></span></button>
+    <p class="surtitre" id="discussion-boutique"></p>
+    <h2 class="panneau-titre" id="discussion-nom"></h2>
+    <ol class="discussion-fil" id="discussion-fil" aria-live="polite" aria-label="Messages"></ol>
+    <div class="discussion-questions" id="discussion-questions" role="group" aria-label="Questions proposées"></div>
+    <form class="discussion-saisie" id="discussion-saisie">
+      <label class="bk-masque" for="discussion-champ">Votre message</label>
+      <input type="text" id="discussion-champ" autocomplete="off" enterkeyhint="send" placeholder="Écrire un message…" maxlength="200">
+      <button type="submit" class="bk-bouton fonce">Envoyer</button>
+    </form>
+    <p class="bk-note">Démo : les réponses sont écrites à l'avance.</p>
   </aside>
 
-  <!-- MENU DU MONDE : s'ouvre avec le bouton « Menu » ou la touche Échap. Comportement dans src/menu.js.
-       La case « Mode léger » garde son identifiant : src/main.js s'en sert. -->
+  <!-- MENU DU MONDE : une liste courte. Il s'ouvre avec le bouton de la barre ou la touche Échap, et se ferme
+       avec la croix, Échap, ou un clic à côté. Comportement dans src/menu.js.
+       L'interrupteur « Mode léger » garde son identifiant : src/main.js s'en sert. -->
   <dialog id="menu" class="bk bk-dialogue menu" aria-labelledby="menu-titre">
     <div class="menu-haut">
       <h2 id="menu-titre" tabindex="-1">Menu</h2>
-      <button type="button" class="bk-bouton" data-menu="fermer"><span data-picto="fermer"></span>Fermer</button>
+      <button type="button" class="fermer" data-menu="fermer" aria-label="Fermer le menu"><span data-picto="fermer"></span></button>
     </div>
-    <section class="menu-bloc" id="menu-compte"></section>
-    <section class="menu-bloc menu-3d">
-      <h3>Affichage</h3>
-      <label class="menu-case">
-        <input type="checkbox" id="mode-leger">
-        <span><b>Mode léger</b><small>À cocher si l'image saccade : moins d'effets, plus de fluidité.</small></span>
+    <div class="menu-liste">
+      <div class="menu-compte" id="menu-compte"></div>
+      <label class="menu-ligne menu-3d">
+        <span data-picto="eclair"></span>
+        <span class="menu-ligne-texte"><b>Mode léger</b><small>Moins d'effets, plus fluide</small></span>
+        <input type="checkbox" role="switch" class="interrupteur" id="mode-leger">
       </label>
-    </section>
-    <section class="menu-bloc menu-3d">
-      <h3>Se déplacer</h3>
-      <ul id="menu-commandes"></ul>
-    </section>
-    <div class="menu-bas">
-      <button type="button" class="bk-bouton principal" data-menu="fermer">Reprendre la visite</button>
-      <button type="button" class="bk-bouton" data-menu="quitter"><span data-picto="porte"></span>Quitter le monde</button>
+      <details class="menu-aide menu-3d">
+        <summary class="menu-ligne"><span data-picto="deplacer"></span><span class="menu-ligne-texte"><b>Comment se déplacer</b></span><span data-picto="chevron"></span></summary>
+        <ul id="menu-commandes"></ul>
+      </details>
+      <button type="button" class="menu-ligne" data-menu="quitter"><span data-picto="porte"></span><span class="menu-ligne-texte"><b>Quitter le monde</b></span></button>
     </div>
   </dialog>
 

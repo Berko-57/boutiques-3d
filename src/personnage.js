@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { DESSIN } from './dessin.js';
+import { creerPersonnageDessin } from './personnage-dessin.js';
 
 // Les personnages : de vrais humains habillés (bibliothèque Microsoft Rocketbox, licence MIT), avec leurs animations
 // toutes faites (repos, marche, course, parole, assis), et un fauteuil roulant pour la posture « en fauteuil »
@@ -62,7 +64,12 @@ function chargerAnimation(genre, nom) {
 
 // `ombrePortee` : faux pour un personnage qui ne se déplace pas (les vendeurs), qui garde seulement son ombre douce.
 // `prevoir` : les animations à charger d'avance ; les autres arrivent quand on en a besoin.
-export function creerPersonnage(kit, { personne = 'homme-16', prevoir = ['repos', 'marche', 'course'], surPret, ombrePortee = true } = {}) {
+// En style dessin, ce sont les personnages en aplats de personnage-dessin.js qui répondent, aux mêmes ordres.
+export function creerPersonnage(kit, options = {}) {
+  return DESSIN ? creerPersonnageDessin(kit, options) : creerPersonneReelle(kit, options);
+}
+
+function creerPersonneReelle(kit, { personne = 'homme-16', prevoir = ['repos', 'marche', 'course'], surPret, ombrePortee = true } = {}) {
   const groupe = new THREE.Group();
   const corps = new THREE.Group(); // la personne seule : c'est elle qu'on élargit avec la corpulence
   groupe.add(corps);
