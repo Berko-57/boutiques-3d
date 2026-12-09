@@ -41,6 +41,17 @@ const ui = creerInterface({
     controles?.activer(mode === '3d' && ui.accueil.ferme);
     redessiner();
   },
+  // Depuis le catalogue : « Visiter la boutique en 3D ». L'avatar marche jusqu'à sa porte.
+  surVisiterBoutique: (id) => {
+    const lieu = mondeCharge?.lieux.find((l) => l.id === id);
+    if (lieu) controles?.allerVers(lieu.seuil.x, lieu.seuil.z);
+    redessiner();
+  },
+  // Menu ou fenêtre de compte ouverts : le personnage ne répond plus au clavier ni à la souris.
+  surPause: (enPause) => {
+    controles?.activer(!enPause && ui.mode === '3d' && ui.accueil.ferme);
+    redessiner();
+  },
   surVoirProduit: (id) => voirProduit(id),
   surFermetureFiche: () => controles?.quitterFocus(),
 });
@@ -49,10 +60,8 @@ let renderer = null;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 } catch {
-  // Pas de 3D sur cet appareil : les boutiques restent visitables en vue classique.
+  // Pas de 3D sur cet appareil : la page d'arrivée reste là (sans la planète), et elle ouvre le catalogue.
   document.body.dataset.sans3d = '';
-  ui.accueil.fermer();
-  ui.changerMode('classique');
 }
 
 if (renderer) {

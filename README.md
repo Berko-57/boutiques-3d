@@ -20,7 +20,11 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Partie | Fichiers |
 | --- | --- |
 | **Écran d'entrée du site** | `src/accueil.css`, `src/accueil.js`, et le bloc « ÉCRAN D'ENTRÉE » à la fin de `index.html` |
-| Barre du haut, fiche produit, panier, vue classique | `index.html`, `src/style.css`, `src/interface.js` |
+| Barre du haut, repères, fiche produit, panier | `index.html`, `src/style.css`, `src/interface.js` |
+| Catalogue (recherche, boutiques, rayons, tri) | `src/catalogue.js`, et le bloc « CATALOGUE » de `index.html` |
+| Menu du monde (compte, mode léger, quitter), touche Échap | `src/menu.js`, et le bloc « MENU DU MONDE » de `index.html` |
+| Taille conseillée d'après l'avatar | `src/tailles.js` |
+| Icônes ajoutées à celles de la page d'arrivée | `src/pictos.js` |
 | Liste des boutiques et des articles | `src/produits.js` |
 | La rue (immeubles, devantures, sol, mobilier), fabriquée dans Blender | `src/rue.js`, `src/plan-rue.json`, `public/rue/` |
 | Assemblage de la rue et des boutiques, zones où l'on marche | `src/monde.js` |

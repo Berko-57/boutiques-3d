@@ -1,0 +1,130 @@
+import { creerCompte } from './boutik/compte.js';
+import { decrireAvatar } from './boutik/avatar.js';
+import { voiler } from './boutik/transition.js';
+import { picto } from './pictos.js';
+
+// Le menu du monde : il s'ouvre avec le bouton « Menu » de la barre, ou avec la touche Échap.
+// On y trouve le compte (se connecter, créer un compte, modifier son avatar, se déconnecter),
+// le mode léger, un rappel des commandes, et la sortie vers la page d'arrivée.
+//
+// Son HTML est le bloc « menu » de index.html, ses styles sont dans style.css (partie « Menu »).
+//
+// Le compte est celui de la page d'arrivée (boutik/compte.js) : même fenêtre, mêmes données dans le navigateur.
+// Chaque changement d'avatar est annoncé par l'évènement `boutik:avatar`, comme sur la page d'arrivée.
+//
+// `surPause(oui)` prévient le reste du site qu'une fenêtre est ouverte : le personnage ne doit plus répondre au clavier.
+// `surCompte()` le prévient que le compte a changé (connexion, déconnexion, avatar).
+
+const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const CLE_PANIER = 'boutik.panier';
+
+export function creerMenu({ surPause, surCompte }) {
+  const menu = document.querySelector('#menu');
+  const blocCompte = menu.querySelector('#menu-compte');
+  const tactile = window.matchMedia('(pointer: coarse)').matches;
+  let compte = null;
+  let fenetreCompte = null;
+
+  menu.querySelector('#menu-commandes').innerHTML = (tactile
+    ? ['Touchez le sol pour avancer.', 'Glissez le doigt pour tourner la vue.', 'Touchez un article pour le voir de près.']
+    : ['Cliquez sur le sol pour avancer, ou utilisez les touches Z, Q, S, D.', 'Maintenez Maj pour courir.', 'Glissez la souris pour tourner la vue.', 'Échap ouvre et ferme ce menu.'])
+    .map((ligne) => `<li>${ligne}</li>`).join('');
+
+  const pause = () => surPause(Boolean(document.querySelector('dialog[open]')));
+  menu.addEventListener('close', pause);
+
+  // Le compte n'est créé qu'à l'entrée dans le monde : il relit alors ce que la page d'arrivée a enregistré.
+  function leCompte() {
+    if (compte) return compte;
+    const avant = new Set(document.querySelectorAll('dialog'));
+    compte = creerCompte({
+      surChangement: (etat) => {
+        afficherCompte();
+        window.dispatchEvent(new CustomEvent('boutik:avatar', { detail: { ...etat.avatar } }));
+        surCompte?.();
+      },
+    });
+    fenetreCompte = [...document.querySelectorAll('dialog')].find((d) => !avant.has(d));
+    fenetreCompte?.addEventListener('close', pause);
+    return compte;
+  }
+
+  const connecte = () => {
+    const { user } = leCompte().etat;
+    return Boolean(user && !user.invite);
+  };
+
+  function afficherCompte() {
+    const { user, avatar } = leCompte().etat;
+    blocCompte.innerHTML = connecte()
+      ? `<h3>Bonjour ${echapper(user.prenom)}</h3>
+         <p>${echapper(decrireAvatar(avatar))}.</p>
+         <div class="menu-actions">
+           <button type="button" class="bk-bouton" data-menu="avatar">${picto('crayon')}Modifier mon avatar</button>
+           <button type="button" class="bk-bouton" data-menu="deconnexion">${picto('deconnexion')}Se déconnecter</button>
+         </div>`
+      : `<h3>Vous visitez sans compte</h3>
+         <p>Avec un compte, vous gardez votre avatar et recevez une taille conseillée pour chaque article.</p>
+         <div class="menu-actions">
+           <button type="button" class="bk-bouton" data-menu="creation">${picto('utilisateur')}Créer un compte</button>
+           <button type="button" class="bk-bouton" data-menu="connexion">${picto('connexion')}Se connecter</button>
+         </div>`;
+  }
+
+  function ouvrir() {
+    if (menu.open) return;
+    afficherCompte();
+    menu.showModal();
+    menu.querySelector('#menu-titre').focus();
+    pause();
+  }
+
+  // La fenêtre de compte de la page d'arrivée, ouverte depuis le monde.
+  function ouvrirCompte(mode) {
+    if (menu.open) menu.close();
+    leCompte();
+    // La page d'arrivée a sa propre fenêtre de compte, restée dans la page : on la vide,
+    // pour que deux champs ne portent pas le même identifiant.
+    for (const fenetre of document.querySelectorAll('dialog.bk-dialogue')) {
+      if (fenetre !== fenetreCompte && fenetre !== menu && !fenetre.open) fenetre.replaceChildren();
+    }
+    compte.ouvrir(mode);
+    pause();
+  }
+
+  // Retour à la page d'arrivée : le rideau de carrés se pose, puis la page repart du début.
+  // Le panier est gardé le temps de la visite (voir interface.js).
+  async function quitter() {
+    if (menu.open) menu.close();
+    document.body.dataset.boutikTransition = '';
+    await voiler();
+    window.location.reload();
+  }
+
+  menu.addEventListener('click', (event) => {
+    const action = event.target.closest('[data-menu]')?.dataset.menu;
+    if (!action) return;
+    if (action === 'fermer') menu.close();
+    else if (action === 'quitter') quitter();
+    else if (action === 'deconnexion') leCompte().deconnecter();
+    else ouvrirCompte(action); // connexion, creation, avatar
+  });
+
+  return {
+    ouvrir,
+    ouvrirCompte,
+    quitter,
+    get connecte() { return connecte(); },
+    get avatar() { return leCompte().etat.avatar; },
+  };
+}
+
+// Le panier survit au retour à la page d'arrivée, le temps de la visite (jusqu'à la fermeture de l'onglet).
+export const panierGarde = {
+  lire() {
+    try { return JSON.parse(sessionStorage.getItem(CLE_PANIER)) ?? []; } catch { return []; }
+  },
+  ecrire(panier) {
+    try { sessionStorage.setItem(CLE_PANIER, JSON.stringify(panier)); } catch { /* navigation privée : tant pis */ }
+  },
+};

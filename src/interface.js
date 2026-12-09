@@ -1,19 +1,26 @@
-import { BOUTIQUES, PRODUITS, prixFormate } from './produits.js';
+import { CATALOGUE, PRODUITS, prixFormate } from './produits.js';
 import { svgVetement } from './formes.js';
 import { creerAccueil } from './accueil.js';
+import { creerCatalogue } from './catalogue.js';
+import { creerMenu, panierGarde } from './menu.js';
+import { conseillerTaille } from './tailles.js';
+import { logoBoutik } from './boutik/logo.js';
+import { picto, poserPictos } from './pictos.js';
 
 const $ = (selecteur) => document.querySelector(selecteur);
-const trouver = (id) => PRODUITS.find((p) => p.id === id);
+const trouver = (id) => CATALOGUE.find((p) => p.id === id);
 // Image d'un article : sa photo s'il en a une, sinon un dessin de sa forme.
 const visuel = (p) => (p.photo
   ? `<img src="${import.meta.env.BASE_URL}${p.photo}" alt="">`
   : svgVetement(p.forme, p.couleur));
 const libelleTaille = (taille) => (taille.startsWith('Taille') ? taille : `Taille ${taille}`);
+const enMetres = (cm) => `${(cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
 
-// Tout ce qui est en HTML par-dessus la 3D : barre, repères, fiche produit, panier, vue classique.
-// L'écran d'entrée est à part, dans accueil.js.
-export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetureFiche }) {
-  const panier = [];
+// Tout ce qui est en HTML par-dessus la 3D : barre, repères, fiche produit, panier.
+// Le catalogue est dans catalogue.js, le menu dans menu.js, la page d'arrivée dans accueil.js.
+// L'habillage suit la charte Boutik (boutik/charte.css), comme la page d'arrivée.
+export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetureFiche, surVisiterBoutique, surPause }) {
+  const panier = panierGarde.lire().filter((ligne) => trouver(ligne.id));
   let produitOuvert = null;
   let tailleChoisie = null;
   let mode = '3d';
@@ -21,10 +28,15 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
 
   const fiche = $('#fiche');
   const panneauPanier = $('#panier');
-  const classique = $('#classique');
+  const catalogue = $('#catalogue');
   const aide = $('#aide');
   const reperes = $('#reperes');
   const tactile = window.matchMedia('(pointer: coarse)').matches;
+  const estEntre = () => document.body.dataset.entre !== undefined;
+  const sans3d = () => document.body.dataset.sans3d !== undefined;
+
+  poserPictos();
+  $('#retour-accueil').innerHTML = `<span class="logo-complet">${logoBoutik({ hauteur: 26, marge: false })}</span><span class="logo-court">${logoBoutik({ variante: 'b', hauteur: 28, marge: false })}</span>`;
 
   // --- Message en bas de l'écran ---
   function annoncer(message, duree = 3200) {
@@ -38,52 +50,55 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     delete aide.dataset.visible;
   }
 
-  // --- Écran d'entrée (voir accueil.js) ---
+  // --- Menu du monde (voir menu.js) ---
+  const menu = creerMenu({
+    surPause: (oui) => surPause?.(oui),
+    // Connexion, déconnexion ou nouvel avatar : la taille conseillée de la fiche ouverte change avec lui.
+    surCompte: () => { if (produitOuvert && fiche.dataset.ouvert !== undefined) conseiller(produitOuvert); },
+  });
+  $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
+  $('#retour-accueil').addEventListener('click', () => menu.quitter());
+
+  // --- Page d'arrivée (voir accueil.js) ---
   const accueil = creerAccueil({
     // `detail` vaut { user, avatar, simpleMode, boutique } : le compte, l'avatar et la boutique choisie pour commencer.
     surEntrer: (detail) => {
       document.body.dataset.entre = '';
+      if (sans3d()) {
+        // Pas de 3D sur cet appareil : on ouvre le catalogue à la place.
+        changerMode('catalogue');
+        return;
+      }
       surEntrer(detail);
       annoncer(tactile ? 'Touchez le sol pour avancer' : 'Cliquez sur le sol pour avancer · Maj pour courir', 9000);
     },
     surClassique: () => {
       document.body.dataset.entre = '';
-      changerMode('classique');
+      changerMode('catalogue');
     },
   });
 
-  // --- Modes d'affichage ---
-  const boutonsMode = document.querySelectorAll('[data-mode]');
+  // --- Les deux façons de visiter : le monde 3D et le catalogue ---
+  const boutonsMode = document.querySelectorAll('.modes [data-mode]');
   function changerMode(nouveau) {
     mode = nouveau;
     document.body.dataset.mode = nouveau;
-    classique.hidden = nouveau !== 'classique';
+    catalogue.hidden = nouveau !== 'catalogue';
     boutonsMode.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === nouveau)));
-    if (nouveau === 'classique') masquerAide();
+    if (nouveau === 'catalogue') masquerAide();
     surMode(nouveau);
   }
   boutonsMode.forEach((bouton) => bouton.addEventListener('click', () => changerMode(bouton.dataset.mode)));
 
-  // --- Vue classique : les mêmes articles, rangés par boutique ---
-  $('#rayons').innerHTML = BOUTIQUES.map((boutique) => `
-    <section class="rayon" aria-labelledby="rayon-${boutique.id}">
-      <header>
-        <h2 id="rayon-${boutique.id}">${boutique.nom}</h2>
-        <p>${boutique.genre}</p>
-      </header>
-      <ul class="grille">${boutique.produits.map((p) => `
-        <li>
-          <button class="carte" data-produit="${p.id}">
-            <span class="carte-image">${visuel(p)}</span>
-            <span class="carte-nom">${p.nom}</span>
-            <span class="carte-prix">${prixFormate(p.prix)}</span>
-          </button>
-        </li>`).join('')}
-      </ul>
-    </section>`).join('');
-  $('#rayons').addEventListener('click', (event) => {
-    const carte = event.target.closest('[data-produit]');
-    if (carte) ouvrirFiche(carte.dataset.produit);
+  // --- Catalogue (voir catalogue.js) ---
+  const vueCatalogue = creerCatalogue({
+    visuel,
+    surOuvrir: (id) => ouvrirFiche(id),
+    surVisiter: (idBoutique) => {
+      fermer(fiche);
+      changerMode('3d');
+      surVisiterBoutique?.(idBoutique);
+    },
   });
 
   // --- Repères posés sur les articles dans la boutique ---
@@ -104,17 +119,39 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     bouton.hidden = !visible;
     if (!visible) return;
     // Près du bord droit, l'étiquette passe à gauche du point pour rester lisible.
-    const aGauche = x > window.innerWidth - 250;
-    bouton.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${aGauche ? ' translateX(calc(-100% + 44px))' : ''}`;
+    const aGauche = x > window.innerWidth - 270;
+    bouton.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)${aGauche ? ' translateX(calc(-100% + 48px))' : ''}`;
     bouton.classList.toggle('gauche', aGauche);
     bouton.classList.toggle('proche', proche);
   }
 
   // --- Fiche produit ---
+  // Taille conseillée d'après l'avatar (voir tailles.js). Sans compte, on propose d'en créer un.
+  function conseiller(p) {
+    const bloc = $('#fiche-conseil');
+    const conseil = conseillerTaille(p, menu.avatar);
+    bloc.hidden = !conseil;
+    if (!conseil) return;
+    if (!menu.connecte) {
+      bloc.innerHTML = `${picto('regle')}<p><b>Quelle taille choisir ?</b> Créez votre avatar : nous vous conseillerons une taille.
+        <button type="button" class="bk-lien" data-compte="creation">Créer mon avatar</button></p>`;
+      return;
+    }
+    const { taille, poids } = menu.avatar;
+    bloc.innerHTML = `${picto('regle')}<p><b>Taille conseillée pour votre avatar : ${conseil.taille}</b>
+      ${conseil.exacte ? '' : `Cet article n'existe pas en ${conseil.ideale} : ${conseil.taille} est la taille la plus proche. `}
+      Estimation d'après votre avatar (${enMetres(taille)}, ${poids} kg), à titre indicatif.</p>`;
+    choisirTaille(conseil.taille);
+  }
+
+  function choisirTaille(taille) {
+    tailleChoisie = taille;
+    $('#fiche-tailles').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.taille === taille)));
+  }
+
   function ouvrirFiche(id) {
     const p = trouver(id);
     produitOuvert = p;
-    tailleChoisie = p.tailleParDefaut;
     $('#fiche-image').innerHTML = visuel(p);
     $('#fiche-boutique').textContent = p.nomBoutique;
     $('#fiche-nom').textContent = p.nom;
@@ -123,29 +160,33 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     $('#fiche-matiere').textContent = p.matiere ?? '';
     $('#fiche-matiere').parentElement.style.display = p.matiere ? '' : 'none';
     $('#fiche-couleur').textContent = p.nomCouleur;
-    $('#fiche-tailles').innerHTML = p.tailles.map((t) =>
-      `<button type="button" data-taille="${t}" aria-pressed="${t === tailleChoisie}">${t}</button>`).join('');
-    $('#ajouter').textContent = 'Ajouter au panier';
+    $('#fiche-tailles').innerHTML = p.tailles.map((t) => `<button type="button" data-taille="${t}">${t}</button>`).join('');
+    choisirTaille(p.tailleParDefaut);
+    conseiller(p);
+    $('#ajouter-texte').textContent = 'Ajouter au panier';
     ouvrir(fiche);
     fermer(panneauPanier);
     masquerAide();
   }
   $('#fiche-tailles').addEventListener('click', (event) => {
     const bouton = event.target.closest('[data-taille]');
-    if (!bouton) return;
-    tailleChoisie = bouton.dataset.taille;
-    $('#fiche-tailles').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === bouton)));
+    if (bouton) choisirTaille(bouton.dataset.taille);
+  });
+  $('#fiche-conseil').addEventListener('click', (event) => {
+    const bouton = event.target.closest('[data-compte]');
+    if (bouton) menu.ouvrirCompte(bouton.dataset.compte);
   });
   $('#ajouter').addEventListener('click', () => {
     if (!produitOuvert) return;
     panier.push({ id: produitOuvert.id, taille: tailleChoisie });
     majPanier();
-    $('#ajouter').textContent = 'Ajouté au panier';
-    setTimeout(() => { $('#ajouter').textContent = 'Ajouter au panier'; }, 1400);
+    $('#ajouter-texte').textContent = 'Ajouté au panier';
+    setTimeout(() => { $('#ajouter-texte').textContent = 'Ajouter au panier'; }, 1400);
   });
 
   // --- Panier ---
   function majPanier() {
+    panierGarde.ecrire(panier);
     const compteur = $('#compteur');
     compteur.textContent = panier.length;
     compteur.dataset.plein = panier.length > 0 ? 'oui' : 'non';
@@ -159,7 +200,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
           <span class="panier-image">${visuel(p)}</span>
           <span class="panier-texte"><b>${p.nom}</b><small>${p.nomBoutique} · ${libelleTaille(ligne.taille)} · ${p.nomCouleur}</small></span>
           <span class="panier-prix">${prixFormate(p.prix)}</span>
-          <button type="button" class="panier-retirer" data-retirer="${i}" aria-label="Retirer ${p.nom}">Retirer</button>
+          <button type="button" class="bk-lien panier-retirer" data-retirer="${i}" aria-label="Retirer ${p.nom}">Retirer</button>
         </li>`;
       }).join('');
     }
@@ -192,13 +233,19 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     delete panneau.dataset.ouvert;
     panneau.inert = true;
     if (etaitOuvert && panneau === fiche) surFermetureFiche?.();
+    return etaitOuvert;
   }
   document.querySelectorAll('[data-fermer]').forEach((bouton) =>
     bouton.addEventListener('click', () => fermer(bouton.closest('aside'))));
+
+  // Échap : ferme la fiche ou le panier s'il y en a un d'ouvert, sinon ouvre le menu.
+  // (Quand le menu ou une fenêtre de compte est ouvert, c'est le navigateur qui le ferme.)
   window.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    fermer(fiche);
-    fermer(panneauPanier);
+    if (event.key !== 'Escape' || !estEntre() || document.querySelector('dialog[open]')) return;
+    const fermes = [fermer(fiche), fermer(panneauPanier)];
+    if (fermes.some(Boolean)) return;
+    event.preventDefault();
+    setTimeout(() => menu.ouvrir(), 0);
   });
   fermer(fiche);
   fermer(panneauPanier);
@@ -210,6 +257,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surFermetur
     annoncer,
     masquerAide,
     changerMode,
+    montrerBoutique: (id) => vueCatalogue.montrerBoutique(id),
     accueil,
     get mode() { return mode; },
   };

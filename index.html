@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Boutik · Explorez, essayez, commandez.</title>
-  <meta name="description" content="Démo : une rue de boutiques de vêtements en 3D, où l'on se promène et où l'on entre comme en ville.">
-  <meta name="theme-color" content="#f2ede4">
+  <meta name="description" content="Boutik : une rue de boutiques de vêtements en 3D, à Nancy. On s'y promène, on essaie, on commande. Démo.">
+  <meta name="theme-color" content="#f3f3f1">
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4a3c'/%3E%3Cpath d='M9 12l4-3 3 2 3-2 4 3-2 3-2-1v9h-6v-9l-2 1z' fill='%23f7f3ec'/%3E%3C/svg%3E">
   <!-- Polices de la charte. Pour la mise en ligne, on peut les servir depuis le dossier 5-polices. -->
@@ -14,38 +14,71 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@600;700;800&display=swap">
 </head>
 <body data-mode="3d">
-  <canvas id="scene" aria-label="Rue de boutiques en 3D. La vue classique présente les mêmes articles."></canvas>
+  <canvas id="scene" aria-label="Rue de boutiques en 3D. Le catalogue présente les mêmes articles en liste."></canvas>
   <div id="reperes"></div>
 
-  <header class="barre">
-    <p class="marque">Boutiques 3D <span>démo</span></p>
-    <div class="modes" role="group" aria-label="Affichage">
-      <button type="button" data-mode="3d" aria-pressed="true">Rue 3D</button>
-      <button type="button" data-mode="classique" aria-pressed="false">Vue classique</button>
+  <!-- BARRE DU MONDE : le logo (retour à la page d'arrivée), les deux façons de visiter, le panier et le menu.
+       Habillage : charte Boutik (src/boutik/charte.css) et src/style.css. Comportement : src/interface.js. -->
+  <header class="barre bk">
+    <button type="button" class="barre-logo" id="retour-accueil" aria-label="Boutik : revenir à la page d'arrivée"></button>
+    <div class="modes" role="group" aria-label="Façon de visiter">
+      <button type="button" data-mode="3d" aria-pressed="true">Monde 3D</button>
+      <button type="button" data-mode="catalogue" aria-pressed="false">Catalogue</button>
     </div>
     <div class="barre-droite">
-      <button type="button" class="bouton-panier" id="ouvrir-panier">Panier <span id="compteur" data-plein="non">0</span></button>
-      <label class="bascule-leger" title="À cocher si l'affichage saccade : moins d'effets, plus de fluidité">
-        <input type="checkbox" id="mode-leger">
-        <span>Mode léger</span>
-      </label>
+      <button type="button" class="bk-bouton" id="ouvrir-panier"><span data-picto="panier"></span>Panier <span id="compteur" data-plein="non">0</span></button>
+      <button type="button" class="bk-bouton fonce" id="ouvrir-menu" aria-haspopup="dialog"><span data-picto="menu"></span>Menu</button>
     </div>
   </header>
 
   <p class="aide" id="aide" role="status"></p>
 
-  <main id="classique" hidden>
-    <div class="classique-contenu">
-      <p class="surtitre">Vue classique</p>
-      <h1>Les articles des boutiques</h1>
-      <p class="chapeau">Les mêmes articles que dans la rue 3D, boutique par boutique, sans se déplacer.</p>
-      <div id="rayons"></div>
-      <p class="sans3d">La rue 3D ne peut pas s'afficher sur cet appareil. Tous les articles restent disponibles ici.</p>
+  <!-- CATALOGUE : toutes les boutiques en liste. Comportement dans src/catalogue.js. -->
+  <main id="catalogue" class="bk" hidden>
+    <div class="catalogue-contenu">
+      <h1>Le catalogue</h1>
+      <p class="chapeau">Toutes les boutiques de la rue, en liste. Cherchez une marque ou un article, puis ajoutez-le au panier.</p>
+
+      <form class="catalogue-recherche bk-champ" id="catalogue-recherche" role="search">
+        <label for="catalogue-champ">Rechercher une marque ou un article</label>
+        <div class="catalogue-recherche-champ">
+          <span data-picto="recherche"></span>
+          <input type="search" id="catalogue-champ" autocomplete="off" enterkeyhint="search" placeholder="Sity, pull, lin, bleu…">
+        </div>
+      </form>
+
+      <fieldset class="catalogue-filtre">
+        <legend class="bk-bloc-titre">Les boutiques</legend>
+        <div class="catalogue-boutiques" id="catalogue-boutiques"></div>
+      </fieldset>
+
+      <section class="catalogue-presentation" id="catalogue-presentation" aria-live="polite" hidden></section>
+
+      <div class="catalogue-outils">
+        <fieldset class="catalogue-filtre">
+          <legend class="bk-bloc-titre">Les rayons</legend>
+          <div class="bk-choix" id="catalogue-rayons"></div>
+        </fieldset>
+        <div class="catalogue-tri">
+          <label class="bk-bloc-titre" for="catalogue-tri">Trier</label>
+          <select id="catalogue-tri"></select>
+        </div>
+      </div>
+
+      <div class="catalogue-resultat">
+        <p id="catalogue-compte" role="status"></p>
+        <button type="button" class="bk-lien" id="catalogue-effacer" data-effacer hidden>Tout afficher</button>
+      </div>
+      <ul class="grille" id="catalogue-grille"></ul>
+      <p class="catalogue-vide" id="catalogue-vide" hidden>Essayez un autre mot, ou revenez à tous les articles avec « Tout afficher ».</p>
+
+      <p class="sans3d">Le monde 3D ne peut pas s'afficher sur cet appareil. Tous les articles restent disponibles ici.</p>
+      <p class="bk-note">Démo : Sity est une vraie marque. Les trois autres boutiques et leurs articles sont des exemples.</p>
     </div>
   </main>
 
-  <aside id="fiche" class="panneau" aria-labelledby="fiche-nom">
-    <button type="button" class="fermer" data-fermer aria-label="Fermer la fiche">Fermer</button>
+  <aside id="fiche" class="panneau bk" aria-labelledby="fiche-nom">
+    <button type="button" class="bk-bouton fermer" data-fermer aria-label="Fermer la fiche"><span data-picto="fermer"></span>Fermer</button>
     <div class="fiche-image" id="fiche-image"></div>
     <div class="fiche-texte">
       <p class="surtitre" id="fiche-boutique"></p>
@@ -58,20 +91,46 @@
       </dl>
       <p class="etiquette-champ" id="titre-tailles">Taille</p>
       <div class="tailles" id="fiche-tailles" role="group" aria-labelledby="titre-tailles"></div>
-      <button type="button" class="bouton principal" id="ajouter">Ajouter au panier</button>
-      <button type="button" class="bouton secondaire" disabled>Essayer sur mon avatar <span>bientôt</span></button>
+      <div class="conseil-taille" id="fiche-conseil" aria-live="polite" hidden></div>
+      <button type="button" class="bk-bouton principal large" id="ajouter"><span data-picto="panier"></span><span id="ajouter-texte">Ajouter au panier</span></button>
+      <button type="button" class="bk-bouton large" disabled>Essayer sur mon avatar <span class="etiquette">bientôt</span></button>
     </div>
   </aside>
 
-  <aside id="panier" class="panneau" aria-labelledby="panier-titre">
-    <button type="button" class="fermer" data-fermer aria-label="Fermer le panier">Fermer</button>
+  <aside id="panier" class="panneau bk" aria-labelledby="panier-titre">
+    <button type="button" class="bk-bouton fermer" data-fermer aria-label="Fermer le panier"><span data-picto="fermer"></span>Fermer</button>
     <div class="fiche-texte">
       <h2 id="panier-titre">Votre panier</h2>
       <ul id="panier-liste" class="panier-liste"></ul>
       <p class="panier-total">Total <b id="panier-total">0 €</b></p>
-      <p class="note">Démo : le paiement n'est pas disponible.</p>
+      <p class="bk-note">Démo : le paiement n'est pas disponible.</p>
     </div>
   </aside>
+
+  <!-- MENU DU MONDE : s'ouvre avec le bouton « Menu » ou la touche Échap. Comportement dans src/menu.js.
+       La case « Mode léger » garde son identifiant : src/main.js s'en sert. -->
+  <dialog id="menu" class="bk bk-dialogue menu" aria-labelledby="menu-titre">
+    <div class="menu-haut">
+      <h2 id="menu-titre" tabindex="-1">Menu</h2>
+      <button type="button" class="bk-bouton" data-menu="fermer"><span data-picto="fermer"></span>Fermer</button>
+    </div>
+    <section class="menu-bloc" id="menu-compte"></section>
+    <section class="menu-bloc menu-3d">
+      <h3>Affichage</h3>
+      <label class="menu-case">
+        <input type="checkbox" id="mode-leger">
+        <span><b>Mode léger</b><small>À cocher si l'image saccade : moins d'effets, plus de fluidité.</small></span>
+      </label>
+    </section>
+    <section class="menu-bloc menu-3d">
+      <h3>Se déplacer</h3>
+      <ul id="menu-commandes"></ul>
+    </section>
+    <div class="menu-bas">
+      <button type="button" class="bk-bouton principal" data-menu="fermer">Reprendre la visite</button>
+      <button type="button" class="bk-bouton" data-menu="quitter"><span data-picto="porte"></span>Quitter le monde</button>
+    </div>
+  </dialog>
 
   <!-- ÉCRAN D'ENTRÉE : début. Page d'arrivée Boutik.
        Premier écran : seulement la planète Nancy en 3D (src/boutik/scene-titre.js). On clique dessus pour entrer
