@@ -1,4 +1,5 @@
-import { CATALOGUE, PRODUITS, prixFormate } from './produits.js';
+import { CATALOGUE, MARQUES, PRODUITS, prixFormate } from './produits.js';
+import { CLE_COMMERCE, compterVue, datesPublication, enregistrerCommande, idApercu, idMarqueDemandee } from './commerce.js';
 import { svgVetement } from './formes.js';
 import { creerAccueil } from './accueil.js';
 import { creerCatalogue } from './catalogue.js';
@@ -11,8 +12,9 @@ import { picto, poserPictos } from './pictos.js';
 const $ = (selecteur) => document.querySelector(selecteur);
 const trouver = (id) => CATALOGUE.find((p) => p.id === id);
 // Image d'un article : sa photo s'il en a une, sinon un dessin de sa forme.
+// (Une photo ajoutée par un commerçant depuis son Espace boutique est gardée dans le navigateur : elle commence par « data: ».)
 const visuel = (p) => (p.photo
-  ? `<img src="${import.meta.env.BASE_URL}${p.photo}" alt="">`
+  ? `<img src="${p.photo.startsWith('data:') ? p.photo : import.meta.env.BASE_URL + p.photo}" alt="">`
   : svgVetement(p.forme, p.couleur));
 const libelleTaille = (taille) => (taille.startsWith('Taille') ? taille : `Taille ${taille}`);
 const enMetres = (cm) => `${(cm / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} m`;
@@ -28,6 +30,9 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   let tailleChoisie = null;
   let mode = '3d';
   let minuterieAide = 0;
+  const apercu = MARQUES.find((b) => b.id === idApercu()) ?? null;
+  // La marque sur laquelle le site s'ouvre directement : celle de l'aperçu, ou celle de l'adresse (?marque=).
+  const marqueDirecte = apercu ?? MARQUES.find((b) => b.id === idMarqueDemandee()) ?? null;
 
   const fiche = $('#fiche');
   const panneauPanier = $('#panier');
@@ -81,6 +86,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     surClassique: () => {
       document.body.dataset.entre = '';
       changerMode('catalogue');
+      if (marqueDirecte) vueCatalogue.montrerBoutique(marqueDirecte.id);
     },
   });
 
@@ -179,6 +185,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   function ouvrirFiche(id) {
     const p = trouver(id);
     produitOuvert = p;
+    compterVue(id); // pour le tableau de bord du commerçant (sur cet appareil)
     $('#fiche-image').innerHTML = visuel(p);
     $('#fiche-boutique').textContent = p.nomBoutique;
     $('#fiche-nom').textContent = p.nom;
@@ -203,6 +210,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   $('#ajouter').addEventListener('click', () => {
     if (!produitOuvert) return;
     panier.push({ id: produitOuvert.id, taille: tailleChoisie });
+    demande = '';
     majPanier();
     $('#ajouter-texte').textContent = 'Ajouté au panier';
     setTimeout(() => { $('#ajouter-texte').textContent = 'Ajouter au panier'; }, 1400);
@@ -236,7 +244,9 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     montrerConfirmation(false);
   }
 
-  // Le choix validé : une confirmation claire, qui redit ce qui a été choisi. Rien n'est commandé (démo).
+  // Le choix validé : une confirmation claire, qui redit ce qui a été choisi. Rien n'est payé (démo).
+  // La demande est gardée sur cet appareil : chaque commerçant la retrouve dans son Espace boutique.
+  let demande = ''; // le numéro de la demande en cours ; un panier modifié en ouvre une autre
   function montrerConfirmation(oui) {
     $('#panier-contenu').hidden = oui;
     $('#panier-confirmation').hidden = !oui;
@@ -249,6 +259,11 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     $('#panier-confirmation-texte').textContent = retrait
       ? `Vous passerez chercher ${nombre} chez ${lieux}, à Nancy.`
       : `Vous recevrez ${nombre} de chez ${lieux} à votre adresse.`;
+    demande = enregistrerCommande({
+      reception: retrait ? 'retrait' : 'livraison',
+      prenom: menu.connecte ? menu.prenom : '',
+      lignes: panier.map((ligne) => { const p = trouver(ligne.id); return { id: p.id, nom: p.nom, boutique: p.boutique, taille: ligne.taille, prix: p.prix }; }),
+    }, demande);
     $('#panier-confirmation-titre').focus();
   }
   $('#panier-valider').addEventListener('click', () => montrerConfirmation(true));
@@ -257,6 +272,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     const bouton = event.target.closest('[data-retirer]');
     if (!bouton) return;
     panier.splice(Number(bouton.dataset.retirer), 1);
+    demande = '';
     majPanier();
   });
   $('#ouvrir-panier').addEventListener('click', () => {
@@ -311,6 +327,27 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     setTimeout(() => menu.ouvrir(), 0);
   });
   panneaux.forEach(fermer);
+
+  // --- Aperçu d'un commerçant : son brouillon, tel que les visiteurs le verront (voir src/commerce.js) ---
+  // On saute la page d'arrivée pour ouvrir directement sa marque dans la vue simple.
+  if (apercu) {
+    $('#apercu-nom').textContent = apercu.nom;
+    $('#apercu').hidden = false;
+  }
+  if (marqueDirecte) $('#entrer-classique').click();
+
+  // --- Un commerçant vient de publier dans un autre onglet : on le dit, et un bouton montre sa boutique à jour ---
+  // (Le site lit les boutiques à son ouverture : il faut recharger la page pour voir ce qui a été publié.)
+  let publications = datesPublication();
+  window.addEventListener('storage', (event) => {
+    if (event.key !== CLE_COMMERCE) return;
+    const maintenant = datesPublication();
+    const change = Object.keys(maintenant).find((id) => maintenant[id] !== publications[id]);
+    publications = maintenant;
+    if (!change) return; // un brouillon enregistré : rien de nouveau pour les visiteurs
+    $('#maj-voir').href = `?marque=${change}`;
+    $('#maj').hidden = false;
+  });
 
   return {
     ouvrirFiche,

@@ -1,6 +1,7 @@
-import { BOUTIQUES, CATALOGUE, RAYONS, prixFormate } from './produits.js';
+import { MARQUES, CATALOGUE, RAYONS, prixFormate } from './produits.js';
 import { picto } from './pictos.js';
 import { etoile, etoiles, noteDe, noter } from './notes.js';
+import { logoMarque } from './logo-marque.js';
 
 // La vue simple : les marques de la rue, en liste, comme sur un site marchand. Trois écrans :
 //
@@ -38,7 +39,7 @@ function melanger() {
     }
     return copie;
   };
-  const piles = auHasard(BOUTIQUES).map((b) => auHasard(CATALOGUE.filter((p) => p.boutique === b.id)));
+  const piles = auHasard(MARQUES).map((b) => auHasard(CATALOGUE.filter((p) => p.boutique === b.id)));
   const suite = [];
   for (let rang = 0; piles.some((pile) => rang < pile.length); rang += 1) {
     for (const pile of piles) if (rang < pile.length) suite.push(pile[rang]);
@@ -56,10 +57,7 @@ export function creerCatalogue({ visuel, surOuvrir, surVisiter }) {
   const index = new Map(CATALOGUE.map((p) => [p.id, simplifier([p.nom, p.nomBoutique, p.categorie, p.nomCouleur, p.matiere].join(' '))]));
   const rayonsPresents = RAYONS.filter((rayon) => CATALOGUE.some((p) => p.categorie === rayon));
 
-  // Le logo de la marque, sur une plaque à la couleur de sa devanture. Décoratif : le nom est écrit juste à côté.
-  const logo = (b) => (b.logo
-    ? `<span class="marque-logo" style="background:${b.plaque ?? 'var(--bk-bleu-nuit)'}"><img src="${import.meta.env.BASE_URL}${b.logo}" alt="" width="64" height="64" loading="lazy"></span>`
-    : '');
+  const logo = logoMarque;
 
   const carte = (p, { avecMarque = true } = {}) => `
     <li>
@@ -72,7 +70,7 @@ export function creerCatalogue({ visuel, surOuvrir, surVisiter }) {
     </li>`;
 
   // --- Les filtres, posés une fois ---
-  $('#catalogue-boutiques').innerHTML = [{ id: '', nom: 'Toutes' }, ...BOUTIQUES]
+  $('#catalogue-boutiques').innerHTML = [{ id: '', nom: 'Toutes' }, ...MARQUES]
     .map((b, i) => `
       <label class="catalogue-boutique">
         <input type="radio" name="catalogue-boutique" value="${b.id}" ${i === 0 ? 'checked' : ''}>
@@ -83,8 +81,12 @@ export function creerCatalogue({ visuel, surOuvrir, surVisiter }) {
     <label><input type="radio" name="catalogue-rayon" value="${rayon}" ${i === 0 ? 'checked' : ''}>${rayon || 'Tous les rayons'}</label>`).join('');
 
   // --- Écran « marques » ---
+  // Le nombre de boutiques s'écrit en lettres ; il change quand un commerçant ouvre la sienne depuis l'Espace boutique.
+  const EN_LETTRES = ['Aucune', 'Une', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'];
+  $('#catalogue-nombre-marques').textContent = `${EN_LETTRES[MARQUES.length] ?? MARQUES.length} ${MARQUES.length > 1 ? 'boutiques' : 'boutique'}`;
+
   function afficherMarques() {
-    $('#catalogue-liste-marques').innerHTML = BOUTIQUES.map((b) => {
+    $('#catalogue-liste-marques').innerHTML = MARQUES.map((b) => {
       const siens = CATALOGUE.filter((p) => p.boutique === b.id);
       return `
         <article class="marque" aria-labelledby="marque-${b.id}">
@@ -136,12 +138,14 @@ export function creerCatalogue({ visuel, surOuvrir, surVisiter }) {
           <p class="noter-merci" role="status">${mienne ? `Merci. Vous avez donné ${mienne} sur 5.` : ''}</p>
         </fieldset>
       </div>
-      <button type="button" class="bk-bouton fonce catalogue-visiter" data-visiter="${boutique.id}">${picto('cube')}Visiter en 3D</button>`;
+      ${boutique.sansLocal
+    ? '<p class="catalogue-bientot">Cette boutique vient d’ouvrir sur Boutik. Elle s’installe bientôt dans la rue.</p>'
+    : `<button type="button" class="bk-bouton fonce catalogue-visiter" data-visiter="${boutique.id}">${picto('cube')}Visiter en 3D</button>`}`;
   }
 
   function afficherArticles() {
     const liste = articles();
-    const boutique = etat.vue === 'marque' ? BOUTIQUES.find((b) => b.id === etat.boutique) : null;
+    const boutique = etat.vue === 'marque' ? MARQUES.find((b) => b.id === etat.boutique) : null;
 
     $('#catalogue-presentation').hidden = !boutique;
     if (boutique) presenter(boutique);

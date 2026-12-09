@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Espace boutique · Boutik</title>
+  <meta name="description" content="L'espace des commerçants de Boutik : articles, histoire, vendeur, commandes. Démo.">
+  <meta name="theme-color" content="#f3f3f1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23181d30'/%3E%3Cpath d='M9 13h14l-1.2 11H10.2z' fill='%23cff933'/%3E%3C/svg%3E">
+  <!-- Polices de la charte, comme sur le site. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@600;700;800&display=swap">
+</head>
+<body class="bk espace">
+  <!-- ESPACE BOUTIQUE : la page des commerçants. Tout son contenu est écrit par src/espace/espace.js,
+       ses styles sont dans src/espace/espace.css, ses données dans src/commerce.js.
+       DÉMO : pas de serveur, tout est gardé dans le navigateur. -->
+  <div id="espace"></div>
+  <dialog id="es-dialogue" class="bk es-dialogue"></dialog>
+  <p class="es-annonce" id="es-annonce" role="status"></p>
+  <noscript><p style="padding:24px">L'Espace boutique a besoin de JavaScript.</p></noscript>
+  <script type="module" src="/src/espace/espace.js"></script>
+</body>
+</html>

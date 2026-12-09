@@ -114,6 +114,7 @@ export function creerMenu({ surPause, surCompte }) {
     ouvrirCompte,
     quitter,
     get connecte() { return connecte(); },
+    get prenom() { return leCompte().etat.user?.prenom ?? ''; },
     get avatar() { return leCompte().etat.avatar; },
   };
 }

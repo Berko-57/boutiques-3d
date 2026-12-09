@@ -12,7 +12,14 @@ import { picto } from './pictos.js';
 
 const simplifier = (texte) => String(texte ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+// Les réponses de Boutik, quand le commerçant n'a pas écrit les siennes dans son Espace boutique (`reponses` de la boutique).
+export const REPONSES_BOUTIK = {
+  taille: 'Ouvrez la fiche d’un article : une taille vous est conseillée d’après votre avatar. C’est une estimation, à prendre comme un repère.',
+  commande: 'Avec Boutik, vous choisirez entre la livraison et le retrait à Nancy. Dans cette démo, le paiement n’est pas encore ouvert.',
+};
+
 // Chaque question : son texte, les débuts de mots qui la font reconnaître, et sa réponse pour une boutique donnée.
+// `si` : la question n'est proposée que si la boutique a de quoi y répondre.
 const QUESTIONS = [
   {
     id: 'histoire',
@@ -35,24 +42,34 @@ const QUESTIONS = [
     id: 'taille',
     texte: 'Comment choisir ma taille ?',
     mots: ['taille', 'mesure', 'mensuration', 'grand', 'petit', 'essay'],
-    reponse: () => ({ texte: 'Ouvrez la fiche d’un article : une taille vous est conseillée d’après votre avatar. C’est une estimation, à prendre comme un repère.' }),
+    reponse: (b) => ({ texte: b.reponses?.taille || REPONSES_BOUTIK.taille }),
   },
   {
     id: 'commande',
     texte: 'Comment recevoir ma commande ?',
     mots: ['livr', 'retrait', 'retir', 'commande', 'recevoir', 'recois', 'paiement', 'payer', 'achet'],
-    reponse: () => ({ texte: 'Avec Boutik, vous choisirez entre la livraison et le retrait à Nancy. Dans cette démo, le paiement n’est pas encore ouvert.' }),
+    reponse: (b) => ({ texte: b.reponses?.commande || REPONSES_BOUTIK.commande }),
+  },
+  {
+    id: 'horaires',
+    texte: 'Quels sont vos horaires ?',
+    mots: ['horaire', 'ouvert', 'ouvr', 'ferme', 'heure', 'quand'],
+    si: (b) => Boolean(b.reponses?.horaires),
+    reponse: (b) => ({ texte: b.reponses.horaires }),
   },
 ];
+
+/** Les questions proposées pour une boutique. */
+export const questionsDe = (boutique) => QUESTIONS.filter((q) => !q.si || q.si(boutique));
 
 const enumerer = (noms) => (noms.length < 2 ? noms.join('') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`);
 
 // Trouve la question connue la plus proche de ce qui a été écrit, ou rien.
-function reconnaitre(message) {
+function reconnaitre(message, boutique) {
   const texte = simplifier(message);
   let meilleure = null;
   let score = 0;
-  for (const question of QUESTIONS) {
+  for (const question of questionsDe(boutique)) {
     const points = question.mots.filter((mot) => texte.includes(mot)).length;
     if (points > score) {
       meilleure = question;
@@ -62,9 +79,10 @@ function reconnaitre(message) {
   return meilleure;
 }
 
-/** La réponse à une question, pour une boutique. Asynchrone : une vraie IA pourra prendre sa place. */
-async function repondre(boutique, { question, message }) {
-  const connue = question ?? reconnaitre(message);
+/** La réponse à une question, pour une boutique. Asynchrone : une vraie IA pourra prendre sa place.
+    L'Espace boutique s'en sert aussi, pour que le commerçant essaie ses réponses. */
+export async function repondre(boutique, { question, message }) {
+  const connue = question ?? reconnaitre(message, boutique);
   if (connue) return connue.reponse(boutique);
   if (/\b(bonjour|salut|coucou|bonsoir|hello)\b/.test(simplifier(message))) return { texte: 'Bonjour ! Que puis-je vous dire sur la boutique ?' };
   if (/\b(merci|super|parfait)\b/.test(simplifier(message))) return { texte: 'Avec plaisir. Bonne visite !' };
@@ -105,9 +123,8 @@ export function creerDiscussion({ surVoirProduit, surCatalogue }) {
     if (ceTour === tour) ajouter('vendeur', reponse);
   }
 
-  questions.innerHTML = QUESTIONS.map((q) => `<button type="button" class="discussion-question" data-question="${q.id}">${q.texte}</button>`).join('');
   questions.addEventListener('click', (event) => {
-    const question = QUESTIONS.find((q) => q.id === event.target.closest('[data-question]')?.dataset.question);
+    const question = questionsDe(boutique).find((q) => q.id === event.target.closest('[data-question]')?.dataset.question);
     if (question) demander({ question });
   });
   panneau.querySelector('#discussion-saisie').addEventListener('submit', (event) => {
@@ -132,6 +149,7 @@ export function creerDiscussion({ surVoirProduit, surCatalogue }) {
       panneau.querySelector('#discussion-boutique').textContent = boutique.nom;
       panneau.querySelector('#discussion-nom').textContent = boutique.vendeur.nom;
       fil.replaceChildren();
+      questions.innerHTML = questionsDe(boutique).map((q) => `<button type="button" class="discussion-question" data-question="${q.id}">${q.texte}</button>`).join('');
       champ.value = '';
       ajouter('vendeur', { texte: `Bonjour, bienvenue chez ${boutique.nom}. Posez-moi une question, ou choisissez-en une ci-dessous.` });
     },

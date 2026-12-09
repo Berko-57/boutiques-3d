@@ -12,10 +12,13 @@
 //              `nom` s'affiche en titre, `appel` complète « Parler … », `personne` est son modèle 3D
 //              (un fichier de public/personnage/personnes).
 
+import { boutiquesDuSite } from './commerce.js';
+
 const TAILLES_HAUT = { tailles: ['XS', 'S', 'M', 'L', 'XL'], tailleParDefaut: 'M' };
 const TAILLES_BAS = { tailles: ['36', '38', '40', '42', '44'], tailleParDefaut: '40' };
 
-export const BOUTIQUES = [
+// Les boutiques telles qu'elles sont écrites ici, avant ce que leurs commerçants ont publié.
+export const BOUTIQUES_DE_BASE = [
   {
     // Vraie marque. Les descriptions décrivent ce que montrent ses photos ; tailles et textes sont à faire valider par la marque.
     id: 'sity',
@@ -256,6 +259,13 @@ export const BOUTIQUES = [
   },
 ];
 
+// Ce que les commerçants ont publié depuis leur Espace boutique s'applique ici (voir src/commerce.js).
+// BOUTIQUES : les boutiques de la rue, où l'on entre en 3D. MARQUES : les mêmes, plus celles qui viennent d'ouvrir
+// depuis l'Espace boutique et n'ont pas encore de local dans la rue (`sansLocal`) : on les trouve dans la vue simple.
+const site = boutiquesDuSite(BOUTIQUES_DE_BASE);
+export const BOUTIQUES = site.rue;
+export const MARQUES = [...site.rue, ...site.nouvelles];
+
 // Rayon d'un article : écrit sur l'article, ou déduit de sa forme.
 const RAYON_PAR_FORME = {
   tshirt: 'Hauts', debardeur: 'Hauts', chemise: 'Hauts', pull: 'Hauts', sweat: 'Hauts',
@@ -277,7 +287,7 @@ const completer = (boutique, expose) => (produit) => ({
 export const PRODUITS = BOUTIQUES.flatMap((boutique) => boutique.produits.map(completer(boutique, true)));
 
 // Tout ce qui se vend : les articles exposés, puis ceux de la réserve.
-export const CATALOGUE = BOUTIQUES.flatMap((boutique) => [
+export const CATALOGUE = MARQUES.flatMap((boutique) => [
   ...boutique.produits.map(completer(boutique, true)),
   ...(boutique.reserve ?? []).map(completer(boutique, false)),
 ]);

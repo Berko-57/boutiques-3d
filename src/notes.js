@@ -1,4 +1,4 @@
-import { BOUTIQUES } from './produits.js';
+import { MARQUES } from './produits.js';
 
 // Les notes des marques, en étoiles sur 5.
 // Chaque visiteur peut donner sa note à une marque ; elle est gardée sur son appareil (cette démo n'a pas de serveur).
@@ -19,7 +19,7 @@ function lire() {
 
 /** La note d'une marque : `moyenne` (ou null s'il n'y a aucun avis), `nombre` d'avis, `mienne` (la note du visiteur, ou 0). */
 export function noteDe(idBoutique) {
-  const exemple = BOUTIQUES.find((b) => b.id === idBoutique)?.avis ?? { note: 0, nombre: 0 };
+  const exemple = MARQUES.find((b) => b.id === idBoutique)?.avis ?? { note: 0, nombre: 0 };
   const mienne = Math.min(5, Math.max(0, Math.round(Number(lire()[idBoutique]) || 0)));
   const nombre = exemple.nombre + (mienne ? 1 : 0);
   return {

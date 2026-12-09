@@ -26,6 +26,8 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Logos des marques dans la vue simple : `logo` et `plaque` dans `src/produits.js` ; ceux des trois boutiques d'exemple sont leurs initiales, fabriquées par `blender/logos-exemples.mjs` | `public/boutiques/<marque>/logo.svg` |
 | Avatar en 3D : `reglagesPersonnage(avatar)` traduit l'avatar du compte (morphologie, taille, poids, posture, teinte de peau, tenue, âge) pour le personnage de la rue ; la fenêtre « Votre avatar » montre ce même personnage, qu'on fait tourner (sans 3D : le dessin schématique reste) | `src/avatar-3d.js`, `src/personnage-dessin.js`, `src/boutik/compte.js` |
 | Notes des marques en étoiles : la note d'un visiteur est gardée sur son appareil ; les boutiques d'exemple ont des notes d'exemple (`avis` dans `src/produits.js`), Sity n'a pas de note inventée | `src/notes.js` |
+| **Espace boutique** (la page des commerçants, à l'adresse `espace-boutique/`) : connexion ou entrée en démo, « Ouvrir ma boutique » en trois étapes, puis six écrans (accueil avec chiffres, articles, ma boutique, aménagement, mon vendeur, commandes et avis). Le commerçant modifie un brouillon ; « Aperçu » ouvre le site avec ce brouillon (`?apercu=`), « Publier » le montre aux visiteurs. Démo sans serveur : tout est gardé dans le navigateur, donc visible seulement sur le même appareil | `espace-boutique/index.html`, `src/espace/espace.js`, `src/espace/espace.css` ; données, garde-fous et publication dans `src/commerce.js` ; `src/produits.js` applique les fiches publiées (`BOUTIQUES` = la rue, `MARQUES` = la rue + les boutiques ouvertes sans local) ; `src/logo-marque.js` ; `vite.config.js` (deux pages) |
+| **Aménagement** (écran de l'Espace boutique) : le commerçant place ses meubles sur le plan de sa boutique (grille de 50 cm, quarts de tour, en glissant ou avec les boutons et le clavier) et choisit les articles que chacun expose. Un geste est refusé s'il fait se chevaucher deux meubles, bouche l'entrée ou ne laisse plus 90 cm de passage entre l'entrée et le comptoir (la place d'un fauteuil roulant). Aperçu en 3D à côté du plan. Une fois publié, la boutique de la rue est reconstruite avec les mêmes pièces Blender, en aplats ; une boutique sans aménagement garde son intérieur d'origine | `src/plan-boutique.js` (les règles), `src/amenagement.js` (la boutique en 3D), `src/espace/plan.js` et `src/espace/apercu-boutique.js` (l'écran), `src/kit-boutique.json`, `public/boutiques/<boutique>/kit.glb` |
 | Menu du monde (liste courte : compte, mode léger, commandes, quitter), touche Échap | `src/menu.js`, et le bloc « MENU DU MONDE » de `index.html` |
 | Taille conseillée d'après l'avatar | `src/tailles.js` |
 | Les personnes qui tiennent les boutiques, et la discussion avec elles (réponses écrites d'avance) | `src/vendeurs.js`, `src/discussion.js`, le bloc « DISCUSSION » de `index.html`, et `vendeur` dans `src/produits.js` |
@@ -76,6 +78,12 @@ Blender ne sert que pour modifier une boutique ou en ajouter une, puis refaire s
 ```bash
 node blender/donnees.mjs   # seulement si src/produits.js ou src/formes.js a changé
 /Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique.py -- maison-colette web
+```
+
+Le même script sort aussi le **mobilier en pièces détachées**, pour l'écran « Aménagement » de l'Espace boutique : chaque meuble et chaque type de vêtement à part, en aplats, sans lumière calculée (`public/boutiques/<boutique>/kit.glb`), et ce que le site doit en savoir, tailles et points d'accroche (`src/kit-boutique.json`). À refaire pour les quatre boutiques si un meuble change ; `node blender/donnees.mjs` d'abord si une forme de vêtement change.
+
+```
+/Applications/Blender.app/Contents/MacOS/Blender --background --python blender/boutique.py -- maison-colette kit
 ```
 
 Sans le mot `web`, le même script calcule les images de contrôle de `blender/rendus/<boutique>/`. Avec `apercu` en plus, le calcul est rapide et moins fin, pour régler.

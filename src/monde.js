@@ -3,6 +3,7 @@ import { creerKit, figer, textureDegrade } from './kit.js';
 import { BOUTIQUES } from './produits.js';
 import { construireInterieur, PIECE } from './boutique.js';
 import { construireGalerie } from './galerie.js';
+import { construireAmenagement } from './amenagement.js';
 import { battantsPorte, construireRue, ecransDevanture, LOT } from './rue.js';
 
 export const RAYON = 0.3; // encombrement du personnage
@@ -68,10 +69,13 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
       return;
     }
 
-    // Avec un dossier : intérieur fabriqué dans Blender. Sans : intérieur simple, construit en code.
-    const interieur = boutique.dossier
-      ? construireGalerie(kit, boutique, { leger, surPret: surChangement })
-      : construireInterieur(kit, boutique);
+    // Aménagée par son commerçant : ses meubles, où il les a mis (Espace boutique). Sinon, avec un dossier :
+    // intérieur fabriqué dans Blender. Sans rien : intérieur simple, construit en code.
+    const interieur = boutique.amenagement
+      ? construireAmenagement(kit, boutique, { surPret: surChangement })
+      : boutique.dossier
+        ? construireGalerie(kit, boutique, { leger, surPret: surChangement })
+        : construireInterieur(kit, boutique);
     lot.add(interieur.groupe);
     const facade = ecransDevanture(kit, lot, true);
     const etages = kit.volume(lot, LOT.largeur, 12, PIECE.profondeur + 0.7, 0, LOT.hauteurBoutique + 6, 0.1);
@@ -95,8 +99,8 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
     // La personne qui tient la boutique : debout devant le comptoir, tournée vers l'entrée.
     // On la voit en passant la porte, et on se place face à elle pour lui parler.
     let vendeur = null;
-    if (boutique.vendeur && boutique.dossier) {
-      const { x, z, versX, versZ, distance } = ACCUEIL;
+    if (boutique.vendeur && (boutique.dossier || boutique.amenagement)) {
+      const { x, z, versX, versZ, distance } = interieur.accueil ?? ACCUEIL;
       const zoneClic = kit.volume(lot, 0.8, 1.9, 0.8, x, 0.95, z);
       zoneClic.userData.vendeur = boutique.id;
       lot.updateMatrixWorld(true);

@@ -35,6 +35,17 @@
 
   <p class="aide" id="aide" role="status"></p>
 
+  <!-- APERÇU : visible seulement quand un commerçant regarde son brouillon depuis l'Espace boutique (adresse en ?apercu=). -->
+  <p class="apercu bk" id="apercu" hidden>
+    <span>Aperçu du brouillon de <b id="apercu-nom"></b>. Les visiteurs ne le voient pas encore.</span>
+    <a class="bk-bouton" href="espace-boutique/">Revenir à l'Espace boutique</a>
+  </p>
+  <!-- MISE À JOUR : visible quand un commerçant publie pendant que le site est ouvert dans un autre onglet. -->
+  <p class="apercu bk" id="maj" role="status" hidden>
+    <span>Une boutique vient d'être mise à jour.</span>
+    <a class="bk-bouton" id="maj-voir" href="./">Voir la boutique à jour</a>
+  </p>
+
   <!-- VUE SIMPLE : les marques de la rue en liste. Trois écrans, un seul visible à la fois :
        les marques (trois articles chacune, leur note, « Tout voir »), le catalogue d'une marque,
        et « Découvrir » (toutes les marques mélangées, où arrive aussi la recherche).
@@ -54,7 +65,7 @@
         <div class="catalogue-entete">
           <div>
             <h2 id="catalogue-titre-marques" tabindex="-1">Les marques</h2>
-            <p>Quatre boutiques de Nancy. Envie de tout voir d'un coup ?</p>
+            <p><span id="catalogue-nombre-marques">Quatre boutiques</span> de Nancy. Envie de tout voir d'un coup ?</p>
           </div>
           <button type="button" class="bk-bouton principal" data-decouvrir><span data-picto="melange"></span>Découvrir</button>
         </div>
@@ -140,7 +151,7 @@
     <div class="panier-etape panier-confirmation" id="panier-confirmation" hidden>
       <h3 class="panier-confirmation-titre" id="panier-confirmation-titre" tabindex="-1"></h3>
       <p id="panier-confirmation-texte"></p>
-      <p class="bk-note">Démo : aucune commande n'est passée et rien n'est à payer.</p>
+      <p class="bk-note">Démo : rien n'est à payer. Votre demande est gardée sur cet appareil, pour la montrer dans l'Espace boutique.</p>
       <button type="button" class="bk-bouton" id="panier-retour">Revenir au panier</button>
     </div>
   </aside>
@@ -179,6 +190,8 @@
         <summary class="menu-ligne"><span data-picto="deplacer"></span><span class="menu-ligne-texte"><b>Comment se déplacer</b></span><span data-picto="chevron"></span></summary>
         <ul id="menu-commandes"></ul>
       </details>
+      <!-- Pour les commerçants : leur espace est une page à part (espace-boutique/, voir src/espace/espace.js). -->
+      <a class="menu-ligne" href="espace-boutique/"><span data-picto="boutique"></span><span class="menu-ligne-texte"><b>Espace boutique</b><small>Pour les commerçants</small></span></a>
       <button type="button" class="menu-ligne" data-menu="quitter"><span data-picto="porte"></span><span class="menu-ligne-texte"><b>Quitter le monde</b></span></button>
     </div>
   </dialog>
@@ -260,6 +273,8 @@
               <li><span data-icone="horloge"></span>Les personnes qui manquent de temps</li>
               <li><span data-icone="boutique"></span>Les commerçants indépendants</li>
             </ul>
+            <!-- L'entrée des commerçants : une page à part (espace-boutique/). -->
+            <a class="bk-lien" href="espace-boutique/">Vous êtes commerçant ? Ouvrir l'Espace boutique</a>
             <p class="bk-aide consigne" id="consigne"></p>
           </div>
         </div>

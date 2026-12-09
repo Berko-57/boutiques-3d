@@ -4,9 +4,14 @@
    "id": "sity",
    "nom": "Sity",
    "genre": "Marque indépendante · Worldwide Sityzen",
+   "histoire": "Sity est née d’un grand voyage en Asie. Au retour, l’envie était là : créer des vêtements pour celles et ceux qui se sentent chez eux partout dans le monde, les Worldwide Sityzens.",
+   "vendeur": {
+    "nom": "L’équipe Sity",
+    "appel": "à l’équipe Sity",
+    "personne": "homme-12"
+   },
    "accent": "#161616",
    "mur": "#eef1ea",
-   "style": "galerie",
    "dossier": "boutiques/sity/",
    "enseigne": {
     "texte": "SITY",
@@ -16,12 +21,13 @@
     "taille": 0.56
    },
    "logo": "boutiques/sity/logo-clair.webp",
+   "plaque": "#2f3035",
    "produits": [
     {
      "id": "camo-shirt",
-     "emplacement": "portant",
      "nom": "Camo Shirt",
      "prix": 44.95,
+     "categorie": "Hauts",
      "photo": "boutiques/sity/camo-shirt.webp",
      "nomCouleur": "Blanc",
      "description": "T-shirt blanc à coupe ample. Neuf logos Sity en camouflage imprimés sur le devant.",
@@ -35,9 +41,9 @@
     },
     {
      "id": "chapka",
-     "emplacement": "buffet",
      "nom": "Chapka",
      "prix": 29.95,
+     "categorie": "Accessoires",
      "photo": "boutiques/sity/chapka.webp",
      "nomCouleur": "Noir",
      "description": "Chapka noire à l’aspect fourrure, avec le logo Sity en métal sur le devant.",
@@ -48,9 +54,9 @@
     },
     {
      "id": "travel-wallet",
-     "emplacement": "socle",
      "nom": "Travel Wallet",
      "prix": 39.95,
+     "categorie": "Accessoires",
      "photo": "boutiques/sity/travel-wallet.webp",
      "nomCouleur": "Gris clair",
      "description": "Pochette de voyage gris clair au format passeport, marquée « SITY World Access ».",
@@ -63,10 +69,23 @@
   },
   {
    "id": "maison-colette",
+   "logo": "boutiques/maison-colette/logo.svg",
+   "plaque": "#a34d3f",
+   "avis": {
+    "note": 4.7,
+    "nombre": 41
+   },
    "nom": "Maison Colette",
    "genre": "Prêt-à-porter féminin",
+   "histoire": "Maison Colette habille le quotidien avec des matières naturelles et des coupes simples, pensées pour durer plus d’une saison.",
+   "vendeur": {
+    "nom": "Jeanne",
+    "appel": "à Jeanne",
+    "personne": "femme-14"
+   },
    "accent": "#a34d3f",
    "mur": "#f5ece6",
+   "dossier": "boutiques/maison-colette/",
    "produits": [
     {
      "id": "robe",
@@ -143,14 +162,119 @@
      ],
      "tailleParDefaut": "40"
     }
+   ],
+   "reserve": [
+    {
+     "id": "colette-veste",
+     "forme": "veste",
+     "nom": "Veste courte en lin",
+     "prix": 95,
+     "couleur": "#d9b7a0",
+     "nomCouleur": "Sable",
+     "description": "Veste droite non doublée, deux poches plaquées. Se porte ouverte sur une robe.",
+     "matiere": "Lin et coton",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "colette-tshirt",
+     "forme": "tshirt",
+     "nom": "T-shirt en coton épais",
+     "prix": 29,
+     "couleur": "#f1ece2",
+     "nomCouleur": "Écru",
+     "description": "Col rond, manches courtes, tombé droit. Un coton lourd qui garde sa forme.",
+     "matiere": "Coton biologique",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "colette-pantalon",
+     "forme": "pantalon",
+     "nom": "Pantalon large à pinces",
+     "prix": 69,
+     "couleur": "#1f2a44",
+     "nomCouleur": "Marine",
+     "description": "Taille haute, jambe large, deux pinces sur le devant.",
+     "matiere": "Laine froide et polyester",
+     "tailles": [
+      "36",
+      "38",
+      "40",
+      "42",
+      "44"
+     ],
+     "tailleParDefaut": "40"
+    },
+    {
+     "id": "colette-robe-chemise",
+     "forme": "robe",
+     "nom": "Robe chemise en coton",
+     "prix": 89,
+     "couleur": "#2f4a3c",
+     "nomCouleur": "Vert sapin",
+     "description": "Boutonnée sur le devant, ceinture à nouer, longueur sous le genou.",
+     "matiere": "Popeline de coton",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "colette-pull",
+     "forme": "pull",
+     "nom": "Pull fin col rond",
+     "prix": 59,
+     "couleur": "#b5533c",
+     "nomCouleur": "Brique",
+     "description": "Maille fine et douce, à porter seul ou sous une veste.",
+     "matiere": "Coton et cachemire",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    }
    ]
   },
   {
    "id": "bleu-minuit",
+   "logo": "boutiques/bleu-minuit/logo.svg",
+   "plaque": "#1f2a44",
+   "avis": {
+    "note": 4.5,
+    "nombre": 28
+   },
    "nom": "Bleu Minuit",
    "genre": "Laines et denim",
+   "histoire": "Bleu Minuit travaille la laine et le denim brut : des pièces sobres et solides, qui se patinent avec le temps.",
+   "vendeur": {
+    "nom": "Malo",
+    "appel": "à Malo",
+    "personne": "homme-02"
+   },
    "accent": "#1f2a44",
-   "mur": "#eef0f1",
+   "mur": "#232f4b",
+   "dossier": "boutiques/bleu-minuit/",
    "produits": [
     {
      "id": "manteau",
@@ -227,14 +351,119 @@
      ],
      "tailleParDefaut": "40"
     }
+   ],
+   "reserve": [
+    {
+     "id": "minuit-veste",
+     "forme": "veste",
+     "nom": "Veste de travail en denim",
+     "prix": 99,
+     "couleur": "#27324f",
+     "nomCouleur": "Indigo",
+     "description": "Trois poches plaquées, boutons en métal. Elle se fait à vous au fil des mois.",
+     "matiere": "Denim de coton, 12 oz",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "minuit-chemise",
+     "forme": "chemise",
+     "nom": "Chemise en flanelle",
+     "prix": 65,
+     "couleur": "#8a8f98",
+     "nomCouleur": "Gris chiné",
+     "description": "Flanelle grattée sur les deux faces, col boutonné, coupe droite.",
+     "matiere": "Flanelle de coton",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "minuit-pantalon",
+     "forme": "pantalon",
+     "nom": "Pantalon en laine froide",
+     "prix": 89,
+     "couleur": "#2b2b2b",
+     "nomCouleur": "Noir",
+     "description": "Jambe droite, pli marqué, taille ajustable sur les côtés.",
+     "matiere": "Laine froide",
+     "tailles": [
+      "36",
+      "38",
+      "40",
+      "42",
+      "44"
+     ],
+     "tailleParDefaut": "40"
+    },
+    {
+     "id": "minuit-tshirt",
+     "forme": "tshirt",
+     "nom": "T-shirt manches courtes",
+     "prix": 32,
+     "couleur": "#e8dfcf",
+     "nomCouleur": "Crème",
+     "description": "Jersey épais, col côtelé, coupe droite.",
+     "matiere": "Coton peigné",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "minuit-sweat",
+     "forme": "sweat",
+     "nom": "Sweat col rond en molleton",
+     "prix": 69,
+     "couleur": "#1f2a44",
+     "nomCouleur": "Marine",
+     "description": "Molleton bouclette, bords côtelés, épaules tombantes.",
+     "matiere": "Molleton de coton",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    }
    ]
   },
   {
    "id": "grand-air",
+   "logo": "boutiques/grand-air/logo.svg",
+   "plaque": "#b07a1f",
+   "avis": {
+    "note": 4.3,
+    "nombre": 36
+   },
    "nom": "Grand Air",
    "genre": "Sport et plein air",
+   "histoire": "Grand Air équipe les sorties en plein air avec des matières recyclées, légères et faciles à vivre.",
+   "vendeur": {
+    "nom": "Noé",
+    "appel": "à Noé",
+    "personne": "homme-05"
+   },
    "accent": "#b07a1f",
    "mur": "#f4efe2",
+   "dossier": "boutiques/grand-air/",
    "produits": [
     {
      "id": "sweat",
@@ -311,152 +540,368 @@
      ],
      "tailleParDefaut": "M"
     }
+   ],
+   "reserve": [
+    {
+     "id": "air-coupe-vent",
+     "forme": "veste",
+     "nom": "Veste coupe-vent",
+     "prix": 89,
+     "couleur": "#3f7f8c",
+     "nomCouleur": "Bleu canard",
+     "description": "Légère, déperlante, elle se range dans sa poche.",
+     "matiere": "Polyamide recyclé",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "air-tshirt",
+     "forme": "tshirt",
+     "nom": "T-shirt technique",
+     "prix": 29,
+     "couleur": "#f1ece2",
+     "nomCouleur": "Blanc cassé",
+     "description": "Sèche vite, ne colle pas à la peau. Pour marcher comme pour courir.",
+     "matiere": "Polyester recyclé",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "air-pantalon",
+     "forme": "pantalon",
+     "nom": "Pantalon de marche",
+     "prix": 59,
+     "couleur": "#2b2b2b",
+     "nomCouleur": "Noir",
+     "description": "Genoux préformés, taille élastiquée, bas de jambe resserrable.",
+     "matiere": "Polyamide et élasthanne",
+     "tailles": [
+      "36",
+      "38",
+      "40",
+      "42",
+      "44"
+     ],
+     "tailleParDefaut": "40"
+    },
+    {
+     "id": "air-polaire",
+     "forme": "pull",
+     "nom": "Polaire légère",
+     "prix": 55,
+     "couleur": "#6b7355",
+     "nomCouleur": "Kaki",
+     "description": "Une couche chaude et fine, à glisser sous une veste.",
+     "matiere": "Polaire recyclée",
+     "tailles": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+     ],
+     "tailleParDefaut": "M"
+    },
+    {
+     "id": "air-short-course",
+     "forme": "short",
+     "nom": "Short de course",
+     "prix": 35,
+     "couleur": "#c8553d",
+     "nomCouleur": "Terracotta",
+     "description": "Très léger, fendu sur les côtés, poche zippée au dos.",
+     "matiere": "Polyester recyclé",
+     "tailles": [
+      "36",
+      "38",
+      "40",
+      "42",
+      "44"
+     ],
+     "tailleParDefaut": "40"
+    }
    ]
   }
  ],
  "formes": {
-  "robe": {
+  "tshirt": {
    "contour": [
     [
      0,
-     -0.07
+     -0.06
     ],
     [
      0.05,
-     -0.05
+     -0.045
     ],
     [
-     0.085,
+     0.09,
      0
     ],
     [
-     0.22,
+     0.24,
      -0.04
     ],
     [
-     0.31,
-     -0.15
+     0.4,
+     -0.16
+    ],
+    [
+     0.34,
+     -0.27
     ],
     [
      0.25,
-     -0.22
+     -0.2
     ],
     [
-     0.2,
-     -0.17
-    ],
-    [
-     0.17,
-     -0.4
-    ],
-    [
-     0.33,
-     -1
+     0.24,
+     -0.68
     ],
     [
      0,
-     -1.02
+     -0.68
     ],
     [
-     -0.33,
-     -1
-    ],
-    [
-     -0.17,
-     -0.4
-    ],
-    [
-     -0.2,
-     -0.17
+     -0.24,
+     -0.68
     ],
     [
      -0.25,
-     -0.22
+     -0.2
     ],
     [
-     -0.31,
-     -0.15
+     -0.34,
+     -0.27
     ],
     [
-     -0.22,
+     -0.4,
+     -0.16
+    ],
+    [
+     -0.24,
      -0.04
     ],
     [
-     -0.085,
+     -0.09,
      0
     ],
     [
      -0.05,
-     -0.05
+     -0.045
     ]
    ],
    "details": [
     {
      "poly": [
       [
-       -0.085,
+       -0.09,
        0
       ],
       [
        -0.05,
-       -0.05
+       -0.045
       ],
       [
        0,
-       -0.07
+       -0.06
       ],
       [
        0.05,
-       -0.05
+       -0.045
       ],
       [
-       0.085,
+       0.09,
        0
       ],
       [
-       0.1,
-       -0.01
+       0.105,
+       -0.012
       ],
       [
        0.058,
-       -0.07
+       -0.065
       ],
       [
        0,
-       -0.092
+       -0.082
       ],
       [
        -0.058,
-       -0.07
+       -0.065
       ],
       [
-       -0.1,
-       -0.01
+       -0.105,
+       -0.012
       ]
      ]
     },
     {
      "poly": [
       [
-       -0.172,
-       -0.385
+       0.07,
+       -0.22
       ],
       [
-       0.172,
-       -0.385
+       0.16,
+       -0.22
       ],
       [
-       0.18,
-       -0.425
+       0.16,
+       -0.31
       ],
       [
-       -0.18,
-       -0.425
+       0.115,
+       -0.33
+      ],
+      [
+       0.07,
+       -0.31
       ]
      ]
     }
    ],
-   "longueur": 1.02,
+   "longueur": 0.68,
+   "bas": false
+  },
+  "debardeur": {
+   "contour": [
+    [
+     0,
+     -0.13
+    ],
+    [
+     0.06,
+     -0.1
+    ],
+    [
+     0.095,
+     0
+    ],
+    [
+     0.15,
+     0
+    ],
+    [
+     0.16,
+     -0.17
+    ],
+    [
+     0.23,
+     -0.25
+    ],
+    [
+     0.225,
+     -0.66
+    ],
+    [
+     0,
+     -0.66
+    ],
+    [
+     -0.225,
+     -0.66
+    ],
+    [
+     -0.23,
+     -0.25
+    ],
+    [
+     -0.16,
+     -0.17
+    ],
+    [
+     -0.15,
+     0
+    ],
+    [
+     -0.095,
+     0
+    ],
+    [
+     -0.06,
+     -0.1
+    ]
+   ],
+   "details": [
+    {
+     "poly": [
+      [
+       0.095,
+       0
+      ],
+      [
+       0.06,
+       -0.1
+      ],
+      [
+       0,
+       -0.13
+      ],
+      [
+       -0.06,
+       -0.1
+      ],
+      [
+       -0.095,
+       0
+      ],
+      [
+       -0.11,
+       0
+      ],
+      [
+       -0.07,
+       -0.115
+      ],
+      [
+       0,
+       -0.148
+      ],
+      [
+       0.07,
+       -0.115
+      ],
+      [
+       0.11,
+       0
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       -0.225,
+       -0.63
+      ],
+      [
+       0.225,
+       -0.63
+      ],
+      [
+       0.225,
+       -0.66
+      ],
+      [
+       -0.225,
+       -0.66
+      ]
+     ]
+    }
+   ],
+   "longueur": 0.66,
    "bas": false
   },
   "chemise": {
@@ -639,299 +1084,6 @@
    "longueur": 0.75,
    "bas": false
   },
-  "jupe": {
-   "contour": [
-    [
-     0,
-     0
-    ],
-    [
-     0.17,
-     0
-    ],
-    [
-     0.3,
-     -0.55
-    ],
-    [
-     0,
-     -0.57
-    ],
-    [
-     -0.3,
-     -0.55
-    ],
-    [
-     -0.17,
-     0
-    ]
-   ],
-   "details": [
-    {
-     "poly": [
-      [
-       -0.17,
-       0
-      ],
-      [
-       0.17,
-       0
-      ],
-      [
-       0.18,
-       -0.04
-      ],
-      [
-       -0.18,
-       -0.04
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       0.07,
-       -0.04
-      ],
-      [
-       0.077,
-       -0.04
-      ],
-      [
-       0.137,
-       -0.56
-      ],
-      [
-       0.127,
-       -0.56
-      ]
-     ],
-     "miroir": true
-    },
-    {
-     "poly": [
-      [
-       -0.07,
-       -0.04
-      ],
-      [
-       -0.077,
-       -0.04
-      ],
-      [
-       -0.137,
-       -0.56
-      ],
-      [
-       -0.127,
-       -0.56
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       -0.004,
-       -0.04
-      ],
-      [
-       0.004,
-       -0.04
-      ],
-      [
-       0.004,
-       -0.57
-      ],
-      [
-       -0.004,
-       -0.57
-      ]
-     ]
-    }
-   ],
-   "longueur": 0.57,
-   "bas": true
-  },
-  "manteau": {
-   "contour": [
-    [
-     0,
-     -0.05
-    ],
-    [
-     0.045,
-     -0.035
-    ],
-    [
-     0.08,
-     0
-    ],
-    [
-     0.26,
-     -0.05
-    ],
-    [
-     0.4,
-     -0.66
-    ],
-    [
-     0.31,
-     -0.685
-    ],
-    [
-     0.26,
-     -0.27
-    ],
-    [
-     0.29,
-     -1.02
-    ],
-    [
-     0,
-     -1.02
-    ],
-    [
-     -0.29,
-     -1.02
-    ],
-    [
-     -0.26,
-     -0.27
-    ],
-    [
-     -0.31,
-     -0.685
-    ],
-    [
-     -0.4,
-     -0.66
-    ],
-    [
-     -0.26,
-     -0.05
-    ],
-    [
-     -0.08,
-     0
-    ],
-    [
-     -0.045,
-     -0.035
-    ]
-   ],
-   "details": [
-    {
-     "poly": [
-      [
-       0.08,
-       0
-      ],
-      [
-       0.004,
-       -0.36
-      ],
-      [
-       0.155,
-       -0.12
-      ]
-     ],
-     "miroir": true
-    },
-    {
-     "poly": [
-      [
-       -0.08,
-       0
-      ],
-      [
-       -0.004,
-       -0.36
-      ],
-      [
-       -0.155,
-       -0.12
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       -0.004,
-       -0.36
-      ],
-      [
-       0.004,
-       -0.36
-      ],
-      [
-       0.004,
-       -1.02
-      ],
-      [
-       -0.004,
-       -1.02
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       0.1,
-       -0.64
-      ],
-      [
-       0.235,
-       -0.64
-      ],
-      [
-       0.235,
-       -0.675
-      ],
-      [
-       0.1,
-       -0.675
-      ]
-     ],
-     "miroir": true
-    },
-    {
-     "poly": [
-      [
-       -0.1,
-       -0.64
-      ],
-      [
-       -0.235,
-       -0.64
-      ],
-      [
-       -0.235,
-       -0.675
-      ],
-      [
-       -0.1,
-       -0.675
-      ]
-     ]
-    },
-    {
-     "point": [
-      0.035,
-      -0.44,
-      0.013
-     ]
-    },
-    {
-     "point": [
-      0.035,
-      -0.58,
-      0.013
-     ]
-    }
-   ],
-   "longueur": 1.02,
-   "bas": false
-  },
   "pull": {
    "contour": [
     [
@@ -1108,135 +1260,6 @@
    ],
    "longueur": 0.66,
    "bas": false
-  },
-  "pantalon": {
-   "contour": [
-    [
-     0,
-     0
-    ],
-    [
-     0.2,
-     0
-    ],
-    [
-     0.22,
-     -0.2
-    ],
-    [
-     0.19,
-     -1
-    ],
-    [
-     0.04,
-     -1
-    ],
-    [
-     0,
-     -0.28
-    ],
-    [
-     -0.04,
-     -1
-    ],
-    [
-     -0.19,
-     -1
-    ],
-    [
-     -0.22,
-     -0.2
-    ],
-    [
-     -0.2,
-     0
-    ]
-   ],
-   "details": [
-    {
-     "poly": [
-      [
-       -0.2,
-       0
-      ],
-      [
-       0.2,
-       0
-      ],
-      [
-       0.205,
-       -0.045
-      ],
-      [
-       -0.205,
-       -0.045
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       -0.003,
-       -0.045
-      ],
-      [
-       0.003,
-       -0.045
-      ],
-      [
-       0.003,
-       -0.27
-      ],
-      [
-       -0.003,
-       -0.27
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       0.1,
-       -0.045
-      ],
-      [
-       0.112,
-       -0.045
-      ],
-      [
-       0.209,
-       -0.15
-      ],
-      [
-       0.206,
-       -0.165
-      ]
-     ],
-     "miroir": true
-    },
-    {
-     "poly": [
-      [
-       -0.1,
-       -0.045
-      ],
-      [
-       -0.112,
-       -0.045
-      ],
-      [
-       -0.209,
-       -0.15
-      ],
-      [
-       -0.206,
-       -0.165
-      ]
-     ]
-    }
-   ],
-   "longueur": 1,
-   "bas": true
   },
   "sweat": {
    "contour": [
@@ -1468,6 +1491,759 @@
    "longueur": 0.66,
    "bas": false
   },
+  "veste": {
+   "contour": [
+    [
+     0,
+     -0.05
+    ],
+    [
+     0.045,
+     -0.035
+    ],
+    [
+     0.08,
+     0
+    ],
+    [
+     0.25,
+     -0.05
+    ],
+    [
+     0.39,
+     -0.62
+    ],
+    [
+     0.3,
+     -0.645
+    ],
+    [
+     0.25,
+     -0.26
+    ],
+    [
+     0.265,
+     -0.74
+    ],
+    [
+     0,
+     -0.74
+    ],
+    [
+     -0.265,
+     -0.74
+    ],
+    [
+     -0.25,
+     -0.26
+    ],
+    [
+     -0.3,
+     -0.645
+    ],
+    [
+     -0.39,
+     -0.62
+    ],
+    [
+     -0.25,
+     -0.05
+    ],
+    [
+     -0.08,
+     0
+    ],
+    [
+     -0.045,
+     -0.035
+    ]
+   ],
+   "details": [
+    {
+     "poly": [
+      [
+       0.08,
+       0
+      ],
+      [
+       0.004,
+       -0.25
+      ],
+      [
+       0.135,
+       -0.095
+      ]
+     ],
+     "miroir": true
+    },
+    {
+     "poly": [
+      [
+       -0.08,
+       0
+      ],
+      [
+       -0.004,
+       -0.25
+      ],
+      [
+       -0.135,
+       -0.095
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       -0.004,
+       -0.25
+      ],
+      [
+       0.004,
+       -0.25
+      ],
+      [
+       0.004,
+       -0.74
+      ],
+      [
+       -0.004,
+       -0.74
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       0.09,
+       -0.5
+      ],
+      [
+       0.21,
+       -0.5
+      ],
+      [
+       0.21,
+       -0.53
+      ],
+      [
+       0.09,
+       -0.53
+      ]
+     ],
+     "miroir": true
+    },
+    {
+     "poly": [
+      [
+       -0.09,
+       -0.5
+      ],
+      [
+       -0.21,
+       -0.5
+      ],
+      [
+       -0.21,
+       -0.53
+      ],
+      [
+       -0.09,
+       -0.53
+      ]
+     ]
+    },
+    {
+     "point": [
+      0.03,
+      -0.33,
+      0.012
+     ]
+    },
+    {
+     "point": [
+      0.03,
+      -0.45,
+      0.012
+     ]
+    },
+    {
+     "point": [
+      0.03,
+      -0.57,
+      0.012
+     ]
+    }
+   ],
+   "longueur": 0.74,
+   "bas": false
+  },
+  "manteau": {
+   "contour": [
+    [
+     0,
+     -0.05
+    ],
+    [
+     0.045,
+     -0.035
+    ],
+    [
+     0.08,
+     0
+    ],
+    [
+     0.26,
+     -0.05
+    ],
+    [
+     0.4,
+     -0.66
+    ],
+    [
+     0.31,
+     -0.685
+    ],
+    [
+     0.26,
+     -0.27
+    ],
+    [
+     0.29,
+     -1.02
+    ],
+    [
+     0,
+     -1.02
+    ],
+    [
+     -0.29,
+     -1.02
+    ],
+    [
+     -0.26,
+     -0.27
+    ],
+    [
+     -0.31,
+     -0.685
+    ],
+    [
+     -0.4,
+     -0.66
+    ],
+    [
+     -0.26,
+     -0.05
+    ],
+    [
+     -0.08,
+     0
+    ],
+    [
+     -0.045,
+     -0.035
+    ]
+   ],
+   "details": [
+    {
+     "poly": [
+      [
+       0.08,
+       0
+      ],
+      [
+       0.004,
+       -0.36
+      ],
+      [
+       0.155,
+       -0.12
+      ]
+     ],
+     "miroir": true
+    },
+    {
+     "poly": [
+      [
+       -0.08,
+       0
+      ],
+      [
+       -0.004,
+       -0.36
+      ],
+      [
+       -0.155,
+       -0.12
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       -0.004,
+       -0.36
+      ],
+      [
+       0.004,
+       -0.36
+      ],
+      [
+       0.004,
+       -1.02
+      ],
+      [
+       -0.004,
+       -1.02
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       0.1,
+       -0.64
+      ],
+      [
+       0.235,
+       -0.64
+      ],
+      [
+       0.235,
+       -0.675
+      ],
+      [
+       0.1,
+       -0.675
+      ]
+     ],
+     "miroir": true
+    },
+    {
+     "poly": [
+      [
+       -0.1,
+       -0.64
+      ],
+      [
+       -0.235,
+       -0.64
+      ],
+      [
+       -0.235,
+       -0.675
+      ],
+      [
+       -0.1,
+       -0.675
+      ]
+     ]
+    },
+    {
+     "point": [
+      0.035,
+      -0.44,
+      0.013
+     ]
+    },
+    {
+     "point": [
+      0.035,
+      -0.58,
+      0.013
+     ]
+    }
+   ],
+   "longueur": 1.02,
+   "bas": false
+  },
+  "robe": {
+   "contour": [
+    [
+     0,
+     -0.07
+    ],
+    [
+     0.05,
+     -0.05
+    ],
+    [
+     0.085,
+     0
+    ],
+    [
+     0.22,
+     -0.04
+    ],
+    [
+     0.31,
+     -0.15
+    ],
+    [
+     0.25,
+     -0.22
+    ],
+    [
+     0.2,
+     -0.17
+    ],
+    [
+     0.17,
+     -0.4
+    ],
+    [
+     0.33,
+     -1
+    ],
+    [
+     0,
+     -1.02
+    ],
+    [
+     -0.33,
+     -1
+    ],
+    [
+     -0.17,
+     -0.4
+    ],
+    [
+     -0.2,
+     -0.17
+    ],
+    [
+     -0.25,
+     -0.22
+    ],
+    [
+     -0.31,
+     -0.15
+    ],
+    [
+     -0.22,
+     -0.04
+    ],
+    [
+     -0.085,
+     0
+    ],
+    [
+     -0.05,
+     -0.05
+    ]
+   ],
+   "details": [
+    {
+     "poly": [
+      [
+       -0.085,
+       0
+      ],
+      [
+       -0.05,
+       -0.05
+      ],
+      [
+       0,
+       -0.07
+      ],
+      [
+       0.05,
+       -0.05
+      ],
+      [
+       0.085,
+       0
+      ],
+      [
+       0.1,
+       -0.01
+      ],
+      [
+       0.058,
+       -0.07
+      ],
+      [
+       0,
+       -0.092
+      ],
+      [
+       -0.058,
+       -0.07
+      ],
+      [
+       -0.1,
+       -0.01
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       -0.172,
+       -0.385
+      ],
+      [
+       0.172,
+       -0.385
+      ],
+      [
+       0.18,
+       -0.425
+      ],
+      [
+       -0.18,
+       -0.425
+      ]
+     ]
+    }
+   ],
+   "longueur": 1.02,
+   "bas": false
+  },
+  "jupe": {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     0.17,
+     0
+    ],
+    [
+     0.3,
+     -0.55
+    ],
+    [
+     0,
+     -0.57
+    ],
+    [
+     -0.3,
+     -0.55
+    ],
+    [
+     -0.17,
+     0
+    ]
+   ],
+   "details": [
+    {
+     "poly": [
+      [
+       -0.17,
+       0
+      ],
+      [
+       0.17,
+       0
+      ],
+      [
+       0.18,
+       -0.04
+      ],
+      [
+       -0.18,
+       -0.04
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       0.07,
+       -0.04
+      ],
+      [
+       0.077,
+       -0.04
+      ],
+      [
+       0.137,
+       -0.56
+      ],
+      [
+       0.127,
+       -0.56
+      ]
+     ],
+     "miroir": true
+    },
+    {
+     "poly": [
+      [
+       -0.07,
+       -0.04
+      ],
+      [
+       -0.077,
+       -0.04
+      ],
+      [
+       -0.137,
+       -0.56
+      ],
+      [
+       -0.127,
+       -0.56
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       -0.004,
+       -0.04
+      ],
+      [
+       0.004,
+       -0.04
+      ],
+      [
+       0.004,
+       -0.57
+      ],
+      [
+       -0.004,
+       -0.57
+      ]
+     ]
+    }
+   ],
+   "longueur": 0.57,
+   "bas": true
+  },
+  "pantalon": {
+   "contour": [
+    [
+     0,
+     0
+    ],
+    [
+     0.2,
+     0
+    ],
+    [
+     0.22,
+     -0.2
+    ],
+    [
+     0.19,
+     -1
+    ],
+    [
+     0.04,
+     -1
+    ],
+    [
+     0,
+     -0.28
+    ],
+    [
+     -0.04,
+     -1
+    ],
+    [
+     -0.19,
+     -1
+    ],
+    [
+     -0.22,
+     -0.2
+    ],
+    [
+     -0.2,
+     0
+    ]
+   ],
+   "details": [
+    {
+     "poly": [
+      [
+       -0.2,
+       0
+      ],
+      [
+       0.2,
+       0
+      ],
+      [
+       0.205,
+       -0.045
+      ],
+      [
+       -0.205,
+       -0.045
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       -0.003,
+       -0.045
+      ],
+      [
+       0.003,
+       -0.045
+      ],
+      [
+       0.003,
+       -0.27
+      ],
+      [
+       -0.003,
+       -0.27
+      ]
+     ]
+    },
+    {
+     "poly": [
+      [
+       0.1,
+       -0.045
+      ],
+      [
+       0.112,
+       -0.045
+      ],
+      [
+       0.209,
+       -0.15
+      ],
+      [
+       0.206,
+       -0.165
+      ]
+     ],
+     "miroir": true
+    },
+    {
+     "poly": [
+      [
+       -0.1,
+       -0.045
+      ],
+      [
+       -0.112,
+       -0.045
+      ],
+      [
+       -0.209,
+       -0.15
+      ],
+      [
+       -0.206,
+       -0.165
+      ]
+     ]
+    }
+   ],
+   "longueur": 1,
+   "bas": true
+  },
   "short": {
    "contour": [
     [
@@ -1629,134 +2405,6 @@
    ],
    "longueur": 0.42,
    "bas": true
-  },
-  "debardeur": {
-   "contour": [
-    [
-     0,
-     -0.13
-    ],
-    [
-     0.06,
-     -0.1
-    ],
-    [
-     0.095,
-     0
-    ],
-    [
-     0.15,
-     0
-    ],
-    [
-     0.16,
-     -0.17
-    ],
-    [
-     0.23,
-     -0.25
-    ],
-    [
-     0.225,
-     -0.66
-    ],
-    [
-     0,
-     -0.66
-    ],
-    [
-     -0.225,
-     -0.66
-    ],
-    [
-     -0.23,
-     -0.25
-    ],
-    [
-     -0.16,
-     -0.17
-    ],
-    [
-     -0.15,
-     0
-    ],
-    [
-     -0.095,
-     0
-    ],
-    [
-     -0.06,
-     -0.1
-    ]
-   ],
-   "details": [
-    {
-     "poly": [
-      [
-       0.095,
-       0
-      ],
-      [
-       0.06,
-       -0.1
-      ],
-      [
-       0,
-       -0.13
-      ],
-      [
-       -0.06,
-       -0.1
-      ],
-      [
-       -0.095,
-       0
-      ],
-      [
-       -0.11,
-       0
-      ],
-      [
-       -0.07,
-       -0.115
-      ],
-      [
-       0,
-       -0.148
-      ],
-      [
-       0.07,
-       -0.115
-      ],
-      [
-       0.11,
-       0
-      ]
-     ]
-    },
-    {
-     "poly": [
-      [
-       -0.225,
-       -0.63
-      ],
-      [
-       0.225,
-       -0.63
-      ],
-      [
-       0.225,
-       -0.66
-      ],
-      [
-       -0.225,
-       -0.66
-      ]
-     ]
-    }
-   ],
-   "longueur": 0.66,
-   "bas": false
   }
  }
 }

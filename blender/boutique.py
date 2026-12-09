@@ -8,6 +8,8 @@
 # « web » : au lieu des images, fabrique ce que le site charge, dans public/boutiques/<boutique> :
 #   le modèle allégé (boutique.glb), la lumière calculée une fois pour toutes (lumiere-*.webp)
 #   et les photos des articles pour les fiches. Avec « apercu » en plus : calcul rapide, moins fin.
+# « kit » : fabrique le mobilier en pièces détachées (public/boutiques/<boutique>/kit.glb et src/kit-boutique.json),
+#   pour les boutiques que leur commerçant aménage lui-même depuis l'Espace boutique (voir src/amenagement.js).
 # Un fichier .blend est enregistré à côté, pour ouvrir la scène dans Blender.
 #
 # On ne modélise pas chaque boutique : une boutique = un STYLE (matières, mobilier, lumière)
@@ -30,7 +32,8 @@ TEXTURES = os.path.join(ICI, 'textures')
 RENDUS = os.path.join(ICI, 'rendus')
 MOTS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 APERCU = 'apercu' in MOTS
-WEB = 'web' in MOTS
+KIT = 'kit' in MOTS   # le mobilier en pièces détachées, pour l'aménagement libre (voir tout en bas)
+WEB = 'web' in MOTS or KIT
 
 # ---------------------------------------------------------------- les styles
 # sol : genre (beton ou parquet) et ses trois tons. bois : les trois tons des plateaux.
@@ -144,6 +147,7 @@ def matiere_image(nom, image, rugosite=0.85, avec_alpha=True, couleur_unie=None)
 
 def matiere_beton(base, sombre, clair):
     mat = matiere('Béton ciré', base, 0.34)
+    mat['aplat'] = base  # sa couleur en aplat, pour le kit
     arbre = mat.node_tree
     bsdf = noeud_principal(mat)
     coord = arbre.nodes.new('ShaderNodeTexCoord')
@@ -173,6 +177,7 @@ def matiere_beton(base, sombre, clair):
 
 def matiere_bois(base, sombre, clair):
     mat = matiere('Bois', base, 0.5)
+    mat['aplat'] = base
     arbre = mat.node_tree
     bsdf = noeud_principal(mat)
     coord = arbre.nodes.new('ShaderNodeTexCoord')
@@ -197,6 +202,7 @@ def matiere_bois(base, sombre, clair):
 def matiere_parquet(base, sombre, clair):
     """Lames de parquet, dans le sens de la profondeur de la boutique."""
     mat = matiere('Parquet', base, 0.42)
+    mat['aplat'] = base
     arbre = mat.node_tree
     bsdf = noeud_principal(mat)
     coord = arbre.nodes.new('ShaderNodeTexCoord')
@@ -245,6 +251,7 @@ def ombre_de(hexa, facteur=0.55):
 def matiere_camouflage(nom, tons, echelle=1.5):
     """Taches de camouflage, dans l'esprit du logo camouflage de la marque."""
     mat = matiere(nom, tons[0], 0.95)
+    mat['aplat'] = tons[1]
     arbre = mat.node_tree
     bsdf = noeud_principal(mat)
     coord = arbre.nodes.new('ShaderNodeTexCoord')
@@ -715,6 +722,9 @@ def spot(position_rail, cible, puissance, angle=40):
     direction = (Vector(cible) - tete.location).normalized()
     projecteur('Lumière', tete.location + direction * 0.09, cible, puissance * S['spots'], angle, couleur=S.get('couleur_spots', '#fff3e2'))
 
+
+# La pièce nue (sol, murs, plafond, devanture vue de l'intérieur) : le kit la livre telle quelle.
+OBJETS_PIECE = [o for o in scene.objects if o.type == 'MESH' and o.get('role') != 'exterieur']
 
 # ---------------------------------------------------------------- présentoir à vêtements, sur un mur
 
@@ -1386,7 +1396,294 @@ def sortir_pour_le_web():
         print('FICHIER', nom, os.path.getsize(os.path.join(SORTIE_WEB, nom)) // 1024, 'Ko')
 
 
-if WEB:
+# ---------------------------------------------------------------- le kit : le mobilier en pièces détachées
+#
+# Pour les boutiques que leur commerçant aménage lui-même (Espace boutique, écran « Aménagement »).
+# Chaque meuble est fabriqué seul, autour de l'origine : posé au sol, son devant tourné vers la rue (-Y).
+# Les matières sont celles de la boutique, en aplats : pas de lumière calculée, le site les éclaire lui-même.
+# Les vêtements sont blancs : le site leur donne la couleur de l'article.
+# À côté du modèle, src/kit-boutique.json dit au site la taille de chaque meuble et où y accrocher les articles.
+
+ACCROCHES = {}   # pour chaque meuble : les points où le site pose les articles
+
+
+def vers_site(point):
+    """Un point de Blender (X largeur, Y profondeur, Z hauteur) dans le repère du site (y vers le haut, z vers la rue)."""
+    x, y, z = point
+    return [round(x, 3), round(z, 3), round(-y, 3)]
+
+
+def k_portant():
+    """Portant sur pied : six pièces de profil sur la barre, la pièce vedette de face sur un bras, côté rue."""
+    z = 1.78
+    cylindre('Barre', 0.014, 1.6, (0, 0.1, z), acier, axe='X')
+    for x in (-0.78, 0.78):
+        cylindre('Montant', 0.014, z, (x, 0.1, z / 2), acier)
+        boite('Pied', (0.05, 0.6, 0.03), (x, 0.1, 0.015), acier, biseau=0.004)
+    boite('Traverse basse', (1.56, 0.03, 0.03), (0, 0.1, 0.12), acier, biseau=0)
+    cylindre('Bras de face', 0.011, 0.36, (0, -0.08, z), acier, axe='Y')
+    rail = [(-0.6 + n * 0.24, 0.1, z) for n in range(6)]
+    for point in rail:
+        cintre(point, -math.pi / 2)
+    cintre((0, -0.24, z), 0.0)
+    ACCROCHES['portant'] = {'vedette': [(0, -0.24, z - 0.075)], 'rail': [(x, y, z - 0.075) for x, y, _ in rail]}
+
+
+def k_mural():
+    """Panneau à adosser à un mur : la pièce vedette à plat, la même sur un portant, des piles sur un banc bas."""
+    y_mur, z = 0.31, 2.0
+    boite('Panneau', (2.4, 0.04, 2.3), (0, y_mur + 0.02, 1.15), meuble, biseau=0.004)
+    u1, u2 = -0.1, 1.1
+    cylindre('Portant', 0.014, u2 - u1, ((u1 + u2) / 2, y_mur - 0.36, z), acier, axe='X')
+    for x in (u1 + 0.03, u2 - 0.03):
+        cylindre('Bras de portant', 0.011, 0.36, (x, y_mur - 0.18, z), acier, axe='Y')
+        cylindre('Platine', 0.035, 0.008, (x, y_mur - 0.004, z), acier, axe='Y')
+    rail = [(u1 + 0.16 + n * 0.2, y_mur - 0.36, z) for n in range(5)]
+    for point in rail:
+        cintre(point, -math.pi / 2)
+    cylindre('Patère', 0.007, 0.09, (-0.7, y_mur - 0.045, z + 0.08), acier, axe='Y')
+    boite('Banc bas', (1.3, 0.5, 0.06), (0.5, y_mur - 0.29, 0.39), bois, biseau=0.008)
+    for x in (-0.1, 1.1):
+        boite('Pied de banc', (0.04, 0.44, 0.36), (x, y_mur - 0.29, 0.18), meuble)
+    ACCROCHES['mural'] = {
+        'vedette': [(-0.7, y_mur - 0.07, z + 0.04)],
+        'rail': [(x, y, z - 0.075) for x, y, _ in rail],
+        'piles': [(0.2, y_mur - 0.29, 0.42), (0.75, y_mur - 0.29, 0.42)],
+    }
+
+
+def k_valet():
+    """Présentoir sur pied : une seule pièce, de face. Pour mettre un article en avant."""
+    cylindre('Base', 0.24, 0.02, (0, 0.05, 0.01), acier, sommets=32)
+    cylindre('Mât', 0.014, 1.8, (0, 0.05, 0.9), acier)
+    cylindre('Bras', 0.011, 0.24, (0, -0.07, 1.78), acier, axe='Y')
+    cintre((0, -0.17, 1.78), 0.0)
+    ACCROCHES['valet'] = {'vedette': [(0, -0.17, 1.78 - 0.075)]}
+
+
+def k_table():
+    """Table de présentation : des piles de vêtements pliés."""
+    boite('Plateau de table', (1.8, 0.85, 0.05), (0, 0, 0.745), bois, biseau=0.008)
+    for x in (-0.84, 0.84):
+        boite('Piètement', (0.03, 0.75, 0.72), (x, 0, 0.36), acier, biseau=0)
+    boite('Traverse', (1.68, 0.03, 0.03), (0, 0, 0.2), acier, biseau=0)
+    ACCROCHES['table'] = {'pose': [(-0.55, -0.05, 0.77), (-0.1, 0.08, 0.77), (0.5, -0.02, 0.77)]}
+
+
+def k_socle():
+    """Socle sous cloche de verre : un petit article, un accessoire."""
+    boite('Socle', (0.46, 0.46, 1.02), (0, 0, 0.51), meuble, biseau=0.004)
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0, 0, 1.02 + 0.19))
+    cloche = bpy.context.object
+    cloche.name = 'Cloche en verre'
+    cloche.scale = (0.42, 0.42, 0.38)
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    cloche.modifiers.new('Paroi', 'SOLIDIFY').thickness = 0.004
+    cloche.data.materials.append(verre)
+    boite('Présentoir du petit article', (0.16, 0.1, 0.03), (0, 0.01, 1.02 + 0.015), bois, biseau=0.004)
+    ACCROCHES['socle'] = {'pose': [(0, 0, 1.05)]}
+
+
+def k_buffet():
+    """Buffet bas : trois accessoires sur leur présentoir."""
+    boite('Buffet', (2.7, 0.46, 0.06), (0, 0, 0.82), bois, biseau=0.008)
+    boite('Corps de buffet', (2.6, 0.42, 0.62), (0, 0.02, 0.48), meuble, biseau=0.004)
+    for x in (-1.2, 1.2):
+        boite('Pied de buffet', (0.03, 0.36, 0.17), (x, 0.02, 0.085), acier, biseau=0)
+    ACCROCHES['buffet'] = {'pose': [(-0.8, 0, 0.85), (0, 0, 0.85), (0.8, 0, 0.85)]}
+
+
+def k_support():
+    """Le petit support d'un accessoire (20 cm) : le site le glisse sous un chapeau, par exemple."""
+    cylindre('Pied de présentoir', 0.006, 0.2, (0, 0, 0.1), acier, sommets=12)
+    cylindre('Base de présentoir', 0.07, 0.008, (0, 0, 0.004), acier)
+
+
+def k_banc():
+    boite('Banc', (2.4, 0.46, 0.06), (0, 0, 0.42), bois, biseau=0.008)
+    for x in (-1.1, 1.1):
+        boite('Pied de banc', (0.04, 0.4, 0.39), (x, 0, 0.195), meuble)
+
+
+def k_miroir():
+    """Miroir sur pied."""
+    role(plan_debout('Miroir', 0.62, 1.85, (0, -0.012, 1.02), miroir), None)
+    boite('Dos de miroir', (0.66, 0.02, 1.89), (0, 0, 1.02), bois, biseau=0)
+    for x in (-0.3, 0.3):
+        boite('Pied de miroir', (0.04, 0.44, 0.04), (x, 0.05, 0.05), bois, biseau=0.004)
+    boite('Appui de miroir', (0.04, 0.04, 1.2), (0, 0.2, 0.62), bois, biseau=0.004).rotation_euler = (math.radians(-17), 0, 0)
+
+
+def k_plante():
+    cylindre('Pot', 0.2, 0.46, (0, 0, 0.23), pot, sommets=24)
+    cylindre('Terre', 0.185, 0.01, (0, 0, 0.455), matiere('Terre', '#3a3029', 1.0), sommets=24)
+    for n in range(13):
+        angle = n * 2.4
+        rayon = 0.03 + 0.09 * ((n * 37) % 10) / 10
+        longueur = 0.55 + 0.5 * ((n * 53) % 10) / 10
+        bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.045, radius2=0.004, depth=longueur,
+                                        location=(rayon * math.cos(angle), rayon * math.sin(angle), 0.45 + longueur / 2))
+        lame = bpy.context.object
+        lame.name = 'Feuille'
+        lame.scale = (1.0, 0.16, 1.0)
+        lame.rotation_euler = (0.16 * math.sin(n * 1.7), 0.16 * math.cos(n * 2.3), angle)
+        for face in lame.data.polygons:
+            face.use_smooth = True
+        lame.data.materials.append(feuille)
+
+
+def k_tapis():
+    boite('Tapis', (3.0, 2.0, 0.012), (0, 0, 0.006), tissu_tapis, biseau=0.004)
+
+
+def k_cabine():
+    """Cabine d'essayage : trois cloisons, un rideau côté rue, un miroir au fond."""
+    for x in (-0.92, 0.92):
+        boite('Cloison de cabine', (0.06, 1.7, 2.4), (x, 0.05, 1.2), meuble, biseau=0.003)
+    boite('Fond de cabine', (1.9, 0.06, 2.4), (0, 0.87, 1.2), meuble, biseau=0.003)
+    cylindre('Tringle', 0.012, 1.84, (0, -0.76, 2.32), acier, axe='X')
+    plis_x = 60
+    sommets, faces = [], []
+    for i in range(plis_x + 1):
+        u = i / plis_x
+        sommets += [(-0.86 + u * 1.3, -0.76 + 0.04 * math.sin(u * math.pi * 2 * 8), 0.05), (-0.86 + u * 1.3, -0.76 + 0.04 * math.sin(u * math.pi * 2 * 8), 2.3)]
+    for i in range(plis_x):
+        faces.append((2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1))
+    mesh = bpy.data.meshes.new('Rideau')
+    mesh.from_pydata(sommets, [], faces)
+    for face in mesh.polygons:
+        face.use_smooth = True
+    mesh.materials.append(tissu_rideau)
+    rideau = poser(bpy.data.objects.new('Rideau', mesh))
+    rideau.modifiers.new('Épaisseur', 'SOLIDIFY').thickness = 0.006
+    plan_debout('Miroir', 0.62, 1.85, (0, 0.83, 1.2), miroir)
+    boite('Cadre de miroir', (0.68, 0.016, 1.91), (0, 0.836, 1.2), bois, biseau=0)
+
+
+def k_comptoir():
+    """Le comptoir. La personne qui tient la boutique se place devant, côté rue."""
+    boite('Comptoir', (1.9, 0.62, 0.98), (0, 0, 0.49), meuble, biseau=0.005)
+    boite('Plateau de comptoir', (2.0, 0.7, 0.045), (0, 0, 1.0025), bois, biseau=0.008)
+    boite('Terminal', (0.09, 0.16, 0.05), (0.55, 0.12, 1.05), unie('Rail', NOIR, 0.7), biseau=0.008)
+    ACCROCHES['comptoir'] = {'vendeur': [(-0.2, -1.0, 0)], 'logo': [(0, -0.313, 0.52)]}
+
+
+MEUBLES_KIT = {
+    'portant': k_portant, 'mural': k_mural, 'valet': k_valet, 'table': k_table, 'socle': k_socle, 'buffet': k_buffet,
+    'banc': k_banc, 'miroir': k_miroir, 'plante': k_plante, 'tapis': k_tapis, 'cabine': k_cabine, 'comptoir': k_comptoir,
+}
+
+
+def sortir_le_kit():
+    os.makedirs(SORTIE_WEB, exist_ok=True)
+    # Les formes du site, pour dessiner chaque type de vêtement (voir blender/donnees.mjs).
+    with open(os.path.join(ICI, 'donnees.json'), encoding='utf-8') as fichier:
+        globals()['DONNEES'] = json.load(fichier)
+
+    # --- On ne garde que la pièce nue : le mobilier posé par le script est retiré ---
+    gardes = set(OBJETS_PIECE)
+    for objet in list(scene.objects):
+        if objet not in gardes:
+            bpy.data.objects.remove(objet, do_unlink=True)
+    # Le plafond à part : l'aperçu de l'Espace boutique le retire pour regarder la boutique d'en haut.
+    haut = [o for o in gardes if o.name.split('.')[0] in ('Plafond', 'Rail')]
+    livres = [souder([o for o in gardes if o not in haut], 'piece'), souder(haut, 'plafond')]
+    tailles = {}
+    emprises = {}
+
+    def livrer(nom, fabriquer):
+        """Fabrique une pièce du kit autour de l'origine et la soude sous son nom."""
+        avant = set(scene.objects)
+        resultat = fabriquer()
+        nouveaux = [o for o in scene.objects if o not in avant and o.type == 'MESH']
+        objet = souder(nouveaux, nom)
+        objet.hide_render = False
+        tailles[nom] = [round(objet.dimensions.x, 3), round(objet.dimensions.z, 3), round(objet.dimensions.y, 3)]
+        coins = [Vector(coin) for coin in objet.bound_box]
+        # Son emprise au sol, dans le repère du site : x mini, z mini, x maxi, z maxi (z du site = -Y de Blender).
+        emprises[nom] = [round(min(c.x for c in coins), 3), round(-max(c.y for c in coins), 3), round(max(c.x for c in coins), 3), round(-min(c.y for c in coins), 3)]
+        livres.append(objet)
+        return resultat
+
+    for nom, fabriquer in MEUBLES_KIT.items():
+        livrer(nom, fabriquer)
+    livrer('support', k_support)
+
+    # --- Les vêtements : un par forme, blanc, de face et de profil (version très simple, pour les portants) ---
+    formes = {}
+    for forme in DONNEES['formes']:
+        chemin, hauteur = image_vetement(forme)
+        dessin = matiere_image('photo ' + forme, lire_image(chemin)[0], 0.9)
+        livrer('vetement-' + forme, lambda: volume_photo(forme, chemin, hauteur=hauteur, epaisseur=0.024, bord=8, plis=0.006, origine='haut', finesse=0.3, matieres=[dessin, dessin]))
+        livrer('vetement-' + forme + '-profil', lambda: volume_photo(forme + ' profil', chemin, hauteur=hauteur, epaisseur=0.024, bord=8, plis=0.006, origine='haut', finesse=0.1, matieres=[dessin, dessin]))
+        formes[forme] = round(hauteur, 3)
+    livrer('plie', lambda: boite('Vêtement plié', (0.3, 0.25, 0.036), (0, 0, 0.018), unie('Tissu', '#ffffff'), biseau=0.012))
+
+    # --- Les articles d'une vraie marque, à partir de leurs photos ---
+    articles = {}
+
+    def couleur_moyenne(chemin):
+        """La couleur d'un article d'après sa photo : le site s'en sert pour le montrer plié."""
+        _, px = lire_image(chemin)
+        visible = px[..., 3] > 0.5
+        r, v, b = (int(round(float(px[..., k][visible].mean()) * 255)) for k in range(3))
+        return f'#{r:02x}{v:02x}{b:02x}'
+
+    for article in F['articles'].values():
+        if 'photo' not in article:
+            continue
+        chemin = fichier_marque(article['photo'])
+        nom = 'article-' + article['id']
+        if article.get('presentation') == 'socle':
+            livrer(nom, lambda: volume_photo(article['nom'], chemin, hauteur=0.19, epaisseur=0.011, bord=3, cases=70, origine='bas', rugosite=0.75, finesse=0.25))
+            articles[article['id']] = {'piece': nom, 'genre': 'pose', 'hauteur': 0.19, 'couleur': couleur_moyenne(chemin)}
+        elif article.get('presentation') == 'buffet':
+            if article.get('a_detourer'):
+                chemin = detourer(chemin, os.path.join(TEXTURES, 'buffet-detoure.png'))
+            livrer(nom, lambda: volume_photo(article['nom'], chemin, hauteur=0.36, epaisseur=0.085, bord=13, cases=90, origine='bas', rugosite=1.0, finesse=0.3))
+            articles[article['id']] = {'piece': nom, 'genre': 'pose', 'hauteur': 0.36, 'support': True, 'couleur': couleur_moyenne(chemin)}
+        else:
+            livrer(nom, lambda: volume_photo(article['nom'], chemin, hauteur=article['hauteur'], epaisseur=0.024, bord=8, plis=0.006, origine='haut'))
+            livrer(nom + '-profil', lambda: volume_photo(article['nom'] + ' profil', chemin, hauteur=article['hauteur'], epaisseur=0.024, bord=8, plis=0.006, origine='haut', finesse=0.16))
+            articles[article['id']] = {'piece': nom, 'genre': 'suspendu', 'hauteur': article['hauteur'], 'couleur': couleur_moyenne(chemin)}
+
+    # --- Les matières en aplats : la couleur de base seule, sans dessin calculé ---
+    for mat in bpy.data.materials:
+        if mat.get('aplat') and mat.use_nodes:
+            bsdf = noeud_principal(mat)
+            for lien in list(mat.node_tree.links):
+                if lien.to_socket == bsdf.inputs['Base Color']:
+                    mat.node_tree.links.remove(lien)
+            bsdf.inputs['Base Color'].default_value = lin(mat['aplat'])
+
+    selectionner(livres)
+    chemin_kit = os.path.join(SORTIE_WEB, 'kit.glb')
+    bpy.ops.export_scene.gltf(
+        filepath=chemin_kit, export_format='GLB', use_selection=True,
+        export_apply=True, export_yup=True, export_normals=True, export_cameras=False, export_lights=False,
+        export_image_format='WEBP', export_image_quality=86,
+    )
+    print('KIT', BOUTIQUE, len(livres), 'pièces,', sum(triangles(o) for o in livres), 'triangles,', os.path.getsize(chemin_kit) // 1024, 'Ko')
+
+    # --- Ce que le site doit savoir du kit ---
+    chemin_json = os.path.join(ICI, '..', 'src', 'kit-boutique.json')
+    kit = {}
+    if os.path.exists(chemin_json):
+        with open(chemin_json, encoding='utf-8') as fichier:
+            kit = json.load(fichier)
+    kit['meubles'] = {
+        nom: {'taille': tailles[nom], 'emprise': emprises[nom], 'accroches': {cle: [vers_site(p) for p in points] for cle, points in ACCROCHES.get(nom, {}).items()}}
+        for nom in MEUBLES_KIT
+    }
+    kit['formes'] = formes
+    kit.setdefault('marques', {})[BOUTIQUE] = {'style': F['style'], 'articles': articles}
+    with open(chemin_json, 'w', encoding='utf-8') as fichier:
+        json.dump(kit, fichier, ensure_ascii=False, indent=1)
+
+
+if KIT:
+    sortir_le_kit()
+elif WEB:
     sortir_pour_le_web()
 else:
     rendre_les_images()
