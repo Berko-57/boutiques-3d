@@ -1,4 +1,5 @@
 import { creerCompte } from './boutik/compte.js';
+import { CLE_MESSAGE } from './accueil.js';
 import { voiler } from './boutik/transition.js';
 import { picto } from './pictos.js';
 
@@ -17,7 +18,7 @@ import { picto } from './pictos.js';
 const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const CLE_PANIER = 'boutik.panier';
 
-export function creerMenu({ surPause, surCompte }) {
+export function creerMenu({ surPause, surCompte, annoncer }) {
   const menu = document.querySelector('#menu');
   const blocCompte = menu.querySelector('#menu-compte');
   const tactile = window.matchMedia('(pointer: coarse)').matches;
@@ -37,6 +38,7 @@ export function creerMenu({ surPause, surCompte }) {
     if (compte) return compte;
     const avant = new Set(document.querySelectorAll('dialog'));
     compte = creerCompte({
+      annoncer,
       surChangement: (etat) => {
         afficherCompte();
         window.dispatchEvent(new CustomEvent('boutik:avatar', { detail: { ...etat.avatar } }));
@@ -57,11 +59,11 @@ export function creerMenu({ surPause, surCompte }) {
     const { user } = leCompte().etat;
     const ligne = (action, icone, titre, detail) => `<button type="button" class="menu-ligne" data-menu="${action}">
         ${picto(icone)}<span class="menu-ligne-texte"><b>${titre}</b>${detail ? `<small>${detail}</small>` : ''}</span></button>`;
-    // La fenêtre de compte a ses deux onglets (se connecter, créer un compte) : une seule ligne y mène.
+    // Les mêmes mots que sur la page d'arrivée : « Mon compte » pour le visiteur, « Je suis commerçant » plus bas.
     blocCompte.innerHTML = connecte()
       ? ligne('avatar', 'utilisateur', `Bonjour ${echapper(user.prenom)}`, 'Modifier mon avatar')
-        + ligne('deconnexion', 'deconnexion', 'Se déconnecter')
-      : ligne('creation', 'utilisateur', 'Mon compte', 'Se connecter ou créer un compte');
+        + ligne('deconnexion', 'deconnexion', 'Se déconnecter', 'Retour à la page d’accueil')
+      : ligne('connexion', 'utilisateur', 'Mon compte', 'Se connecter ou créer un compte');
   }
 
   function ouvrir() {
@@ -94,6 +96,13 @@ export function creerMenu({ surPause, surCompte }) {
     window.location.reload();
   }
 
+  // Se déconnecter dans la rue ramène à la page d'arrivée, qui dit « Vous êtes déconnecté » (voir src/accueil.js).
+  window.addEventListener('boutik:deconnexion', () => {
+    if (document.querySelector('#accueil').dataset.ferme === undefined) return; // on y est déjà
+    try { sessionStorage.setItem(CLE_MESSAGE, 'Vous êtes déconnecté.'); } catch { /* navigation privée : sans message */ }
+    quitter();
+  });
+
   menu.addEventListener('click', (event) => {
     const action = event.target.closest('[data-menu]')?.dataset.menu;
     if (!action) {
@@ -114,6 +123,8 @@ export function creerMenu({ surPause, surCompte }) {
     ouvrirCompte,
     quitter,
     get connecte() { return connecte(); },
+    /** Vrai quand la personne a donné ses mesures (avec ou sans compte) : le site peut alors conseiller une taille. */
+    get avatarPret() { return leCompte().etat.avatarRegle; },
     get prenom() { return leCompte().etat.user?.prenom ?? ''; },
     get avatar() { return leCompte().etat.avatar; },
   };

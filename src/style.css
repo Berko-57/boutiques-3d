@@ -580,7 +580,7 @@ body[data-manette] .aide[data-visible] { transform: none; }
 
 .panier-total b { font-variant-numeric: tabular-nums; }
 
-/* Retrait à Nancy ou livraison : deux grandes cases, une seule cochée, puis un seul bouton vert. */
+/* Retrait en boutique ou livraison : deux grandes cases, une seule cochée, puis un seul bouton vert. */
 .panier-etape { display: grid; gap: 20px; }
 .panier-etape[hidden] { display: none; }
 

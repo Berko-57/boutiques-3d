@@ -15,7 +15,7 @@ const simplifier = (texte) => String(texte ?? '').normalize('NFD').replace(/[̀-
 // Les réponses de Boutik, quand le commerçant n'a pas écrit les siennes dans son Espace boutique (`reponses` de la boutique).
 export const REPONSES_BOUTIK = {
   taille: 'Ouvrez la fiche d’un article : une taille vous est conseillée d’après votre avatar. C’est une estimation, à prendre comme un repère.',
-  commande: 'Avec Boutik, vous choisirez entre la livraison et le retrait à Nancy. Dans cette démo, le paiement n’est pas encore ouvert.',
+  commande: 'Avec Boutik, vous choisirez entre la livraison et le retrait en boutique. Dans cette démo, le paiement n’est pas encore ouvert.',
 };
 
 // Chaque question : son texte, les débuts de mots qui la font reconnaître, et sa réponse pour une boutique donnée.

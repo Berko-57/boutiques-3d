@@ -64,10 +64,10 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     surPause: (oui) => surPause?.(oui),
     // Connexion, déconnexion ou nouvel avatar : la taille conseillée de la fiche ouverte change avec lui.
     surCompte: () => { if (produitOuvert && fiche.dataset.ouvert !== undefined) conseiller(produitOuvert); },
+    annoncer: (message) => annoncer(message, 5000),
   });
   $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
-  // L'avatar : on le règle si l'on a un compte, sinon on en crée un.
-  $('#ouvrir-avatar').addEventListener('click', () => menu.ouvrirCompte(menu.connecte ? 'avatar' : 'creation'));
+  $('#ouvrir-avatar').addEventListener('click', () => menu.ouvrirCompte('avatar')); // l'avatar se règle sans compte
   $('#retour-accueil').addEventListener('click', () => menu.quitter());
 
   // --- Page d'arrivée (voir accueil.js) ---
@@ -159,15 +159,15 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
 
   // --- Fiche produit ---
   // Taille conseillée d'après l'avatar (voir tailles.js), en une ligne sous les tailles.
-  // Sans compte, la ligne propose d'en créer un.
+  // Tant que l'avatar n'a pas ses mesures, la ligne propose de le régler (pas besoin de compte).
   function conseiller(p) {
     const bloc = $('#fiche-conseil');
     const conseil = conseillerTaille(p, menu.avatar);
     bloc.hidden = !conseil;
-    $('#fiche-tailles').querySelectorAll('button').forEach((b) => b.toggleAttribute('data-conseillee', Boolean(conseil && menu.connecte && b.dataset.taille === conseil.taille)));
+    $('#fiche-tailles').querySelectorAll('button').forEach((b) => b.toggleAttribute('data-conseillee', Boolean(conseil && menu.avatarPret && b.dataset.taille === conseil.taille)));
     if (!conseil) return;
-    if (!menu.connecte) {
-      bloc.innerHTML = `<button type="button" class="bk-lien" data-compte="creation">${picto('regle', { taille: 20 })}Quelle taille choisir ? Créer mon avatar</button>`;
+    if (!menu.avatarPret) {
+      bloc.innerHTML = `<button type="button" class="bk-lien" data-compte="avatar">${picto('regle', { taille: 20 })}Quelle taille choisir ? Régler mon avatar</button>`;
       return;
     }
     const { taille, poids } = menu.avatar;
@@ -217,6 +217,11 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   });
 
   // --- Panier ---
+  // Il est à la personne connectée : il se vide quand elle se déconnecte.
+  window.addEventListener('boutik:deconnexion', () => {
+    panier.length = 0;
+    majPanier();
+  });
   function majPanier() {
     panierGarde.ecrire(panier);
     const compteur = $('#compteur');
@@ -255,9 +260,9 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     const boutiques = [...new Set(panier.map((ligne) => trouver(ligne.id).nomBoutique))];
     const lieux = new Intl.ListFormat('fr', { type: 'conjunction' }).format(boutiques);
     const nombre = `${panier.length} ${panier.length > 1 ? 'articles' : 'article'}`;
-    $('#panier-confirmation-titre').textContent = retrait ? 'C’est noté : retrait en boutique à Nancy' : 'C’est noté : livraison à domicile';
+    $('#panier-confirmation-titre').textContent = retrait ? 'C’est noté : retrait en boutique' : 'C’est noté : livraison à domicile';
     $('#panier-confirmation-texte').textContent = retrait
-      ? `Vous passerez chercher ${nombre} chez ${lieux}, à Nancy.`
+      ? `Vous passerez chercher ${nombre} chez ${lieux}.`
       : `Vous recevrez ${nombre} de chez ${lieux} à votre adresse.`;
     demande = enregistrerCommande({
       reception: retrait ? 'retrait' : 'livraison',

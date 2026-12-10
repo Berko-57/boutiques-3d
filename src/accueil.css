@@ -1,5 +1,6 @@
 /* Page d'arrivée Boutik et fenêtre de compte.
-   Premier écran : la planète Nancy en 3D, presque seule. Plus bas : les chiffres et les réglages, en tableau de bord.
+   Premier écran : la planète en 3D et un seul bouton vert, « Entrer dans la rue ».
+   Plus bas : comment ça marche, les boutiques, l'avatar, l'entrée des commerçants.
    Charte : aplats seulement, deux couleurs vives au plus (violet, vert néon), texte bleu nuit sur les couleurs vives,
    cibles de 48 px, rien qui clignote. */
 
@@ -35,7 +36,6 @@
 .bk-espace { position: relative; z-index: 0; }
 .bk-entete, .bk-hero-bas { position: relative; z-index: 1; grid-column: 1; pointer-events: none; }
 .bk-entete > *, .bk-hero-bas > * { pointer-events: auto; }
-/* L'indice est posé sur la planète : un clic dessus traverse et touche la planète. */
 .bk-entete { grid-row: 1; }
 .bk-hero-bas { grid-row: 3; }
 
@@ -50,6 +50,33 @@
 .bk-logo-lien { display: inline-block; margin-left: -8px; border-radius: 8px; line-height: 0; }
 .bk-entete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .bk-entete > * { background: var(--bk-blanc-casse); border-radius: 999px; }
+.bk-entete-actions { padding-left: 16px; }
+#bk-compte-haut { display: inline-flex; align-items: center; }
+/* Connecté : le bouton du compte porte le prénom, sur un aplat violet clair. */
+.bk-connecte { background: var(--bk-violet-clair); }
+
+/* Les messages de la page (connecté, déconnecté…) : une phrase sous l'en-tête, sur bleu nuit. */
+.bk-etat {
+  position: absolute;
+  z-index: 2;
+  top: calc(var(--haut) + 84px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  margin: 0;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
+  font: 600 18px / 24px var(--bk-titre);
+  animation: bk-monter-doux 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.bk-etat[hidden] { display: none; }
+.bk-etat svg { flex: none; }
 
 /* La zone où la planète est cadrée : tout le premier écran. Le HUD, réduit, se pose par-dessus, sur des aplats.
    Le bouton rond couvre la planète, sans rien dessiner. */
@@ -75,7 +102,7 @@
 
 .bk-planete:focus-visible { outline: 4px solid var(--bk-violet-fonce); outline-offset: 6px; }
 
-/* Bas du premier écran, sur une seule ligne : le slogan à gauche, l'indice au centre, « Découvrir » à droite. */
+/* Bas du premier écran, sur une seule ligne : le slogan à gauche, le bouton pour entrer au centre, la suite à droite. */
 .bk-hero-bas {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -96,35 +123,12 @@
 .bk-titre-hero > .bk-ligne:first-child { padding: 0 10px 2px 0; background: var(--bk-blanc-casse); }
 .bk-aplat { margin: 4px 0 0; padding: 2px 14px 6px; background: var(--bk-violet); }
 
-.bk-depart { display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.bk-depart { display: grid; justify-items: center; gap: 4px; pointer-events: none; }
+.bk-depart > * { pointer-events: auto; }
 
-.bk-indice {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  min-height: var(--bk-cible);
-  padding: 8px 18px;
-  border-radius: 999px;
-  background: var(--bk-bleu-nuit);
-  color: var(--bk-blanc-casse);
-  font: 600 17px / 22px var(--bk-titre);
-}
-
-.bk-indice .bk-icone { animation: bk-montrer 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-@keyframes bk-montrer { 50% { transform: translateY(-5px); } }
-
-.bk-choix-actuel {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 2px 12px;
-  border-radius: 999px;
-  background: var(--bk-blanc-casse);
-  font: 400 16px / 24px var(--bk-texte);
-}
-.bk-choix-actuel strong { font-family: var(--bk-titre); font-weight: 700; }
+/* Le seul bouton vert de l'écran. */
+.bk-entrer { min-height: 56px; padding: 0 28px; font: 600 20px / 26px var(--bk-titre); }
+.bk-simple { padding: 0 14px; border-radius: 999px; background: var(--bk-blanc-casse); color: var(--bk-bleu-nuit); font-size: 16px; }
 
 .bk-decouvrir {
   justify-self: end;
@@ -144,119 +148,144 @@
 .bk-decouvrir .bk-icone { animation: bk-descendre 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 @keyframes bk-descendre { 50% { transform: translateY(4px); } }
 
-/* --- Plus bas : ce qui vous attend --- */
+/* --- Plus bas : comment ça marche, les boutiques, l'avatar, les commerçants ---
+   Une colonne centrée, de grands espaces réguliers entre les blocs, et trois tailles de titre :
+   le titre d'ouverture, les titres de bloc, les titres de carte. Les textes centrés restent courts (deux lignes). */
 .bk-infos {
+  --marge: clamp(14px, 2.5vw, 40px);
   display: grid;
-  gap: 24px;
-  padding: clamp(40px, 6vw, 88px) clamp(14px, 2.5vw, 40px) calc(var(--bas) + clamp(40px, 6vw, 72px));
+  justify-items: center;
+  gap: clamp(64px, 9vw, 120px);
+  padding: clamp(64px, 9vw, 120px) var(--marge) 0;
   border-top: 2px solid var(--bk-gris-trait);
+  text-align: center;
 }
 
-.bk-infos-titre { margin: 0; font: var(--bk-titre-2); letter-spacing: -0.02em; }
+.bk-infos > * { width: 100%; max-width: 1080px; }
 
-.bk-infos-grille {
+/* L'ouverture : un surtitre, le grand titre, une phrase. */
+.bk-infos-tete { display: grid; justify-items: center; gap: 20px; }
+.bk-surtitre {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--bk-violet-clair);
+  color: var(--bk-violet-fonce);
+  font: 600 16px / 24px var(--bk-titre);
+}
+.bk-infos-titre {
+  margin: 0;
+  font: 700 clamp(36px, 5vw, 64px) / 1.06 var(--bk-titre);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.bk-infos-chapo { margin: 0; max-width: 44ch; font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); text-wrap: balance; }
+.bk-section-titre { margin: 0; font: 700 clamp(28px, 3.4vw, 44px) / 1.1 var(--bk-titre); letter-spacing: -0.03em; }
+.bk-carte-titre { margin: 0; font: 700 24px / 30px var(--bk-titre); letter-spacing: -0.015em; }
+
+/* Trois étapes sur une ligne, dans un seul panneau blanc, séparées par un trait. */
+.bk-pas {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-  max-width: 1280px;
-}
-
-.bk-infos-grille > .bk-tuiles-chiffres { grid-column: span 2; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.bk-infos-grille > .bk-defile { grid-column: 1 / -1; }
-.bk-remonter { justify-self: start; text-decoration: none; }
-
-/* Compteurs façon afficheur : chaque chiffre est une bande 0-9 qui roule. */
-.bk-compteur {
-  display: flex;
-  margin: 0;
-  font: 800 56px / 1 var(--bk-titre);
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.bk-compteur-xl { font-size: clamp(80px, 7vw, 108px); letter-spacing: -0.06em; }
-.bk-chiffre { display: inline-block; height: 1em; overflow: hidden; }
-.bk-chiffre > span { display: flex; flex-direction: column; transform: translateY(0); }
-.bk-chiffre > span > span { height: 1em; display: block; line-height: 1; }
-.bk-infos[data-vu] .bk-chiffre > span {
-  transform: translateY(calc(var(--c) * -1em));
-  transition: transform 1.6s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.3s + var(--i) * 0.12s);
-}
-
-.bk-gros {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0 16px;
-  padding: 12px 16px 14px;
-  border-radius: 16px;
-  background: var(--bk-blanc);
-}
-.bk-gros .bk-gros-aide { grid-column: 1 / -1; }
-.bk-gros-libelle { margin: 0; font: 700 22px / 28px var(--bk-titre); max-width: 14ch; }
-.bk-gros-aide { margin: 6px 0 0; font: var(--bk-legende); color: var(--bk-gris-texte); }
-
-.bk-tuiles-chiffres {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
   margin: 0;
   padding: 0;
+  border-radius: 24px;
+  background: var(--bk-blanc);
   list-style: none;
 }
-
-.bk-tuile {
+.bk-pas li { display: grid; justify-items: center; align-content: start; gap: 8px; padding: clamp(28px, 3.4vw, 44px) clamp(20px, 2.6vw, 36px); }
+.bk-pas li + li { border-left: 1px solid var(--bk-gris-trait); }
+.bk-pas h3 { margin: 12px 0 0; font: 700 28px / 34px var(--bk-titre); letter-spacing: -0.02em; }
+.bk-pas p { margin: 0; max-width: 28ch; color: var(--bk-gris-texte); }
+.bk-pas-numero {
   display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--bk-violet);
+  font: 700 24px / 1 var(--bk-titre);
+}
+
+/* Les boutiques, en vitrine : le logo en grand, le nom, le genre, « Entrer ». Chacune est un bouton. */
+.bk-bloc { display: grid; justify-items: center; gap: 28px; }
+.bk-bloc-tete { display: grid; gap: 10px; }
+.bk-bloc > .bk-aide, .bk-bloc-chiffres { margin: 0; }
+.bk-bloc-chiffres { font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
+.bk-boutiques { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
+
+.bk-boutique {
+  display: grid;
+  justify-items: center;
   align-content: start;
   gap: 4px;
-  min-height: 100px;
-  padding: 12px 14px 14px;
-  border-radius: 16px;
+  width: 100%;
+  height: 100%;
+  padding: 28px 16px 20px;
+  border: 2px solid var(--bk-blanc);
+  border-radius: 24px;
   background: var(--bk-blanc);
   color: var(--bk-bleu-nuit);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.bk-tuile.violet { background: var(--bk-violet); }
-.bk-tuile.nuit { background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
-.bk-tuile p { margin: 0; font: 400 16px / 22px var(--bk-texte); }
-.bk-tuile .bk-compteur { margin-top: 6px; font: 800 44px / 1 var(--bk-titre); letter-spacing: -0.04em; }
-
-/* Bandeau qui défile, sur bleu nuit */
-.bk-defile {
-  overflow: hidden;
-  border-radius: 12px;
-  background: var(--bk-bleu-nuit);
-  color: var(--bk-blanc-casse);
-  font: 600 16px / 44px var(--bk-titre);
-  white-space: nowrap;
+.bk-boutique:hover { border-color: var(--bk-violet-fonce); translate: 0 -4px; }
+.bk-boutique .marque-logo { width: 88px; height: 88px; margin: 0 0 14px; border-radius: 22px; }
+.bk-boutique-texte { display: grid; gap: 2px; min-width: 0; }
+.bk-boutique-nom { font: 700 20px / 26px var(--bk-titre); letter-spacing: -0.01em; }
+.bk-boutique-genre { font: 400 16px / 22px var(--bk-texte); color: var(--bk-gris-texte); }
+.bk-boutique-entrer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--bk-violet-clair);
+  color: var(--bk-violet-fonce);
+  font: 600 16px / 24px var(--bk-titre);
 }
 
-.bk-defile-piste { display: flex; width: max-content; animation: bk-defiler 28s linear infinite; }
-.bk-defile-piste > div { display: flex; align-items: center; gap: 16px; padding-right: 16px; }
-.bk-defile-point { width: 8px; height: 8px; border-radius: 50%; background: var(--bk-violet); }
+/* L'avatar, et l'entrée des commerçants : deux cartes de même hauteur, contenu centré, un bouton chacune. */
+.bk-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 
-.bk-pourqui { padding: 16px; border-radius: 16px; background: var(--bk-blanc); }
-.bk-pourqui ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-.bk-pourqui li { display: flex; align-items: center; gap: 12px; min-height: 34px; font: 400 17px / 24px var(--bk-texte); }
-
-/* --- Votre avatar, et par où entrer --- */
-.bk-carte-avatar {
+.bk-carte-avatar, .bk-commercant {
   display: grid;
-  grid-template-columns: 104px minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
   gap: 14px;
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--bk-blanc);
+  padding: clamp(28px, 3.4vw, 44px) clamp(20px, 2.6vw, 36px);
+  border-radius: 24px;
 }
 
-.bk-carte-avatar-dessin svg { display: block; width: 104px; height: 134px; border-radius: 12px; }
-.bk-carte-avatar-texte p { margin: 0 0 10px; font: 400 16px / 22px var(--bk-texte); }
-.bk-carte-avatar-texte .bk-bloc-titre { margin-bottom: 4px; }
+.bk-commercant { align-content: center; background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
+.bk-commercant p { margin: 0 0 8px; max-width: 34ch; }
+.bk-commercant-picto {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: var(--bk-violet);
+  color: var(--bk-bleu-nuit);
+}
+.bk-commercant-picto .bk-icone { width: 44px; height: 44px; }
 
-.bk-bascule { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+/* --- Votre avatar --- */
+.bk-carte-avatar { background: var(--bk-blanc); }
+.bk-carte-avatar-dessin svg { display: block; width: 96px; height: 124px; margin-bottom: 8px; border-radius: 16px; }
+.bk-carte-avatar-texte { display: grid; justify-items: center; gap: 10px; }
+.bk-carte-avatar-texte p { margin: 0 0 6px; max-width: 34ch; }
+.bk-carte-avatar-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
+
+.bk-bascule { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .bk-bascule button {
   min-height: var(--bk-cible);
-  padding: 0 12px;
+  padding: 0 16px;
   border: 2px solid var(--bk-gris-trait);
   border-radius: 999px;
   background: var(--bk-blanc);
@@ -266,44 +295,24 @@
 }
 .bk-bascule button[aria-pressed="true"] { border-color: var(--bk-violet-fonce); background: var(--bk-violet-clair); }
 
-.bk-entrees { margin: 0; padding: 16px; border: 0; border-radius: 16px; background: var(--bk-blanc); min-width: 0; }
-.bk-entrees legend { float: left; width: 100%; }
-#bk-liste-entrees { clear: both; display: grid; gap: 2px; margin-bottom: 10px; }
-
-.bk-entree-ligne {
-  position: relative;
+/* Le bandeau de fin : bleu nuit, sur toute la largeur, avec le seul bouton vert de cet écran. */
+.bk-infos > .bk-fin {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 10px;
-  border-radius: 12px;
-  cursor: pointer;
+  justify-items: center;
+  gap: 12px;
+  width: auto;
+  max-width: none;
+  justify-self: stretch;
+  margin: 0 calc(-1 * var(--marge));
+  padding: clamp(64px, 9vw, 120px) var(--marge) calc(var(--bas) + clamp(48px, 7vw, 88px));
+  background: var(--bk-bleu-nuit);
+  color: var(--bk-blanc-casse);
 }
-
-.bk-entree-ligne input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.bk-entree-ligne:hover { background: var(--bk-blanc-casse); }
-.bk-entree-ligne:has(input:checked) { background: var(--bk-violet-clair); }
-.bk-entree-ligne:has(input:focus-visible) { outline: 3px solid var(--bk-violet-fonce); outline-offset: 1px; }
-.bk-entree-rang { display: grid; place-items: center; font: 700 16px / 1 var(--bk-titre); color: var(--bk-gris-texte); }
-.bk-entree-ligne:has(input:checked) .bk-entree-rang { color: var(--bk-violet-fonce); }
-.bk-entree-texte { display: grid; min-width: 0; }
-.bk-entree-nom { font: 700 17px / 22px var(--bk-titre); }
-.bk-entree-genre { font: 400 16px / 20px var(--bk-texte); color: var(--bk-gris-texte); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bk-entree-pieces { display: flex; align-items: center; gap: 8px; font: 700 16px / 1 var(--bk-titre); }
-.bk-points { display: grid; grid-template-columns: repeat(6, 6px); gap: 3px; }
-.bk-points span { width: 6px; height: 6px; border-radius: 50%; background: var(--bk-bleu-nuit); }
-.bk-entrees > .bk-aide { margin: 0; }
-
-/* Les cartes se soulèvent au survol, sans ombre : juste un léger décalage. */
-.bk-tuile, .bk-gros, .bk-carte-avatar, .bk-entrees, .bk-pourqui, .bk-defile {
-  transition: translate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.25s;
-}
-.bk-tuile:hover, .bk-gros:hover, .bk-carte-avatar:hover, .bk-entrees:hover, .bk-pourqui:hover { translate: 0 -4px; }
-.bk-tuile:hover .bk-icone { rotate: -8deg; }
-.bk-tuile .bk-icone { transition: rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
-
+.bk-fin-titre { margin: 0; font: 700 clamp(36px, 5vw, 64px) / 1.06 var(--bk-titre); letter-spacing: -0.035em; text-wrap: balance; }
+.bk-fin-chapo { margin: 0 0 20px; max-width: 40ch; font: 400 20px / 30px var(--bk-texte); }
+.bk-fin .bk-lien { color: var(--bk-blanc-casse); font-size: 16px; }
+.bk-fin .bk-lien:hover { color: var(--bk-violet); }
+.bk-fin .bk-aide { margin: 12px 0 0; color: var(--bk-gris-trait); }
 
 /* --- Entrée en scène --- */
 /* Premier écran, une fois l'écran de chargement parti. */
@@ -313,14 +322,13 @@
 .accueil[data-pret] .bk-entete > *,
 .accueil[data-pret] .bk-depart,
 .accueil[data-pret] .bk-decouvrir { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.2s both; }
-/* Plus bas, quand on fait défiler jusqu'aux chiffres. */
-.bk-infos:not([data-vu]) .bk-infos-grille > * { visibility: hidden; }
-.bk-infos[data-vu] .bk-infos-grille > * { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.bk-infos[data-vu] .bk-infos-grille > :nth-child(2) { animation-delay: 0.08s; }
-.bk-infos[data-vu] .bk-infos-grille > :nth-child(3) { animation-delay: 0.16s; }
-.bk-infos[data-vu] .bk-infos-grille > :nth-child(4) { animation-delay: 0.24s; }
-.bk-infos[data-vu] .bk-infos-grille > :nth-child(5) { animation-delay: 0.32s; }
-.bk-infos[data-vu] .bk-infos-grille > :nth-child(6) { animation-delay: 0.4s; }
+/* Plus bas, quand on fait défiler : les blocs montent l'un après l'autre. */
+.bk-infos:not([data-vu]) > * { visibility: hidden; }
+.bk-infos[data-vu] > * { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.bk-infos[data-vu] > :nth-child(2) { animation-delay: 0.08s; }
+.bk-infos[data-vu] > :nth-child(3) { animation-delay: 0.16s; }
+.bk-infos[data-vu] > :nth-child(4) { animation-delay: 0.24s; }
+.bk-infos[data-vu] > :nth-child(5) { animation-delay: 0.32s; }
 
 /* --- Carrés de bienvenue : tout l'écran, avec le logo au centre sur un aplat --- */
 .bk-tuiles { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: var(--bk-bleu-nuit); }
@@ -353,77 +361,34 @@
   overflow: auto;
 }
 
+/* Se connecter, créer un compte, mon compte : de petits écrans, dans une fenêtre étroite. */
+.bk-dialogue:not([data-mode="avatar"]) { width: min(520px, calc(100vw - 32px)); }
+
 .bk-dialogue::backdrop { background: var(--bk-bleu-nuit); }
 .bk-dialogue[open] { animation: bk-fenetre 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 .bk-dialogue-haut {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 24px;
 }
 
 .bk-fermer { flex: none; }
 
-.bk-dialogue[data-mode="avatar"] .bk-dialogue-haut { justify-content: flex-end; }
-
-.bk-onglets {
-  display: inline-flex;
-  padding: 4px;
-  border: 2px solid var(--bk-bleu-nuit);
-  border-radius: 999px;
-  background: var(--bk-blanc);
-}
-
-.bk-onglet {
-  min-height: var(--bk-cible);
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: none;
-  color: var(--bk-bleu-nuit);
-  font: var(--bk-bouton);
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.bk-onglet[aria-pressed="true"] { background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
-
 .bk-dialogue-titre {
-  margin: 24px 0 20px;
+  margin: 6px 0 0;
   font: 700 30px / 36px var(--bk-titre);
   letter-spacing: -0.015em;
 }
 
 .bk-dialogue-titre:focus { outline: none; }
+.bk-dialogue-chapo { margin: -12px 0 24px; max-width: 60ch; }
 
-/* Le suivi des étapes : une ligne discrète, au-dessus du titre. */
-.bk-etapes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: 600 16px / 24px var(--bk-titre);
-}
-
-.bk-dialogue-haut + .bk-etapes { margin-top: 24px; }
-.bk-etapes li { display: flex; align-items: center; gap: 8px; color: var(--bk-gris-texte); }
-.bk-etapes li[data-statut="actuelle"], .bk-etapes li[data-statut="fait"] { color: var(--bk-bleu-nuit); }
-
-.bk-etape-numero {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px solid var(--bk-gris-trait);
-  border-radius: 50%;
-  font: 700 16px / 1 var(--bk-titre);
-}
-
-[data-statut="actuelle"] .bk-etape-numero { border-color: var(--bk-violet); background: var(--bk-violet); color: var(--bk-bleu-nuit); }
-[data-statut="fait"] .bk-etape-numero { border-color: var(--bk-bleu-nuit); background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
+/* Sous un formulaire : l'autre formulaire, et la porte des commerçants. */
+.bk-dialogue-pied { display: grid; gap: 2px; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--bk-gris-trait); }
+.bk-dialogue-pied p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
 
 .bk-resume-erreurs {
   display: flex;
@@ -520,52 +485,43 @@
   margin-top: 6px;
 }
 
-.bk-invite {
-  max-width: 600px;
-  margin-top: 36px;
-  padding: 24px;
-  border-radius: 18px;
-  background: var(--bk-vert-clair);
-}
-
-.bk-invite h3 { margin: 0 0 6px; font: var(--bk-sous-titre); }
-.bk-invite p { margin: 0 0 16px; }
-
-.bk-recap { margin: 0; }
-.bk-recap div {
-  display: grid;
-  grid-template-columns: minmax(9em, 13em) minmax(0, 1fr);
-  gap: 4px 16px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--bk-gris-trait);
-}
+/* Mon compte : l'adresse et l'avatar, en deux lignes. */
+.bk-recap { margin: 0 0 24px; }
+.bk-recap div { display: grid; gap: 2px; padding: 12px 0; border-bottom: 1px solid var(--bk-gris-trait); }
 .bk-recap dt { font-weight: 700; }
 .bk-recap dd { margin: 0; overflow-wrap: anywhere; }
+.bk-actions + .bk-note { margin-top: 20px; }
 .bk-note { margin: 0; font: var(--bk-legende); color: var(--bk-gris-texte); }
-
-body[data-boutik-transition] .accueil * { pointer-events: none !important; }
 
 body[data-boutik-transition] .accueil * { pointer-events: none !important; }
 
 /* --- Écrans moins larges, téléphone, zoom à 200 % --- */
 @media (max-width: 1000px) {
-  .bk-infos-grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .bk-infos-grille > .bk-tuiles-chiffres { grid-column: 1 / -1; }
+  .bk-coupe { display: none; } /* le titre se coupe tout seul sur un écran étroit */
+  .bk-boutiques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
   .bk-hero-bas { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .bk-depart { justify-self: stretch; order: -1; }
+  .bk-entrer { width: 100%; max-width: 420px; }
   .bk-decouvrir { justify-self: start; }
-  .bk-infos-grille { grid-template-columns: minmax(0, 1fr); }
-  .bk-infos-grille > .bk-tuiles-chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bk-pas, .bk-duo { grid-template-columns: minmax(0, 1fr); }
+  .bk-pas li + li { border-left: 0; border-top: 1px solid var(--bk-gris-trait); }
 }
 
 @media (max-width: 600px) {
 
-  .bk-entete-actions { width: 100%; justify-content: space-between; gap: 4px 12px; }
+  /* En-tête : le logo et le compte sur la première ligne, « Je suis commerçant » en dessous, à droite. */
+  .bk-entete-actions { display: contents; }
   .bk-entete-actions .bk-bouton { padding-inline: 16px; }
-  .bk-indice { font-size: 16px; padding: 8px 16px; }
+  #bk-compte-haut { order: 1; margin-left: auto; border-radius: 999px; background: var(--bk-blanc-casse); }
+  .bk-etat { top: calc(var(--haut) + 128px); font-size: 16px; }
+  .bk-entete-actions > .bk-lien { order: 2; margin-left: auto; padding: 0 14px; border-radius: 999px; background: var(--bk-blanc-casse); font-size: 16px; }
+  .bk-boutiques { gap: 10px; }
+  .bk-boutique { padding: 20px 10px 16px; border-radius: 20px; }
+  .bk-boutique .marque-logo { width: 72px; height: 72px; border-radius: 18px; }
+  .bk-boutique-nom { font-size: 18px; line-height: 24px; }
   .bk-avatar-reglages { grid-template-columns: minmax(0, 1fr); }
   .bk-apercu-dessin { height: min(40dvh, 320px); }
   /* L'aperçu reste collé en haut : ce qu'on atteint au clavier ou au doigt s'arrête en dessous de lui, pas derrière. */
@@ -575,18 +531,10 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
   .bk-trois .bk-avec-unite input { padding-left: 12px; padding-right: 42px; }
   .bk-trois .bk-avec-unite span { right: 10px; }
   .bk-dialogue { width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
-  .bk-dialogue-titre { margin: 20px 0 16px; font-size: 26px; line-height: 32px; }
-  /* En-tête : la croix seule en haut à droite ; les onglets prennent la ligne suivante, moitié-moitié. */
-  .bk-dialogue-haut { flex-wrap: wrap; }
-  .bk-fermer { order: -1; margin-left: auto; width: var(--bk-cible); padding: 0; }
+  .bk-dialogue-titre { font-size: 26px; line-height: 32px; }
+  /* En-tête : le titre, et la croix seule en haut à droite. */
+  .bk-fermer { width: var(--bk-cible); padding: 0; }
   .bk-fermer span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bk-onglets { flex: 1 1 100%; }
-  .bk-onglet { flex: 1; padding: 0 8px; }
-  .bk-dialogue-haut > .bk-etapes { order: -2; }
-  /* Sur téléphone, seule l'étape en cours garde son nom. */
-  .bk-etapes { gap: 8px 10px; }
-  .bk-etapes li:not([aria-current]) > span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .bk-recap div { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Écran bas (téléphone couché, zoom à 200 %) : le premier écran peut défiler. */
@@ -600,12 +548,11 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
 @keyframes bk-poser { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -1px 0 0); } }
 @keyframes bk-case { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
 @keyframes bk-fenetre { from { transform: translateY(24px); } }
-@keyframes bk-defiler { to { transform: translateX(-50%); } }
 @keyframes bk-ouvrir { from { transform: scale(1.08); } }
 
 @media (prefers-reduced-motion: reduce) {
   .accueil { scroll-behavior: auto; }
-  .bk-infos:not([data-vu]) .bk-infos-grille > * { visibility: visible; }
+  .bk-infos:not([data-vu]) > * { visibility: visible; }
   .accueil *, .accueil *::before, .accueil *::after, .bk-dialogue, .bk-dialogue * {
     animation: none !important;
     transition: none !important;

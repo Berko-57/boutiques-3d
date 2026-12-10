@@ -7,9 +7,12 @@ import { apercuAvatar, decrireAvatar } from './boutik/avatar.js';
 import { creerCompte } from './boutik/compte.js';
 import { accueillir, voiler } from './boutik/transition.js';
 import { creerSceneTitre } from './boutik/scene-titre.js';
+import { logoMarque } from './logo-marque.js';
 
-// Page d'arrivée de Boutik. Premier écran : « la planète Nancy », une scène 3D (boutik/scene-titre.js), presque seule.
-// Plus bas, quand on fait défiler : les chiffres, l'avatar et le choix de la boutique, en tableau de bord.
+// Page d'arrivée de Boutik. Premier écran : la planète, une scène 3D (boutik/scene-titre.js), et un seul
+// geste : le bouton « Entrer dans la rue » (un clic sur la planète fait la même chose).
+// Plus bas, quand on fait défiler : comment ça marche, les boutiques (on peut entrer directement dans l'une d'elles),
+// l'avatar et l'entrée des commerçants.
 // Son HTML est le bloc « accueil » à la fin de index.html, ses styles sont dans accueil.css.
 // La charte (couleurs, polices, boutons, champs) est dans boutik/charte.css.
 //
@@ -23,8 +26,6 @@ import { creerSceneTitre } from './boutik/scene-titre.js';
 // Quand on entre : le HUD s'efface, la planète grossit, l'écran de transition revient, puis s'ouvre sur la rue.
 // Chaque changement d'avatar est aussi annoncé par l'évènement `boutik:avatar`, pour l'habiller dans la rue.
 
-const DEFILE = ['Visite de la boutique en 3D', 'Essayage sur votre avatar', 'Debout ou en fauteuil', 'Livraison ou retrait à Nancy', 'Des boutiques indépendantes'];
-
 export function creerAccueil({ surEntrer, surClassique }) {
   const accueil = document.querySelector('#accueil');
   const tactile = window.matchMedia('(pointer: coarse)').matches;
@@ -37,21 +38,7 @@ export function creerAccueil({ surEntrer, surClassique }) {
     ? 'Dans la rue, touchez le sol pour avancer.'
     : 'Dans la rue, cliquez sur le sol pour avancer. Vous pouvez aussi appuyer sur Entrée pour commencer.';
 
-  // --- Bandeau qui défile (doublé pour boucler sans saut) ---
-  const piste = $('.bk-defile-piste');
-  const morceaux = DEFILE.map((t) => `<span>${t}</span><span class="bk-defile-point"></span>`).join('');
-  piste.innerHTML = `<div>${morceaux}</div><div>${morceaux}</div>`;
-
-  // --- Compteurs, façon afficheur : chaque chiffre roule jusqu'à sa valeur ---
-  const VALEURS = { boutiques: BOUTIQUES.length, pieces: PRODUITS.length };
-  for (const compteur of accueil.querySelectorAll('.bk-compteur')) {
-    const valeur = String(VALEURS[compteur.dataset.valeur] ?? compteur.dataset.valeur);
-    compteur.setAttribute('aria-label', valeur);
-    compteur.innerHTML = [...valeur].map((c, i) => `<span class="bk-chiffre" aria-hidden="true" style="--c:${c};--i:${i}">
-      <span>${'0123456789'.split('').map((d) => `<span>${d}</span>`).join('')}</span></span>`).join('');
-  }
-
-  // --- La planète Nancy, en 3D, cadrée dans la zone libre du centre ---
+  // --- La planète, en 3D, cadrée dans la zone libre du centre ---
   // Tant que l'écran titre est là, la rue 3D derrière ne se dessine pas (voir main.js) : une seule scène à la fois.
   document.body.dataset.titre = '';
   let scene3D = null;
@@ -71,8 +58,8 @@ export function creerAccueil({ surEntrer, surClassique }) {
   new ResizeObserver(cadrer).observe(espace);
   cadrer();
 
-  // Quand on fait défiler vers les chiffres, la planète ne se voit plus : elle cesse de se dessiner.
-  // Et les chiffres roulent quand ils arrivent à l'écran.
+  // Quand on fait défiler vers la suite, la planète ne se voit plus : elle cesse de se dessiner.
+  // Et les blocs du bas entrent en scène quand ils arrivent à l'écran.
   const infos = $('#bk-infos');
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => scene3D?.pause(!e.isIntersecting)).observe($('.bk-hero'));
@@ -80,36 +67,48 @@ export function creerAccueil({ surEntrer, surClassique }) {
       if (!e.isIntersecting) return;
       infos.dataset.vu = '';
       obs.disconnect();
-    }, { threshold: 0.15 }).observe(infos);
+    }, { threshold: 0.05 }).observe(infos);
   } else {
     infos.dataset.vu = '';
   }
   if (reduit) infos.dataset.vu = '';
 
-  // --- Par où entrer : l'entrée de la rue, ou directement une boutique ---
-  let boutique = null;
-  const ENTREES = [{ id: '', nom: 'L\'entrée de la rue', genre: 'Pour flâner devant les vitrines', pieces: PRODUITS.length },
-    ...BOUTIQUES.map((b) => ({ id: b.id, nom: b.nom, genre: b.genre.split('·')[0].trim(), pieces: b.produits.length }))];
-  $('#bk-liste-entrees').innerHTML = ENTREES.map((e, i) => `
-    <label class="bk-entree-ligne">
-      <input type="radio" name="bk-entree" value="${e.id}" ${i === 0 ? 'checked' : ''}>
-      <span class="bk-entree-rang" aria-hidden="true">${i === 0 ? icone('repere', { taille: 20 }) : i}</span>
-      <span class="bk-entree-texte"><span class="bk-entree-nom">${e.nom}</span><span class="bk-entree-genre">${e.genre}</span></span>
-      <span class="bk-entree-pieces"><span class="bk-points" aria-hidden="true">${'<span></span>'.repeat(Math.min(12, e.pieces))}</span>${e.pieces}<span class="bk-masque"> pièces</span></span>
-    </label>`).join('');
-  const choixActuel = $('#bk-choix-actuel');
-  function afficherChoix() {
-    const e = ENTREES.find((x) => x.id === (boutique ?? ''));
-    choixActuel.innerHTML = `${icone('repere', { taille: 20 })}<span>Vous entrez par <strong>${e.id ? e.nom : 'l\'entrée de la rue'}</strong></span>`;
+  // --- Les boutiques : chacune est un bouton, qui fait entrer directement chez elle ---
+  const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  $('#bk-chiffres').textContent = `${pluriel(BOUTIQUES.length, 'boutique')} indépendante${BOUTIQUES.length > 1 ? 's' : ''}, ${pluriel(PRODUITS.length, 'article')}.`;
+  $('#bk-boutiques').innerHTML = BOUTIQUES.map((b) => `
+    <li><button type="button" class="bk-boutique" data-boutique="${b.id}">
+      ${logoMarque(b)}
+      <span class="bk-boutique-texte"><span class="bk-boutique-nom">${echapper(b.nom)}</span><span class="bk-boutique-genre">${echapper(b.genre.split('·')[0].trim())}</span></span>
+      <span class="bk-boutique-entrer">Entrer${icone('fleche-droite', { taille: 20 })}</span>
+    </button></li>`).join('');
+
+  // --- Les messages de la page : une phrase sous l'en-tête, qui s'efface toute seule ---
+  const zoneEtat = $('#bk-etat');
+  let minuterieEtat = 0;
+  function annoncer(message) {
+    clearTimeout(minuterieEtat);
+    zoneEtat.innerHTML = `${icone('valide', { taille: 20 })}<span>${echapper(message)}</span>`;
+    zoneEtat.hidden = false;
+    minuterieEtat = setTimeout(() => { zoneEtat.hidden = true; }, 7000);
   }
-  $('#bk-liste-entrees').addEventListener('change', (ev) => {
-    boutique = ev.target.value || null;
-    afficherChoix();
+  // Un message laissé par la page d'avant (on s'est déconnecté dans la rue, et le site a ramené ici).
+  try {
+    const laisse = sessionStorage.getItem(CLE_MESSAGE);
+    sessionStorage.removeItem(CLE_MESSAGE);
+    if (laisse) annoncer(laisse);
+  } catch { /* navigation privée : pas de message */ }
+  // Déconnexion depuis cette page : on y reste, en haut, avec le message.
+  window.addEventListener('boutik:deconnexion', () => {
+    if (accueil.dataset.ferme !== undefined) return; // dans la rue : c'est le menu qui ramène ici (src/menu.js)
+    try { sessionStorage.removeItem(CLE_MESSAGE); } catch { /* rien à effacer */ }
+    accueil.scrollTo({ top: 0, behavior: 'instant' });
+    annoncer('Vous êtes déconnecté.');
   });
-  afficherChoix();
 
   // --- Compte et avatar ---
   const compte = creerCompte({
+    annoncer,
     surChangement: (etat) => {
       afficherCompte();
       scene3D?.habiller(etat.avatar);
@@ -120,20 +119,25 @@ export function creerAccueil({ surEntrer, surClassique }) {
   function afficherCompte() {
     const { user, avatar } = compte.etat;
     const connecte = Boolean(user && !user.invite);
+    // Un seul bouton, au même endroit : « Mon compte » ouvre la connexion ; connecté, il porte le prénom
+    // et ouvre le compte (avatar, déconnexion).
     $('#bk-compte-haut').innerHTML = connecte
-      ? `<button type="button" class="bk-bouton" data-action="deconnexion">${icone('deconnexion')}Se déconnecter</button>`
-      : `<button type="button" class="bk-bouton" data-action="connexion">${icone('utilisateur')}Se connecter</button>`;
+      ? `<button type="button" class="bk-bouton bk-connecte" data-action="compte" aria-label="Mon compte : ${echapper(user.prenom)}, connecté">${icone('utilisateur')}${echapper(user.prenom)}</button>`
+      : `<button type="button" class="bk-bouton" data-action="connexion">${icone('utilisateur')}Mon compte</button>`;
     const posture = avatar.posture === 'fauteuil' ? 'fauteuil' : 'debout';
     $('#bk-carte-avatar').innerHTML = `
       <div class="bk-carte-avatar-dessin">${apercuAvatar(avatar, { serre: true })}</div>
       <div class="bk-carte-avatar-texte">
-        <h2 class="bk-bloc-titre">${connecte ? `Bonjour ${echapper(user.prenom)}` : 'Votre avatar'}</h2>
-        <p>${connecte ? decrireAvatar(avatar) : 'Il essaie les vêtements à votre place.'}</p>
+        <h2 class="bk-carte-titre">${connecte ? `Bonjour ${echapper(user.prenom)}` : 'Votre avatar'}</h2>
+        <p>${connecte ? decrireAvatar(avatar) : 'Il se promène dans la rue à votre place, debout ou en fauteuil.'}</p>
         <div class="bk-bascule" role="group" aria-label="Posture de l'avatar">
           <button type="button" data-posture="debout" aria-pressed="${posture === 'debout'}">Debout</button>
           <button type="button" data-posture="fauteuil" aria-pressed="${posture === 'fauteuil'}">En fauteuil</button>
         </div>
-        <button type="button" class="bk-lien" data-action="${connecte ? 'avatar' : 'creation'}">${icone('crayon', { taille: 20 })}${connecte ? 'Modifier mon avatar' : 'Créer mon avatar'}</button>
+        <div class="bk-carte-avatar-liens">
+          <button type="button" class="bk-lien" data-action="avatar">${icone('crayon', { taille: 20 })}Régler mon avatar</button>
+          ${connecte ? '<button type="button" class="bk-lien" data-action="deconnexion">Se déconnecter</button>' : ''}
+        </div>
       </div>`;
   }
   afficherCompte();
@@ -141,7 +145,7 @@ export function creerAccueil({ surEntrer, surClassique }) {
 
   // --- Entrer ---
   let enCours = false;
-  async function entrer({ simpleMode = false } = {}) {
+  async function entrer({ simpleMode = false, boutique = null } = {}) {
     if (enCours) return;
     enCours = true;
     const { user, avatar } = compte.etat;
@@ -171,13 +175,16 @@ export function creerAccueil({ surEntrer, surClassique }) {
     enCours = false;
   }
 
-  // On entre en cliquant sur la planète. Au survol (ou au focus clavier), elle grossit un peu et tourne plus vite.
+  // On entre par le bouton « Entrer dans la rue », ou en cliquant sur la planète.
+  // Au survol de l'un ou de l'autre (ou au focus clavier du bouton), la planète grossit un peu et tourne plus vite.
   const planete = $('#entrer');
-  planete.addEventListener('click', () => entrer());
-  for (const [type, oui] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) {
-    planete.addEventListener(type, () => scene3D?.survoler(oui));
+  const boutonEntrer = $('#entrer-bouton');
+  for (const cible of [planete, boutonEntrer]) {
+    cible.addEventListener('click', () => entrer());
+    for (const [type, oui] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) {
+      cible.addEventListener(type, () => scene3D?.survoler(oui));
+    }
   }
-  $('#bk-indice span:last-child').textContent = tactile ? 'Touchez la planète pour entrer' : 'Cliquez sur la planète pour entrer';
   $('#entrer-classique').addEventListener('click', () => entrer({ simpleMode: true }));
 
   accueil.addEventListener('click', (e) => {
@@ -187,9 +194,14 @@ export function creerAccueil({ surEntrer, surClassique }) {
       accueil.querySelector(`[data-posture="${posture}"]`)?.focus();
       return;
     }
+    const chez = e.target.closest('[data-boutique]')?.dataset.boutique;
+    if (chez) return void entrer({ boutique: chez });
     const action = e.target.closest('[data-action]')?.dataset.action;
+    if (action === 'entrer') entrer();
+    if (action === 'simple') entrer({ simpleMode: true });
     if (action === 'connexion') compte.ouvrir('connexion', ({ entrer: go }) => { if (go) entrer(); });
     if (action === 'creation') compte.ouvrir('creation', ({ entrer: go }) => { if (go) entrer(); });
+    if (action === 'compte') compte.ouvrir('compte');
     if (action === 'avatar') compte.ouvrir('avatar');
     if (action === 'deconnexion') compte.deconnecter();
   });
@@ -225,5 +237,8 @@ export function creerAccueil({ surEntrer, surClassique }) {
     get compte() { return compte.etat; },
   };
 }
+
+// Un message à montrer à la prochaine arrivée sur cette page (gardé le temps de l'onglet).
+export const CLE_MESSAGE = 'boutik.message';
 
 const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);

@@ -3,7 +3,7 @@ import { SVGLoader } from 'three/addons/loaders/SVGLoader.js';
 import { FORMES } from './formes.js';
 import { TRACE_B } from './logo.js';
 
-// La scène 3D de l'écran titre : « la planète Nancy ».
+// La scène 3D de l'écran titre : la planète.
 //
 // Une petite planète violette, ceinturée par la rue, avec les quatre boutiques.
 // Quand on entre, elle grossit jusqu'à remplir l'écran (grossir), avant l'écran de transition.

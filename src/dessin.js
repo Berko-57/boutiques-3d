@@ -281,24 +281,6 @@ export function creerDessin({ renderer, scene, camera, monde, cache = [], surCha
     });
   }
 
-  // --- L'entrée des boutiques : une pastille au sol devant chaque porte ---
-  const pastille = new THREE.Mesh(new THREE.CircleGeometry(0.62, 40), new THREE.MeshBasicMaterial({ color: '#cff933' }));
-  const anneau = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.7, 40), new THREE.MeshBasicMaterial({ color: TRAIT }));
-  const fleche = new THREE.Shape();
-  fleche.moveTo(0, 0.3); fleche.lineTo(0.3, -0.02); fleche.lineTo(0.11, -0.02); fleche.lineTo(0.11, -0.3); fleche.lineTo(-0.11, -0.3); fleche.lineTo(-0.11, -0.02); fleche.lineTo(-0.3, -0.02);
-  const pointe = new THREE.Mesh(new THREE.ShapeGeometry(fleche), anneau.material);
-  for (const lieu of monde.lieux) {
-    const marque = new THREE.Group();
-    marque.add(pastille.clone(), anneau.clone(), pointe.clone());
-    marque.children[1].position.z = 0.006;
-    marque.children[2].position.z = 0.012;
-    marque.rotation.x = -Math.PI / 2;
-    // La pointe montre la porte : la boutique est du côté où x est le plus grand en valeur absolue.
-    marque.rotation.z = lieu.seuil.x < (lieu.zone.minX + lieu.zone.maxX) / 2 ? -Math.PI / 2 : Math.PI / 2;
-    marque.position.set(lieu.seuil.x, 0.016, lieu.seuil.z);
-    scene.add(marque);
-  }
-
   // --- L'ombre du personnage : sa silhouette, photographiée depuis le soleil, puis posée au sol par la matière du sol ---
   const silhouette = new THREE.WebGLRenderTarget(512, 512, { samples: 4 });
   const oeil = new THREE.OrthographicCamera(-DEMI_OMBRE, DEMI_OMBRE, DEMI_OMBRE, -DEMI_OMBRE, 1, 60);

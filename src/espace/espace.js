@@ -158,20 +158,25 @@ function afficherPorte() {
     <main class="es-porte" id="contenu">
       <section class="es-porte-accroche">
         <p class="es-surtitre">Espace boutique</p>
-        <h1 tabindex="-1">Votre boutique, dans la rue de Nancy.</h1>
-        <p>Ajoutez vos articles, racontez votre histoire, préparez les réponses de votre vendeur. Vous publiez quand tout est prêt.</p>
+        <h1 tabindex="-1">Votre boutique, dans la rue.</h1>
+        <p>Ajoutez vos articles, racontez votre histoire, aménagez votre boutique. Vous publiez quand tout est prêt.</p>
+      </section>
+      <!-- Deux choix, nommés par la situation de la personne. Le seul bouton vert : ouvrir sa boutique. -->
+      <section class="es-carte es-porte-choix" aria-labelledby="es-ouvrir-titre">
+        <h2 id="es-ouvrir-titre">Je n’ai pas encore de boutique</h2>
+        <p>Trois étapes : vous, votre boutique, votre logo. Rien n’est visible tant que vous n’avez pas publié.</p>
         <a class="bk-bouton principal" href="#ouvrir">${picto('boutique')}Ouvrir ma boutique</a>
       </section>
-      <section class="es-carte" aria-labelledby="es-connexion-titre">
-        <h2 id="es-connexion-titre">Se connecter</h2>
+      <section class="es-carte es-porte-choix" aria-labelledby="es-connexion-titre">
+        <h2 id="es-connexion-titre">J’ai déjà une boutique</h2>
         <form id="es-connexion" novalidate>
           ${champ({ id: 'c-email', etiquette: 'Adresse e-mail', type: 'email', attributs: 'autocomplete="email" required' })}
           ${champ({ id: 'c-motdepasse', etiquette: 'Mot de passe', type: 'password', attributs: 'autocomplete="current-password" required' })}
-          <button type="submit" class="bk-bouton fonce">Se connecter</button>
+          <button type="submit" class="bk-bouton fonce">Me connecter</button>
         </form>
       </section>
-      <section class="es-carte" aria-labelledby="es-demo-titre">
-        <h2 id="es-demo-titre">Essayer avec une boutique de la démo</h2>
+      <section class="es-porte-demo" aria-labelledby="es-demo-titre">
+        <h2 id="es-demo-titre">Juste pour voir ? Entrez dans une boutique de la démo</h2>
         <ul class="es-demos">
           ${BOUTIQUES_DE_BASE.map((b) => `
             <li><button type="button" class="es-demo" data-demo="${b.id}">
@@ -198,7 +203,7 @@ function afficherOuverture() {
       ${champ({ id: 'o-motdepasse', etiquette: 'Mot de passe', type: 'password', valeur: o.motDePasse, aide: '8 caractères au minimum.', attributs: 'autocomplete="new-password" minlength="8" required' })}`,
     () => `
       ${champ({ id: 'o-nom', etiquette: 'Nom de la boutique', valeur: o.nom, attributs: 'required', max: 40 })}
-      ${champ({ id: 'o-genre', etiquette: 'En une ligne', valeur: o.genre, aide: 'Ce que vous vendez, en quelques mots. Exemple : « Maille et lin, fabriqués en Lorraine ».', max: 80 })}`,
+      ${champ({ id: 'o-genre', etiquette: 'En une ligne', valeur: o.genre, aide: 'Ce que vous vendez, en quelques mots. Exemple : « Maille et lin, fabriqués en France ».', max: 80 })}`,
     () => `
       <div class="es-apercu-marque" id="o-apercu"></div>
       ${choixLogo(o.logo)}
@@ -691,7 +696,7 @@ function ecranCommandes(zone) {
                 <h3>${c.exemple ? 'Exemple' : `Demande ${c.numero}`}${c.prenom ? ` · ${echapper(c.prenom)}` : ''}</h3>
                 <span class="es-puce ${c.etat === 'remise' ? 'gris' : c.etat === 'prete' ? 'violet' : ''}">${NOMS_ETAT[c.etat]}</span>
               </div>
-              <p class="es-commande-mode">${picto(c.reception === 'retrait' ? 'boutique' : 'livraison', { taille: 20 })}${c.reception === 'retrait' ? 'Retrait en boutique, à Nancy' : 'Livraison à domicile'}${c.exemple ? '' : ` · ${new Date(c.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</p>
+              <p class="es-commande-mode">${picto(c.reception === 'retrait' ? 'boutique' : 'livraison', { taille: 20 })}${c.reception === 'retrait' ? 'Retrait en boutique' : 'Livraison à domicile'}${c.exemple ? '' : ` · ${new Date(c.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</p>
               <ul class="es-lignes">
                 ${c.lignes.map((l) => `<li><span>${echapper(l.nom)} · ${l.taille.startsWith('Taille') ? echapper(l.taille) : `Taille ${echapper(l.taille)}`}</span><span>${prixFormate(l.prix)}</span></li>`).join('')}
                 <li class="es-total"><span>Total</span><span>${prixFormate(total)}</span></li>
@@ -892,6 +897,7 @@ function surClic(event) {
     id = '';
     window.location.hash = '';
     afficher({ viser: true });
+    annoncer('Vous êtes déconnecté.');
   } else if (cible('#es-publier')) demanderPublication();
   else if (cible('[data-fermer]')) dialogue.close();
   else if (cible('[data-publier]')) {

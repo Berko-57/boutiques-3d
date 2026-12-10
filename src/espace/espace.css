@@ -133,6 +133,12 @@ body.espace { margin: 0; min-height: 100dvh; background: var(--bk-blanc-casse); 
 .es-porte-accroche p { max-width: 46ch; }
 .es-porte form { display: grid; gap: 16px; justify-items: start; }
 .es-porte form .bk-champ { width: 100%; }
+.es-porte-choix { display: grid; gap: 12px; align-content: start; justify-items: start; }
+.es-porte-choix form { width: 100%; }
+.es-porte-choix > p { max-width: 40ch; }
+/* Les boutiques de la démo : sous les deux choix, sans cadre, pour ne pas leur faire concurrence. */
+.es-porte-demo { display: grid; gap: 12px; padding-top: 24px; border-top: 2px solid var(--bk-gris-trait); }
+.es-porte-demo h2 { font: 600 20px / 28px var(--bk-titre); }
 .es-demos { display: grid; gap: 8px; }
 .es-demo {
   display: flex;
@@ -373,8 +379,9 @@ body.espace { margin: 0; min-height: 100dvh; background: var(--bk-blanc-casse); 
   .es-modifier { grid-column: auto; }
   .es-etat { order: 0; flex: 0 1 auto; }
   .es-marque { flex: 1 1 auto; }
-  .es-porte { grid-template-columns: 1fr 1fr; align-items: start; }
-  .es-porte-accroche { grid-column: 1 / -1; }
+  .es-porte { grid-template-columns: 1fr 1fr; align-items: stretch; }
+  .es-porte-accroche, .es-porte-demo { grid-column: 1 / -1; }
+  .es-demos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .es-ouverture { grid-template-columns: 1fr; }
 }
 

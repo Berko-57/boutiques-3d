@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Boutik · Explorez, essayez, commandez.</title>
-  <meta name="description" content="Boutik : une rue de boutiques de vêtements en 3D, à Nancy. On s'y promène, on essaie, on commande. Démo.">
+  <meta name="description" content="Boutik : une rue de boutiques de vêtements en 3D. On s'y promène, on essaie, on commande. Démo.">
   <meta name="theme-color" content="#f3f3f1">
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4a3c'/%3E%3Cpath d='M9 12l4-3 3 2 3-2 4 3-2 3-2-1v9h-6v-9l-2 1z' fill='%23f7f3ec'/%3E%3C/svg%3E">
@@ -65,7 +65,7 @@
         <div class="catalogue-entete">
           <div>
             <h2 id="catalogue-titre-marques" tabindex="-1">Les marques</h2>
-            <p><span id="catalogue-nombre-marques">Quatre boutiques</span> de Nancy. Envie de tout voir d'un coup ?</p>
+            <p><span id="catalogue-nombre-marques">Quatre boutiques</span> indépendantes. Envie de tout voir d'un coup ?</p>
           </div>
           <button type="button" class="bk-bouton principal" data-decouvrir><span data-picto="melange"></span>Découvrir</button>
         </div>
@@ -137,11 +137,11 @@
     <div class="panier-etape" id="panier-contenu">
       <ul id="panier-liste" class="panier-liste"></ul>
       <p class="panier-total">Total <b id="panier-total">0 €</b></p>
-      <!-- Le choix de Boutik : passer chercher ses articles à Nancy, ou les recevoir chez soi. -->
+      <!-- Le choix de Boutik : passer chercher ses articles en boutique, ou les recevoir chez soi. -->
       <fieldset class="panier-reception" id="panier-reception">
         <legend>Comment recevoir vos articles ?</legend>
         <div class="bk-choix panier-choix">
-          <label><input type="radio" name="reception" value="retrait" checked><span data-picto="boutique"></span><span class="panier-choix-texte"><b>Retrait en boutique à Nancy</b><small>Vous passez chercher vos articles dans la boutique.</small></span></label>
+          <label><input type="radio" name="reception" value="retrait" checked><span data-picto="boutique"></span><span class="panier-choix-texte"><b>Retrait en boutique</b><small>Vous passez chercher vos articles dans la boutique.</small></span></label>
           <label><input type="radio" name="reception" value="livraison"><span data-picto="livraison"></span><span class="panier-choix-texte"><b>Livraison à domicile</b><small>Vos articles arrivent chez vous.</small></span></label>
         </div>
       </fieldset>
@@ -191,38 +191,40 @@
         <ul id="menu-commandes"></ul>
       </details>
       <!-- Pour les commerçants : leur espace est une page à part (espace-boutique/, voir src/espace/espace.js). -->
-      <a class="menu-ligne" href="espace-boutique/"><span data-picto="boutique"></span><span class="menu-ligne-texte"><b>Espace boutique</b><small>Pour les commerçants</small></span></a>
+      <a class="menu-ligne" href="espace-boutique/"><span data-picto="boutique"></span><span class="menu-ligne-texte"><b>Je suis commerçant</b><small>Ouvrir l'Espace boutique</small></span></a>
       <button type="button" class="menu-ligne" data-menu="quitter"><span data-picto="porte"></span><span class="menu-ligne-texte"><b>Quitter le monde</b></span></button>
     </div>
   </dialog>
 
   <!-- ÉCRAN D'ENTRÉE : début. Page d'arrivée Boutik.
-       Premier écran : seulement la planète Nancy en 3D (src/boutik/scene-titre.js). On clique dessus pour entrer
-       (le bouton #entrer est posé sur la planète). Les chiffres et les réglages sont plus bas, quand on fait défiler.
+       Premier écran : la planète en 3D (src/boutik/scene-titre.js) et un seul geste, « Entrer dans la rue ».
+       Plus bas, quand on fait défiler : comment ça marche, les boutiques, l'avatar, l'entrée des commerçants.
        Styles dans src/accueil.css et src/boutik/charte.css, comportement dans src/accueil.js,
        caméra de la rue dans src/vitrine.js. Les chiffres sont calculés depuis src/produits.js : jamais de chiffre inventé.
        À garder : les identifiants accueil, entrer, entrer-classique et consigne. -->
   <div id="accueil" class="accueil bk">
     <div class="bk-ecran" id="bk-ecran">
 
-      <!-- Premier écran : la planète, et presque rien d'autre -->
+      <!-- Premier écran : la planète, un bouton pour entrer -->
       <section class="bk-hero" aria-labelledby="bk-titre">
         <div class="bk-scene" id="bk-scene" aria-hidden="true"><canvas id="bk-scene-titre"></canvas></div>
 
         <header class="bk-entete" data-glisse="haut">
           <a class="bk-logo-lien" href="./" id="bk-logo" aria-label="Boutik, accueil"></a>
-          <nav class="bk-entete-actions" aria-label="Accès rapide">
-            <button type="button" class="bk-lien" id="entrer-classique" aria-describedby="bk-simple-aide"><span data-icone="simple"></span>Version simple</button>
+          <!-- Deux entrées, nommées par qui on est : le commerçant va à sa page (espace-boutique/), le visiteur à son compte. -->
+          <nav class="bk-entete-actions" aria-label="Comptes">
+            <a class="bk-lien" href="espace-boutique/"><span data-icone="boutique"></span>Je suis commerçant</a>
             <span id="bk-compte-haut"></span>
           </nav>
-          <p class="bk-masque" id="bk-simple-aide">Les mêmes boutiques en liste, sans 3D. Elle se lit au clavier et avec un lecteur d'écran.</p>
         </header>
 
-        <!-- La planète est cadrée dans cette zone. Un vrai bouton, rond et invisible, est posé exactement sur elle. -->
+        <!-- Les messages de la page : « Vous êtes connecté », « Vous êtes déconnecté »… (src/accueil.js). -->
+        <p class="bk-etat" id="bk-etat" role="status" hidden></p>
+
+        <!-- La planète est cadrée dans cette zone. On peut aussi cliquer dessus pour entrer : ce rond invisible la couvre.
+             Le clavier et les lecteurs d'écran passent par le bouton « Entrer dans la rue », plus bas. -->
         <div class="bk-espace" id="bk-espace">
-          <button type="button" class="bk-planete" id="entrer" aria-describedby="bk-choix-actuel">
-            <span class="bk-masque">Entrer dans la boutique</span>
-          </button>
+          <button type="button" class="bk-planete" id="entrer" tabindex="-1" aria-hidden="true"></button>
         </div>
 
         <div class="bk-hero-bas">
@@ -231,55 +233,60 @@
             <span class="bk-ligne bk-aplat"><span>commandez.</span></span>
           </h1>
           <div class="bk-depart" data-glisse="bas">
-            <p class="bk-indice" id="bk-indice"><span data-icone="fleche-haut"></span><span></span></p>
-            <p class="bk-choix-actuel" id="bk-choix-actuel" aria-live="polite"></p>
+            <button type="button" class="bk-bouton principal bk-entrer" id="entrer-bouton"><span data-icone="fleche-droite"></span>Entrer dans la rue</button>
+            <button type="button" class="bk-lien bk-simple" id="entrer-classique" aria-describedby="bk-simple-aide">Version simple, sans 3D</button>
+            <p class="bk-masque" id="bk-simple-aide">Les mêmes boutiques en liste. Elle se lit au clavier et avec un lecteur d'écran.</p>
           </div>
-          <a class="bk-decouvrir" href="#bk-infos" data-glisse="droite"><span>Découvrir</span><span data-icone="fleche-bas"></span></a>
+          <a class="bk-decouvrir" href="#bk-infos" data-glisse="droite"><span>Comment ça marche</span><span data-icone="fleche-bas"></span></a>
         </div>
       </section>
 
-      <!-- Plus bas : les chiffres, l'avatar, par où entrer -->
+      <!-- Plus bas : ce qu'est Boutik. Une colonne centrée : l'ouverture, les trois étapes, les boutiques,
+           l'avatar et les commerçants, puis un bandeau de fin avec le bouton pour entrer. -->
       <main class="bk-infos" id="bk-infos" aria-labelledby="bk-infos-titre">
-        <h2 class="bk-infos-titre" id="bk-infos-titre">Ce qui vous attend</h2>
-
-        <div class="bk-infos-grille">
-          <div class="bk-gros">
-            <p class="bk-compteur bk-compteur-xl" data-valeur="boutiques">0</p>
-            <p class="bk-gros-libelle">boutiques indépendantes à visiter</p>
-            <p class="bk-gros-aide">Dans la rue des boutiques, à Nancy.</p>
-          </div>
-
-          <ul class="bk-tuiles-chiffres">
-            <li class="bk-tuile violet"><span data-icone="vetement"></span><p class="bk-compteur" data-valeur="pieces">0</p><p>pièces à essayer</p></li>
-            <li class="bk-tuile"><span data-icone="livraison"></span><p class="bk-compteur" data-valeur="2">0</p><p>façons de recevoir : livraison ou retrait</p></li>
-            <li class="bk-tuile"><span data-icone="accessibilite"></span><p class="bk-compteur" data-valeur="2">0</p><p>façons d'essayer : debout ou en fauteuil</p></li>
-            <li class="bk-tuile nuit"><span data-icone="repere"></span><p class="bk-compteur" data-valeur="0">0</p><p>trajet pour rien</p></li>
-          </ul>
-
-          <div class="bk-defile" aria-hidden="true"><div class="bk-defile-piste"></div></div>
-
-          <div class="bk-carte-avatar" id="bk-carte-avatar"></div>
-
-          <fieldset class="bk-entrees">
-            <legend class="bk-bloc-titre">Par où entrer ?</legend>
-            <div id="bk-liste-entrees"></div>
-            <p class="bk-aide">Démo : Sity est une vraie marque. Les trois autres boutiques sont des exemples.</p>
-          </fieldset>
-
-          <div class="bk-pourqui">
-            <h3 class="bk-bloc-titre">Pensé pour</h3>
-            <ul>
-              <li><span data-icone="accessibilite"></span>Les personnes à mobilité réduite</li>
-              <li><span data-icone="horloge"></span>Les personnes qui manquent de temps</li>
-              <li><span data-icone="boutique"></span>Les commerçants indépendants</li>
-            </ul>
-            <!-- L'entrée des commerçants : une page à part (espace-boutique/). -->
-            <a class="bk-lien" href="espace-boutique/">Vous êtes commerçant ? Ouvrir l'Espace boutique</a>
-            <p class="bk-aide consigne" id="consigne"></p>
-          </div>
+        <div class="bk-infos-tete">
+          <p class="bk-surtitre">Comment ça marche</p>
+          <h2 class="bk-infos-titre" id="bk-infos-titre">Les boutiques indépendantes,<br class="bk-coupe"> depuis chez vous.</h2>
+          <p class="bk-infos-chapo">Pensé pour les personnes à mobilité réduite, et pour celles qui manquent de temps.</p>
         </div>
 
-        <a class="bk-bouton fonce bk-remonter" href="#bk-titre"><span data-icone="fleche-haut"></span>Revenir à la planète pour entrer</a>
+        <ol class="bk-pas">
+          <li><span class="bk-pas-numero" aria-hidden="true">1</span><h3>Explorez</h3><p>Promenez-vous dans la rue et entrez dans les boutiques, en 3D ou en liste.</p></li>
+          <li><span class="bk-pas-numero" aria-hidden="true">2</span><h3>Essayez</h3><p>Créez un avatar à vos mesures, debout ou en fauteuil. Chaque article vous conseille une taille.</p></li>
+          <li><span class="bk-pas-numero" aria-hidden="true">3</span><h3>Commandez</h3><p>Faites-vous livrer, ou passez retirer votre commande en boutique.</p></li>
+        </ol>
+
+        <section class="bk-bloc" aria-labelledby="bk-boutiques-titre">
+          <div class="bk-bloc-tete">
+            <h2 class="bk-section-titre" id="bk-boutiques-titre">Les boutiques</h2>
+            <p class="bk-bloc-chiffres" id="bk-chiffres"></p>
+          </div>
+          <ul class="bk-boutiques" id="bk-boutiques"></ul>
+          <p class="bk-aide">Démo : Sity est une vraie marque. Les trois autres boutiques sont des exemples.</p>
+        </section>
+
+        <div class="bk-duo">
+          <div class="bk-carte-avatar" id="bk-carte-avatar"></div>
+
+          <!-- L'entrée des commerçants : une page à part (espace-boutique/). -->
+          <section class="bk-commercant bk-fonce" aria-labelledby="bk-commercant-titre">
+            <span class="bk-commercant-picto" aria-hidden="true"><span data-icone="boutique"></span></span>
+            <h2 class="bk-carte-titre" id="bk-commercant-titre">Vous êtes commerçant ?</h2>
+            <p>Ouvrez votre boutique dans la rue : vos articles, votre histoire, votre aménagement.</p>
+            <a class="bk-bouton" href="espace-boutique/">Ouvrir l'Espace boutique<span data-icone="fleche-droite"></span></a>
+          </section>
+        </div>
+
+        <!-- Vendredi : le formulaire « Tenez-moi au courant » prendra place ici, avant le bandeau de fin. -->
+
+        <!-- Le bandeau de fin : sur toute la largeur, avec le seul bouton vert de cet écran. -->
+        <section class="bk-fin bk-fonce" aria-labelledby="bk-fin-titre">
+          <h2 class="bk-fin-titre" id="bk-fin-titre">Prêt à faire un tour ?</h2>
+          <p class="bk-fin-chapo">La rue est ouverte. Pas besoin de compte, rien à installer.</p>
+          <button type="button" class="bk-bouton principal bk-entrer" data-action="entrer"><span data-icone="fleche-droite"></span>Entrer dans la rue</button>
+          <button type="button" class="bk-lien" data-action="simple">Version simple, sans 3D</button>
+          <p class="bk-aide consigne" id="consigne"></p>
+        </section>
       </main>
     </div>
 
