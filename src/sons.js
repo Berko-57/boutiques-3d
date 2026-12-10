@@ -18,13 +18,17 @@ const DOSSIER = `${import.meta.env.BASE_URL}sons/`;
 const CLE = 'boutik.son'; // « non » : la personne a coupé le son
 
 // Les niveaux, de 0 à 1. La musique et l'ambiance restent basses : on doit pouvoir les oublier.
-const NIVEAU = { tic: 0.07, envol: 0.16, musique: 0.15, ambiance: 0.45, ambianceDedans: 0.16, pas: 0.2, pasCourse: 0.3, voix: 0.42, carillon: 0.2, commande: 0.32, pop: 0.16 };
+const NIVEAU = { tic: 0.07, envol: 0.16, musique: 0.15, ambiance: 0.45, ambianceDedans: 0.16, pas: 0.2, pasCourse: 0.3, voix: 0.34, carillon: 0.2, commande: 0.32, pop: 0.16 };
 
 // La parole des vendeurs. Le rythme : tant de millièmes de seconde par caractère ; une longue réponse va plus vite,
 // pour tenir en six secondes environ. Le texte de la bulle s'écrit au même rythme (src/discussion.js).
 export const rythmeParole = (texte) => Math.max(14, Math.min(34, 6000 / Math.max(1, String(texte).length)));
-const ECART_SYLLABES = 0.062; // deux syllabes ne se suivent pas de plus près
-const DUREE_SYLLABE = 0.078;  // ce qu'on entend de chacune
+// Les syllabes se chevauchent : chacune dure environ deux fois l'écart qui la sépare de la suivante, monte en douceur
+// et s'éteint lentement sous la suivante. Sans ce fondu, la voix est hachée (chaque syllabe coupée net).
+const ECART_SYLLABES = 0.08;  // deux syllabes ne se suivent pas de plus près
+const DUREE_SYLLABE = 0.17;   // ce qu'on entend de chacune, fondu compris
+const MONTEE_SYLLABE = 0.016; // son attaque
+const TENUE_SYLLABE = 0.05;   // puis elle reste pleine jusque-là, avant de s'éteindre
 const SANS_ACCENT = { à: 'a', â: 'a', ä: 'a', è: 'é', ê: 'é', ë: 'é', î: 'i', ï: 'i', y: 'i', ô: 'o', ö: 'o', ù: 'u', û: 'u', ü: 'u', ç: 's', œ: 'e' };
 
 const auHasard = (liste, sauf) => {
@@ -231,7 +235,12 @@ export function creerSons() {
       const question = texte.trimEnd().endsWith('?');
       const sortie = ctx.createGain();
       sortie.gain.value = NIVEAU.voix * (doux ? 0.55 : 1);
-      sortie.connect(busEffets);
+      // Un filtre adoucit les consonnes, que la hauteur de la voix rend sèches.
+      const douceur = ctx.createBiquadFilter();
+      douceur.type = 'lowpass';
+      douceur.frequency.value = 5200;
+      douceur.Q.value = 0.5;
+      sortie.connect(douceur).connect(busEffets);
       const depart = ctx.currentTime + 0.03;
       const sources = [];
       let derniere = -1;
@@ -240,16 +249,18 @@ export function creerSons() {
         const quand = rang * parCaractere;
         if (attaque === undefined || quand - derniere < ECART_SYLLABES) return; // espace, ponctuation, ou trop près de la précédente
         derniere = quand;
-        // Chaque syllabe a sa petite variation ; une question monte sur la fin.
+        // La hauteur ondule lentement d'une syllabe à l'autre, comme une phrase chantonnée, au lieu de sauter au hasard ;
+        // une question monte sur la fin.
         const montee = question ? Math.max(0, rang - (caracteres.length - 10)) * 0.02 : 0;
-        const vitesse = hauteur * (0.95 + Math.random() * 0.1 + montee);
+        const ondulation = Math.sin(rang * 0.42 + empreinte) * 0.035 + (Math.random() - 0.5) * 0.016;
+        const vitesse = hauteur * (1 + ondulation + montee);
         const source = ctx.createBufferSource();
         source.buffer = planche.tampon;
         source.playbackRate.value = vitesse;
         const forme = ctx.createGain();
         forme.gain.setValueAtTime(0, depart + quand);
-        forme.gain.linearRampToValueAtTime(1, depart + quand + 0.006);
-        forme.gain.setValueAtTime(1, depart + quand + DUREE_SYLLABE - 0.025);
+        forme.gain.linearRampToValueAtTime(1, depart + quand + MONTEE_SYLLABE);
+        forme.gain.setValueAtTime(1, depart + quand + TENUE_SYLLABE);
         forme.gain.linearRampToValueAtTime(0, depart + quand + DUREE_SYLLABE);
         source.connect(forme).connect(sortie);
         source.start(depart + quand, attaque, DUREE_SYLLABE * vitesse + 0.02);
