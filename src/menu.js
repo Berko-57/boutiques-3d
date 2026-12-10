@@ -2,6 +2,8 @@ import { creerCompte } from './boutik/compte.js';
 import { CLE_MESSAGE } from './accueil.js';
 import { voiler } from './boutik/transition.js';
 import { picto } from './pictos.js';
+import { BOUTIQUES_DE_BASE } from './produits.js';
+import { creerBureau } from './commerce.js';
 
 // Le menu du monde : il s'ouvre avec le bouton « Menu » de la barre, ou avec la touche Échap.
 // C'est une liste courte : le compte, le mode léger (un interrupteur), les commandes (repliées), la sortie.
@@ -48,6 +50,7 @@ export function creerMenu({ surPause, surCompte, surGuide, annoncer }) {
     const avant = new Set(document.querySelectorAll('dialog'));
     compte = creerCompte({
       annoncer,
+      porteCommercant: false,
       surChangement: (etat) => {
         afficherCompte();
         window.dispatchEvent(new CustomEvent('boutik:avatar', { detail: { ...etat.avatar } }));
@@ -68,11 +71,16 @@ export function creerMenu({ surPause, surCompte, surGuide, annoncer }) {
     const { user } = leCompte().etat;
     const ligne = (action, icone, titre, detail) => `<button type="button" class="menu-ligne" data-menu="${action}">
         ${picto(icone)}<span class="menu-ligne-texte"><b>${titre}</b>${detail ? `<small>${detail}</small>` : ''}</span></button>`;
-    // Les mêmes mots que sur la page d'arrivée : « Mon compte » pour le visiteur, « Je suis commerçant » plus bas.
-    blocCompte.innerHTML = connecte()
+    // Les mêmes mots que sur la page d'arrivée : « Mon compte » pour le visiteur. Dans le monde on est visiteur :
+    // la porte « Je suis commerçant » n'y est pas. Seul un commerçant déjà connecté garde un raccourci vers son espace.
+    const bureau = creerBureau(BOUTIQUES_DE_BASE);
+    const maBoutique = bureau.session;
+    blocCompte.innerHTML = (connecte()
       ? ligne('avatar', 'utilisateur', `Bonjour ${echapper(user.prenom)}`, 'Modifier mon avatar')
         + ligne('deconnexion', 'deconnexion', 'Se déconnecter', 'Retour à la page d’accueil')
-      : ligne('connexion', 'utilisateur', 'Mon compte', 'Se connecter ou créer un compte');
+      : ligne('connexion', 'utilisateur', 'Mon compte', 'Se connecter ou créer un compte'))
+      + (maBoutique ? `<a class="menu-ligne" href="${import.meta.env.BASE_URL}espace-boutique/">
+        ${picto('boutique')}<span class="menu-ligne-texte"><b>Mon Espace boutique</b><small>${echapper(bureau.brouillon(maBoutique)?.nom ?? '')}</small></span></a>` : '');
   }
 
   function ouvrir() {

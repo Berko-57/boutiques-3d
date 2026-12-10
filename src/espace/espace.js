@@ -659,7 +659,13 @@ function ecranBoutique(zone) {
         <p class="es-surtitre">Aperçu</p>
         <div class="es-fiche-apercu es-page-apercu" id="b-apercu"></div>
       </aside>
-    </div>`;
+    </div>
+    ${bureau.creee(id) ? `
+    <section class="es-carte es-suppression" aria-labelledby="es-suppression-titre">
+      <h2 id="es-suppression-titre">Supprimer ma boutique</h2>
+      <p>Votre boutique quitte la rue. Vos articles, vos demandes et votre compte commerçant sont effacés. C’est définitif.</p>
+      <button type="button" class="bk-bouton es-bouton-danger" data-supprimer>${picto('corbeille')}Supprimer ma boutique</button>
+    </section>` : ''}`;
   majApercuBoutique();
 }
 
@@ -818,6 +824,22 @@ function demanderPublication() {
     ${bureau.enLigne(id) ? '<button type="button" class="bk-lien es-danger" data-abandonner>Annuler mes modifications</button>' : ''}`);
 }
 
+// ---------------------------------------------------------------- Supprimer la boutique
+
+// Un geste définitif : on redit ce qui part, et le bouton par défaut est celui qui garde la boutique.
+function demanderSuppression() {
+  const aPreparer = commandesDe(id).filter((c) => c.etat === 'a-preparer').length;
+  ouvrirDialogue(`
+    <h2 tabindex="-1">Supprimer « ${echapper(bureau.brouillon(id).nom)} » ?</h2>
+    <p>Votre boutique quitte la rue tout de suite. Vos articles, vos demandes et votre compte commerçant sont effacés.</p>
+    ${aPreparer ? `<p><b>Il vous reste ${pluriel(aPreparer, 'demande')} à préparer.</b></p>` : ''}
+    <p>Cette action est définitive.</p>
+    <div class="es-actions">
+      <button type="button" class="bk-bouton fonce" data-fermer>Garder ma boutique</button>
+      <button type="button" class="bk-bouton es-bouton-danger" data-supprimer-sure>${picto('corbeille')}Supprimer définitivement</button>
+    </div>`);
+}
+
 // ---------------------------------------------------------------- Aiguillage et gestes
 
 const ROUTES = {
@@ -973,6 +995,15 @@ function surClic(event) {
     window.location.hash = '';
     afficher({ viser: true });
     annoncer('Vous êtes déconnecté.');
+  } else if (cible('[data-supprimer]')) demanderSuppression();
+  else if (cible('[data-supprimer-sure]')) {
+    const ok = bureau.supprimer(id);
+    dialogue.close();
+    if (!ok) return annoncer('La suppression n’a pas pu se faire. Réessayez.', { erreur: true });
+    id = '';
+    window.location.hash = '';
+    afficher({ viser: true });
+    annoncer('Votre boutique est supprimée.');
   } else if (cible('#es-publier')) demanderPublication();
   else if (cible('[data-fermer]')) dialogue.close();
   else if (cible('[data-publier]')) {

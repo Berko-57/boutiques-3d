@@ -196,8 +196,8 @@
         <ul id="menu-commandes"></ul>
         <button type="button" class="bk-lien menu-revoir" data-menu="guide">Revoir les consignes dans la rue</button>
       </details>
-      <!-- Pour les commerçants : leur espace est une page à part (espace-boutique/, voir src/espace/espace.js). -->
-      <a class="menu-ligne" href="espace-boutique/"><span data-picto="boutique"></span><span class="menu-ligne-texte"><b>Je suis commerçant</b><small>Ouvrir l'Espace boutique</small></span></a>
+      <!-- Dans le monde, on est visiteur : pas de porte « Je suis commerçant » ici. Seul un commerçant déjà connecté
+           retrouve un raccourci vers son Espace boutique, écrit par src/menu.js dans #menu-compte. -->
       <button type="button" class="menu-ligne" data-menu="quitter"><span data-picto="porte"></span><span class="menu-ligne-texte"><b>Quitter le monde</b></span></button>
     </div>
   </dialog>
@@ -217,9 +217,10 @@
 
         <header class="bk-entete" data-glisse="haut">
           <a class="bk-logo-lien" href="./" id="bk-logo" aria-label="Boutik, accueil"></a>
-          <!-- Deux entrées, nommées par qui on est : le commerçant va à sa page (espace-boutique/), le visiteur à son compte. -->
+          <!-- Deux entrées, nommées par qui on est : le commerçant va à sa page (espace-boutique/), le visiteur à son compte.
+               Un commerçant déjà connecté lit « Mon Espace boutique » (voir src/accueil.js). -->
           <nav class="bk-entete-actions" aria-label="Comptes">
-            <a class="bk-lien" href="espace-boutique/"><span data-icone="boutique"></span>Je suis commerçant</a>
+            <a class="bk-lien" href="espace-boutique/"><span data-icone="boutique"></span><span id="bk-porte-commercant">Je suis commerçant</span></a>
             <span id="bk-compte-haut"></span>
           </nav>
         </header>
@@ -278,8 +279,8 @@
           <section class="bk-commercant bk-fonce" aria-labelledby="bk-commercant-titre">
             <span class="bk-commercant-picto" aria-hidden="true"><span data-icone="boutique"></span></span>
             <h2 class="bk-carte-titre" id="bk-commercant-titre">Vous êtes commerçant ?</h2>
-            <p>Ouvrez votre boutique dans la rue : vos articles, votre histoire, votre aménagement.</p>
-            <a class="bk-bouton" href="espace-boutique/">Ouvrir l'Espace boutique<span data-icone="fleche-droite"></span></a>
+            <p id="bk-commercant-texte">Ouvrez votre boutique dans la rue : vos articles, votre histoire, votre aménagement.</p>
+            <a class="bk-bouton" href="espace-boutique/"><span id="bk-commercant-bouton">Ouvrir l'Espace boutique</span><span data-icone="fleche-droite"></span></a>
           </section>
         </div>
 

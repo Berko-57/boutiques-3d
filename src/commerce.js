@@ -384,6 +384,32 @@ export function creerBureau(bases) {
       return id;
     },
     deconnecter: () => { try { localStorage.removeItem(CLE_SESSION); } catch { /* rien à effacer */ } },
+    /** Vrai pour une boutique ouverte depuis l'Espace boutique (les boutiques d'origine de la rue ne se suppriment pas). */
+    creee: (id) => Boolean(entree(id)?.creee),
+    /**
+     * Supprime pour de bon une boutique ouverte ici : sa fiche, son compte, les demandes reçues et ses compteurs.
+     * Son local dans la rue redevient « à louer » et son SIRET peut resservir. Renvoie vrai si c'est fait.
+     */
+    supprimer(id) {
+      const donnees = lire();
+      if (!donnees.boutiques[id]?.creee) return false;
+      delete donnees.boutiques[id];
+      donnees.comptes = donnees.comptes.filter((c) => c.boutique !== id);
+      if (!ecrire(donnees)) return false;
+      try { if (localStorage.getItem(CLE_SESSION) === id) localStorage.removeItem(CLE_SESSION); } catch { /* rien à effacer */ }
+      // Les demandes des visiteurs : on retire ses lignes, et les demandes qui n'en ont plus d'autre.
+      const commandes = lireJson(CLE_COMMANDES, {});
+      if (Array.isArray(commandes.liste)) {
+        commandes.liste = commandes.liste
+          .map((c) => ({ ...c, lignes: (c.lignes ?? []).filter((l) => l.boutique !== id) }))
+          .filter((c) => c.lignes.length);
+        commandes.etats = Object.fromEntries(Object.entries(commandes.etats ?? {}).filter(([cle]) => !cle.endsWith(`|${id}`)));
+        ecrireJson(CLE_COMMANDES, commandes);
+      }
+      const compteurs = lireJson(CLE_VUES, {});
+      ecrireJson(CLE_VUES, Object.fromEntries(Object.entries(compteurs).filter(([article]) => !article.startsWith(`${id}-`))));
+      return true;
+    },
     /** La boutique dont le commerçant est connecté, ou rien. */
     get session() {
       try {

@@ -1,6 +1,7 @@
 import './boutik/charte.css';
 import './accueil.css';
-import { BOUTIQUES, PRODUITS } from './produits.js';
+import { BOUTIQUES, BOUTIQUES_DE_BASE, PRODUITS } from './produits.js';
+import { creerBureau } from './commerce.js';
 import { logoBoutik } from './boutik/logo.js';
 import { icone } from './boutik/icones.js';
 import { apercuAvatar, decrireAvatar } from './boutik/avatar.js';
@@ -121,9 +122,21 @@ export function creerAccueil({ surEntrer, surClassique }) {
     annoncer('Vous êtes déconnecté.');
   });
 
+  // --- Le commerçant déjà connecté (dans son Espace boutique, sur cet appareil) : la page le sait et le lui dit ---
+  const bureau = creerBureau(BOUTIQUES_DE_BASE);
+  const maBoutique = bureau.session;
+  if (maBoutique) {
+    const nom = bureau.brouillon(maBoutique)?.nom ?? '';
+    $('#bk-porte-commercant').textContent = 'Mon Espace boutique';
+    $('#bk-commercant-titre').textContent = nom ? `Votre boutique : ${nom}` : 'Votre boutique';
+    $('#bk-commercant-texte').textContent = 'Retrouvez vos articles, vos demandes et votre aménagement.';
+    $('#bk-commercant-bouton').textContent = 'Ouvrir mon Espace boutique';
+  }
+
   // --- Compte et avatar ---
   const compte = creerCompte({
     annoncer,
+    porteCommercant: !maBoutique,
     surChangement: (etat) => {
       afficherCompte();
       scene3D?.habiller(etat.avatar);

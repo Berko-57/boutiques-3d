@@ -99,7 +99,8 @@ function choix({ nom, legende, aide = '', options, valeur, nuancier = false }) {
  * `surChangement(etat)` : le compte ou l'avatar a changé. `annoncer(message)` : une phrase à montrer à la personne
  * (« Vous êtes connecté », « Votre avatar est enregistré »…), là où la page affiche ses messages.
  */
-export function creerCompte({ surChangement, annoncer = () => {} }) {
+// `porteCommercant` : faux dans le monde (on y est visiteur) et pour un commerçant déjà connecté.
+export function creerCompte({ surChangement, annoncer = () => {}, porteCommercant = true }) {
   const enregistre = stockage.lire();
   const comptes = comptesGardes(enregistre);
   const etat = {
@@ -161,9 +162,9 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
   }
 
   // Sous les petits formulaires : la porte des commerçants, qui ont leur propre page.
-  const PIED = `<div class="bk-dialogue-pied">
+  const PIED = porteCommercant ? `<div class="bk-dialogue-pied">
       <p>Vous êtes commerçant ? <a class="bk-lien" href="${ESPACE_BOUTIQUE}">Ouvrir l'Espace boutique</a></p>
-    </div>`;
+    </div>` : '';
 
   // L'adresse donnée au premier écran, rappelée aux suivants. Le champ caché la donne aussi au gestionnaire
   // de mots de passe du navigateur, qui range ainsi le mot de passe avec la bonne adresse.

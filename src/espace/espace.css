@@ -568,3 +568,9 @@ body.espace { margin: 0; min-height: 100dvh; background: var(--bk-blanc-casse); 
 @media (max-width: 479px) {
   .pl-gestes { grid-template-columns: 1fr; }
 }
+
+/* Supprimer la boutique : à part, en bas de « Ma boutique », en rouge d'alerte. */
+.es-suppression { margin-top: 24px; display: grid; gap: 12px; justify-items: start; }
+.es-suppression p { margin: 0; max-width: 60ch; }
+.es-bouton-danger { color: var(--bk-erreur); border-color: var(--bk-erreur); background: var(--bk-blanc); }
+.es-bouton-danger:hover { background: var(--bk-erreur-clair); border-color: var(--bk-erreur); }
