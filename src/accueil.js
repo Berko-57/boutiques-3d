@@ -59,15 +59,15 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   // --- Le mouvement de la page (src/boutik/mouvement.js) ---
   // Le titre arrive mot par mot quand la page se montre (voir `montrer`, plus bas).
   const jouerTitre = titreMotParMot($('#bk-titre'));
-  // Le bandeau qui défile sous le premier écran : les trois étapes, répétées (deux groupes égaux, pour boucler sans saut).
-  const groupe = `<span class="bk-bandeau-groupe">${['Créez votre personnage', 'Essayez dans les boutiques', 'Commandez la bonne taille']
-    .map((phrase) => `<span>${phrase}</span><i></i>`).join('').repeat(4)}</span>`;
+  // Le bandeau qui défile sous le premier écran : les marques indépendantes françaises et les trois étapes, répétés (deux groupes égaux, pour boucler sans saut).
+  const groupe = `<span class="bk-bandeau-groupe">${['Marques indépendantes françaises', 'Créez votre personnage', 'Essayez dans les boutiques', 'Commandez la bonne taille']
+    .map((phrase) => `<span>${phrase}</span><i></i>`).join('').repeat(3)}</span>`;
   $('#bk-bandeau').innerHTML = `<div class="bk-bandeau-piste">${groupe}${groupe}</div>`;
   const infos = $('#bk-infos');
 
   // --- Les boutiques : chacune est un bouton, qui fait entrer directement chez elle ---
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-  $('#bk-chiffres').textContent = `${pluriel(BOUTIQUES.length, 'boutique')} indépendante${BOUTIQUES.length > 1 ? 's' : ''}, ${pluriel(PRODUITS.length, 'article')}.`;
+  $('#bk-chiffres').textContent = `${pluriel(BOUTIQUES.length, 'boutique')} dans la rue, ${pluriel(PRODUITS.length, 'article')}.`;
   $('#bk-boutiques').innerHTML = BOUTIQUES.map((b) => `
     <li><button type="button" class="bk-boutique" data-boutique="${b.id}">
       ${logoMarque(b)}

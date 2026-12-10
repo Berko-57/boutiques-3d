@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Boutik · Essayez avant d'acheter, sur un personnage à votre morphologie</title>
-  <meta name="description" content="Boutik : créez un personnage à votre morphologie, essayez les vêtements des boutiques dans une rue en 3D et commandez la bonne taille. Démo.">
+  <title>Boutik · Les marques indépendantes françaises, à essayer sur un personnage à votre morphologie</title>
+  <meta name="description" content="Boutik réunit des marques indépendantes françaises dans une rue en 3D. Créez un personnage à votre morphologie, essayez leurs vêtements et commandez la bonne taille. Démo.">
   <meta name="theme-color" content="#f3f3f1">
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4a3c'/%3E%3Cpath d='M9 12l4-3 3 2 3-2 4 3-2 3-2-1v9h-6v-9l-2 1z' fill='%23f7f3ec'/%3E%3C/svg%3E">
@@ -231,8 +231,10 @@
       <!-- Premier écran : ce que fait Boutik, en une phrase, et la preuve à côté. -->
       <section class="bk-hero" aria-labelledby="bk-titre">
         <div class="bk-hero-texte">
+          <!-- Les deux promesses de Boutik, à égalité : des marques indépendantes françaises, et la bonne taille. -->
+          <p class="bk-surtitre bk-hero-surtitre">Les marques indépendantes françaises</p>
           <h1 class="bk-titre-hero" id="bk-titre">Essayez avant d'acheter, sur un personnage <span class="bk-aplat mv-aplat">à votre morphologie.</span></h1>
-          <p class="bk-hero-chapo">Donnez votre taille, votre poids et votre silhouette. Votre personnage essaie les vêtements à votre place, et vous commandez la bonne taille du premier coup.</p>
+          <p class="bk-hero-chapo">Boutik réunit des marques indépendantes françaises dans une même rue. Créez votre personnage : il essaie leurs vêtements à votre place, et vous commandez la bonne taille du premier coup.</p>
           <!-- Le bouton vert et ses liens : « Créer mon personnage », ou « Découvrir les boutiques » quand il est déjà créé (src/accueil.js). -->
           <div class="bk-depart" id="bk-depart"></div>
           <p class="bk-masque" id="bk-simple-aide">Les mêmes boutiques en liste. Elle se lit au clavier et avec un lecteur d'écran.</p>
@@ -252,7 +254,8 @@
         </div>
       </section>
 
-      <!-- Le bandeau qui défile : les trois étapes, en décor (les mêmes mots sont écrits plus bas). Rempli par src/accueil.js. -->
+      <!-- Le bandeau qui défile : les marques indépendantes françaises et les trois étapes, en décor (les mêmes mots sont écrits
+           dans la page). Rempli par src/accueil.js. -->
       <div class="bk-bandeau" id="bk-bandeau" aria-hidden="true"></div>
 
       <main class="bk-infos" id="bk-infos">
@@ -286,7 +289,7 @@
 
         <section class="bk-bloc" aria-labelledby="bk-boutiques-titre">
           <div class="bk-bloc-tete">
-            <h2 class="bk-section-titre" id="bk-boutiques-titre">Les boutiques</h2>
+            <h2 class="bk-section-titre" id="bk-boutiques-titre">Des marques indépendantes françaises</h2>
             <p class="bk-bloc-chiffres" id="bk-chiffres"></p>
           </div>
           <ul class="bk-boutiques" id="bk-boutiques"></ul>

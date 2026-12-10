@@ -57,10 +57,10 @@ body[data-montre] .pro-hero-image { animation: mv-monter 0.8s cubic-bezier(0.2, 
 .pro-bloc > .bk-aide { margin: 0; }
 
 /* Ce que ça apporte : trois cartes blanches. */
-.pro-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.pro-cartes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
 .pro-cartes li { display: grid; justify-items: center; align-content: start; gap: 8px; padding: clamp(24px, 3vw, 36px) clamp(18px, 2.2vw, 28px); border-radius: 24px; background: var(--bk-blanc); }
 .pro-cartes h3 { margin: 10px 0 0; font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.015em; text-wrap: balance; }
-.pro-cartes p { margin: 0; max-width: 32ch; color: var(--bk-gris-texte); }
+.pro-cartes p { margin: 0; max-width: 40ch; color: var(--bk-gris-texte); }
 .pro-picto { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--bk-violet-clair); color: var(--bk-violet-fonce); }
 
 /* Les étapes : une liste numérotée, alignée à gauche, dans un panneau blanc. */

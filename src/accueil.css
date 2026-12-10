@@ -313,6 +313,7 @@
 /* --- Entrée en scène --- */
 /* Le premier écran, une fois la page prête : le texte puis l'essai montent doucement. */
 /* Le titre arrive mot par mot et son aplat se déroule (src/boutik/mouvement.js) ; le texte, le bouton et l'essai suivent. */
+.accueil[data-montre] .bk-hero-surtitre { animation: bk-monter-doux 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .accueil[data-montre] .bk-hero-chapo { animation: bk-monter-doux 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; }
 .accueil[data-montre] #bk-depart { animation: bk-monter-doux 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s both; }
 .accueil[data-montre] .bk-essai { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both; }
