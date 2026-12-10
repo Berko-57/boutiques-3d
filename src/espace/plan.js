@@ -181,7 +181,7 @@ export function ecranAmenagement(zone, { bureau, id, apres, annoncer, echapper, 
     $('#pl-etat').innerHTML = `<ul>${lignes.join('')}</ul>`;
     $('#pl-annuler').disabled = historique.length === 0;
     $('#pl-info').innerHTML = !base
-      ? 'Votre boutique n’a pas encore de local dans la rue. Votre aménagement est gardé : il sera prêt à son arrivée.'
+      ? 'Une fois publiée, votre boutique s’installe dans un local libre de la rue, avec cet aménagement.'
       : cree ? '' : 'Pour l’instant, les visiteurs voient l’agencement d’origine. Votre premier changement crée votre aménagement : il reste dans votre brouillon jusqu’à « Publier ».';
     $('#pl-info').hidden = !$('#pl-info').textContent;
     $('#pl-reprise').hidden = Boolean(base) && !cree;

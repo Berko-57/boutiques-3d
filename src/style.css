@@ -610,6 +610,9 @@ body[data-manette] .aide[data-visible] { transform: none; }
 }
 
 .panier-confirmation p { margin: 0; }
+/* L'offre de compte, après la commande : un encadré discret, pas un second bouton vert. */
+.panier-compte { display: grid; gap: 12px; padding: 16px; border: 2px solid var(--bk-gris-trait); border-radius: 12px; }
+.panier-compte[hidden] { display: none; }
 
 /* --- Discussion avec un vendeur --- */
 
@@ -1175,6 +1178,7 @@ body[data-sans3d] .menu-3d { display: none; }
 
 /* « Comment se déplacer » : replié, il ne prend qu'une ligne. */
 .menu-aide summary { list-style: none; }
+.menu-revoir { margin: 4px 0 8px 18px; font-size: 16px; }
 .menu-aide summary::-webkit-details-marker { display: none; }
 .menu-aide summary > svg:last-child { transition: transform 0.2s; }
 .menu-aide[open] summary > svg:last-child { transform: rotate(180deg); }
@@ -1374,7 +1378,7 @@ body[data-mode="3d"] #compteur {
   font: 700 22px / 1 var(--bk-titre);
   letter-spacing: 0.02em;
 }
-/* Une boutique qui vient d'ouvrir n'a pas encore de local dans la rue. */
+/* Une boutique qui n'a pas trouvé de local libre dans la rue. */
 .catalogue-bientot { margin: 0; font: var(--bk-legende); color: var(--bk-gris-texte); max-width: 30ch; }
 /* Le lien du menu vers l'Espace boutique : une ligne comme les autres. */
 a.menu-ligne { color: inherit; text-decoration: none; }

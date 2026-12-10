@@ -25,12 +25,13 @@ export const LOT = {
 const TEINTE_SOL = '#e0d6c3'; // le sol affiché en attendant le modèle
 
 // Ce qui arrête la caméra sur une devanture : tout, sauf le passage de la porte quand on peut entrer.
-export function ecransDevanture(kit, groupe, ouverte) {
+// `avecStores` : faux pour un local où une boutique vient de s'installer, qui n'a pas de store.
+export function ecransDevanture(kit, groupe, ouverte, avecStores = true) {
   const { volume } = kit;
   const z = PIECE.profondeur / 2 + 0.125; // milieu de l'épaisseur de la devanture
   const hauteur = LOT.hauteurBoutique;
   // En style dessin, un store dépasse au-dessus de chaque vitrine : la caméra ne doit pas passer dedans.
-  const stores = DESSIN && ouverte ? [-2.9, 2.9].map((x) => volume(groupe, 2.9, 0.75, 1.0, x, 2.45, PIECE.profondeur / 2 + 0.25 + 0.5)) : [];
+  const stores = DESSIN && ouverte && avecStores ? [-2.9, 2.9].map((x) => volume(groupe, 2.9, 0.75, 1.0, x, 2.45, PIECE.profondeur / 2 + 0.25 + 0.5)) : [];
   if (!ouverte) return [volume(groupe, LOT.largeur, hauteur, 0.3, 0, hauteur / 2, z)];
   const cote = LOT.largeur / 2 - LOT.demiPorte;
   return [
@@ -49,7 +50,9 @@ export function battantsPorte(kit, groupe) {
 
 // Charge la rue et l'ajoute à la scène. Renvoie tout de suite ce qui gêne la marche (arbres, bancs, lampadaires, pots).
 // `leger` : téléphone, images de lumière deux fois plus petites. `surPret` : appelé quand la rue est affichée.
-export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPret }) {
+// `occupes` : les numéros des locaux à louer où une boutique s'est installée (src/locaux.js). Leur porte fermée,
+// leur pièce vide et leurs textes sont des pièces à part du modèle, nommées « louer-<numéro>-… » : on les retire.
+export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPret, occupes = new Set() }) {
   // En attendant le modèle : le sol seul, dans sa teinte.
   const attente = new THREE.Mesh(
     new THREE.PlaneGeometry(largeur, zDebut - zFin),
@@ -71,6 +74,9 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
     // La lumière étant déjà dans les images, ces matières s'affichent telles quelles, sans éclairage du site.
     const cuit = { toneMapped: false };
     modele.scene.traverse((objet) => {
+      // (Avant de ne garder que les maillages : une pièce à plusieurs matières est un groupe, et c'est lui qui porte le nom.)
+      const local = /^louer-(\d+)-/.exec(objet.name);
+      if (local && occupes.has(Number(local[1]))) objet.visible = false;
       if (!objet.isMesh) return;
       const origine = objet.material;
       const nom = origine.name;

@@ -152,6 +152,11 @@
       <h3 class="panier-confirmation-titre" id="panier-confirmation-titre" tabindex="-1"></h3>
       <p id="panier-confirmation-texte"></p>
       <p class="bk-note">Démo : rien n'est à payer. Votre demande est gardée sur cet appareil, pour la montrer dans l'Espace boutique.</p>
+      <!-- Le compte se propose ici, une fois la commande passée, et jamais avant. Caché quand on est connecté. -->
+      <div class="panier-compte" id="panier-compte" hidden>
+        <p>Créez un compte pour retrouver votre avatar et vos mesures à votre prochaine visite.</p>
+        <button type="button" class="bk-bouton" id="panier-creer-compte"><span data-picto="utilisateur"></span>Créer un compte</button>
+      </div>
       <button type="button" class="bk-bouton" id="panier-retour">Revenir au panier</button>
     </div>
   </aside>
@@ -189,6 +194,7 @@
       <details class="menu-aide menu-3d">
         <summary class="menu-ligne"><span data-picto="deplacer"></span><span class="menu-ligne-texte"><b>Comment se déplacer</b></span><span data-picto="chevron"></span></summary>
         <ul id="menu-commandes"></ul>
+        <button type="button" class="bk-lien menu-revoir" data-menu="guide">Revoir les consignes dans la rue</button>
       </details>
       <!-- Pour les commerçants : leur espace est une page à part (espace-boutique/, voir src/espace/espace.js). -->
       <a class="menu-ligne" href="espace-boutique/"><span data-picto="boutique"></span><span class="menu-ligne-texte"><b>Je suis commerçant</b><small>Ouvrir l'Espace boutique</small></span></a>
@@ -246,7 +252,7 @@
       <main class="bk-infos" id="bk-infos" aria-labelledby="bk-infos-titre">
         <div class="bk-infos-tete">
           <p class="bk-surtitre">Comment ça marche</p>
-          <h2 class="bk-infos-titre" id="bk-infos-titre">Les boutiques indépendantes,<br class="bk-coupe"> depuis chez vous.</h2>
+          <h2 class="bk-infos-titre" id="bk-infos-titre" tabindex="-1">Les boutiques indépendantes,<br class="bk-coupe"> depuis chez vous.</h2>
           <p class="bk-infos-chapo">Pensé pour les personnes à mobilité réduite, et pour celles qui manquent de temps.</p>
         </div>
 
@@ -262,7 +268,7 @@
             <p class="bk-bloc-chiffres" id="bk-chiffres"></p>
           </div>
           <ul class="bk-boutiques" id="bk-boutiques"></ul>
-          <p class="bk-aide">Démo : Sity est une vraie marque. Les trois autres boutiques sont des exemples.</p>
+          <p class="bk-aide">Démo : Sity est une vraie marque. Maison Colette, Bleu Minuit et Grand Air sont des exemples.</p>
         </section>
 
         <div class="bk-duo">

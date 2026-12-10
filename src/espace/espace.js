@@ -620,7 +620,7 @@ function ecranVendeur(zone) {
     <h1 tabindex="-1">Mon vendeur</h1>
     <p class="es-chapeau">${base
     ? 'Dans votre boutique 3D, une personne se tient derrière le comptoir. Les visiteurs lui posent des questions : voici ce qu’elle répond.'
-    : 'Votre vendeur répondra aux visiteurs dans votre boutique 3D, dès qu’elle sera installée dans la rue. Vous pouvez déjà préparer ses réponses.'}</p>
+    : 'Une fois votre boutique publiée, une personne se tient derrière son comptoir, dans la rue. Les visiteurs lui posent des questions : voici ce qu’elle répond.'}</p>
     <div class="es-deux">
       <form class="es-carte es-formulaire" id="es-vendeur" novalidate>
         ${champ({ id: 'v-nom', etiquette: 'Son nom', valeur: fiche.vendeur.nom, max: 30, aide: 'Un prénom, ou « L’équipe » suivi du nom de la boutique.', attributs: 'data-auto="vendeur.nom"' })}

@@ -212,7 +212,9 @@
 .bk-bloc-tete { display: grid; gap: 10px; }
 .bk-bloc > .bk-aide, .bk-bloc-chiffres { margin: 0; }
 .bk-bloc-chiffres { font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
-.bk-boutiques { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
+/* Quatre par ligne ; une ligne incomplète (une boutique qui vient d'ouvrir) reste centrée. */
+.bk-boutiques { --par-ligne: 4; --ecart: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--ecart); width: 100%; margin: 0; padding: 0; list-style: none; }
+.bk-boutiques > li { flex: 0 0 calc((100% - (var(--par-ligne) - 1) * var(--ecart)) / var(--par-ligne)); min-width: 0; }
 
 .bk-boutique {
   display: grid;
@@ -498,7 +500,7 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
 /* --- Écrans moins larges, téléphone, zoom à 200 % --- */
 @media (max-width: 1000px) {
   .bk-coupe { display: none; } /* le titre se coupe tout seul sur un écran étroit */
-  .bk-boutiques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .bk-boutiques { --par-ligne: 2; }
 }
 
 @media (max-width: 720px) {
@@ -518,7 +520,7 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
   #bk-compte-haut { order: 1; margin-left: auto; border-radius: 999px; background: var(--bk-blanc-casse); }
   .bk-etat { top: calc(var(--haut) + 128px); font-size: 16px; }
   .bk-entete-actions > .bk-lien { order: 2; margin-left: auto; padding: 0 14px; border-radius: 999px; background: var(--bk-blanc-casse); font-size: 16px; }
-  .bk-boutiques { gap: 10px; }
+  .bk-boutiques { --ecart: 10px; }
   .bk-boutique { padding: 20px 10px 16px; border-radius: 20px; }
   .bk-boutique .marque-logo { width: 72px; height: 72px; border-radius: 18px; }
   .bk-boutique-nom { font-size: 18px; line-height: 24px; }

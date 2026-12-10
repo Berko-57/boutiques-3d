@@ -399,6 +399,11 @@ TOUTES = [BAS, SOL, HAUT, FEUILLES, VITRES, LUEURS, FANTOMES]
 VERRE = matiere_verre()
 FER = uni('#24282b', 0.45, genre='fonte')
 LUMIERES = []            # (position, taille, puissance) des lampes placées à l'intérieur des boutiques
+# Les locaux à louer où une boutique ouverte depuis l'Espace boutique peut s'installer (style dessin) :
+# (numéro du lot, repère du lot). Leur porte fermée, leur pièce vide et leurs textes sont livrés à part,
+# nommés « louer-<numéro>-… » : le site les retire quand une boutique s'y installe (src/rue.js).
+LOCAUX = []
+LOCAL_EN_COURS = None
 
 
 @contextmanager
@@ -440,6 +445,8 @@ def texte(contenu, taille, position, couleur, fonte, tourne=0.0, espacement=1.0,
     scene.collection.objects.link(objet)
     objet.matrix_world = BAS.pile[-1] @ Matrix.Translation(position) @ Matrix.Rotation(tourne, 4, 'Z') @ Matrix.Rotation(math.pi / 2, 4, 'X')
     objet['role'] = 'texte'
+    if LOCAL_EN_COURS is not None:
+        objet['local'] = LOCAL_EN_COURS      # texte d'un local à louer : livré à part (voir detacher_locaux)
     return objet
 
 
@@ -1219,7 +1226,13 @@ NEUTRES = ['#b9b4a6', '#a9afae', '#bdb2a0', '#aeb1a4', '#b3aca6']
 
 
 def construire_lot(x, y, angle, numero, style, boutique=None, demi=LOT / 2, travees=(-3.9, -1.3, 1.3, 3.9)):
+    global LOCAL_EN_COURS
     with repere(place(x, y, angle)):
+        # Un local à louer de pleine largeur, en style dessin : une boutique pourra s'y installer.
+        a_louer = DESSIN and not boutique and demi == LOT / 2
+        if a_louer:
+            LOCAUX.append((numero, BAS.pile[-1].copy()))
+            LOCAL_EN_COURS = numero
         if boutique:
             fiche = FICHES[boutique['id']]
             d = dict(couleur=fiche.get('devanture', boutique['accent']), ouverte=True, texte=fiche.get('enseigne', boutique['nom']), police=fiche['police'],
@@ -1233,6 +1246,7 @@ def construire_lot(x, y, angle, numero, style, boutique=None, demi=LOT / 2, trav
                 d.update(couleur=TEINTES_DESSIN[numero % len(TEINTES_DESSIN)], police=POLICE_DESSIN, taille=0.36, encre=BK_NUIT)
             construire_coquille(demi)
         construire_devanture(demi, d)
+        LOCAL_EN_COURS = None
         if DESSIN:
             construire_etages_dessin(demi, STYLES_DESSIN[style], numero * 7 + 3, travees)
         else:
@@ -1460,11 +1474,12 @@ for k in range(LOTS_PAR_COTE):
     for dy in (-2.6, 2.6):
         (fanions if DESSIN else guirlande)(yc + dy)
 if DESSIN:
-    # Une jardinière devant chaque boutique à louer, contre la porte fermée.
+    # Une jardinière devant chaque boutique à louer, sous une vitrine : la porte reste libre,
+    # pour le jour où une boutique s'y installe.
     for k in (0, 3, 4, 5):
         yc = Y_DEBUT + LOT * (k + 0.5)
-        jardiniere(-3.08, yc, k)
-        jardiniere(3.08, yc, k + 10)
+        jardiniere(-3.08, yc + 2.9, k)
+        jardiniere(3.08, yc - 2.9, k + 10)
 
 OBJETS = {maille.nom: maille.creer() for maille in TOUTES}
 for matrice, (largeur, profondeur), puissance in LUMIERES:
@@ -1890,6 +1905,58 @@ def finir_modele(nom, cuit, sol, tous):
     return tous
 
 
+def detacher(objet, dans, nom):
+    """Sépare de `objet` les faces dont tous les sommets sont dans la zone. `dans` reçoit les points (N x 3, repère
+    de la rue) et dit lesquels y sont. Renvoie le nouvel objet, ou rien si aucune face n'est concernée."""
+    mesh = objet.data
+    points = np.empty(len(mesh.vertices) * 3, dtype=np.float64)
+    mesh.vertices.foreach_get('co', points)
+    points = points.reshape(-1, 3) @ np.array(objet.matrix_world.to_3x3()).T + np.array(objet.matrix_world.translation)
+    dedans = dans(points)
+    choisies = [all(dedans[v] for v in face.vertices) for face in mesh.polygons]
+    if not any(choisies):
+        return None
+    bpy.context.tool_settings.mesh_select_mode = (False, False, True)
+    selectionner([objet])
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='DESELECT')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    mesh.polygons.foreach_set('select', choisies)
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.separate(type='SELECTED')
+    bpy.ops.object.mode_set(mode='OBJECT')
+    nouveau = next(o for o in bpy.context.selected_objects if o is not objet)
+    nouveau.name = nouveau.data.name = nom
+    return nouveau
+
+
+def detacher_locaux(livres):
+    """Pour chaque local à louer : sa porte fermée, la vitre de cette porte et sa pièce vide deviennent des objets à part.
+    Ils gardent leur place dans les images de lumière : tant qu'on ne les retire pas, la rue est la même qu'avant."""
+    par_nom = {objet.name: objet for objet in livres}
+    detaches = []
+    for numero, matrice in LOCAUX:
+        vers_lot = np.array(matrice.inverted())
+
+        def zone(x1, x2, y1, y2, z1, z2):
+            def dans(points):
+                p = points @ vers_lot[:3, :3].T + vers_lot[:3, 3]
+                return ((p[:, 0] >= x1) & (p[:, 0] <= x2) & (p[:, 1] >= y1) & (p[:, 1] <= y2) & (p[:, 2] >= z1) & (p[:, 2] <= z2))
+            return dans
+
+        # La porte fermée : ses deux battants et leurs poignées, juste derrière la face de la façade.
+        porte = zone(-0.76, 0.76, Y0 + 0.03, Y0 + 0.17, 0.01, 2.51)
+        # La pièce vide et son affiche : tout ce qui est derrière la devanture, sous le plafond.
+        piece = zone(-5.01, 5.01, Y0 + EP - 0.01, Y0 + EP + 3.41, 0.0, 3.21)
+        for source, dans, suffixe in (('decor-bas', porte, 'porte'), ('vitres', porte, 'vitre'), ('decor-haut', piece, 'piece')):
+            objet = detacher(par_nom[source], dans, f'louer-{numero}-{suffixe}')
+            if objet:
+                detaches.append(objet)
+            else:
+                print(f'LOCAL {numero} : rien à détacher pour « {suffixe} »')
+    return detaches
+
+
 def uni_nomme(nom):
     mat = bpy.data.materials.new(nom)
     mat.use_nodes = True
@@ -1900,10 +1967,16 @@ def uni_nomme(nom):
 def sortir_pour_le_web():
     os.makedirs(SORTIE_WEB, exist_ok=True)
     os.makedirs(os.path.join(TEXTURES, 'web'), exist_ok=True)
-    textes = souder([o for o in scene.objects if o.type == 'FONT'], 'textes')
+    polices_ = [o for o in scene.objects if o.type == 'FONT']
+    # Les textes des locaux à louer (« Votre boutique ici », « Local disponible ») sont livrés à part, un objet par local.
+    # (Les listes sont faites avant de souder : souder fait disparaître les objets qu'il réunit.)
+    communs = [o for o in polices_ if o.get('local') is None]
+    par_local = [(numero, [o for o in polices_ if o.get('local') == numero]) for numero, _ in LOCAUX]
+    textes_locaux = [souder(objets, f'louer-{numero}-texte') for numero, objets in par_local]
+    textes = souder(communs, 'textes')
     logos = OBJETS['logos']
     # Les textes et les logos sont affichés tels quels sur le site : ils ne doivent pas faire d'ombre dans le calcul.
-    for objet in (textes, logos):
+    for objet in (textes, logos, *textes_locaux):
         objet.hide_render = True
 
     if DESSIN:
@@ -1923,9 +1996,10 @@ def sortir_pour_le_web():
         livres += cuire(nom, objets, taille)
     if SEULS_GENRES:
         return      # on ne refait que les images des genres : la lumière et le modèle restent ceux d'avant
-    for objet in (textes, logos):
+    for objet in (textes, logos, *textes_locaux):
         objet.hide_render = False
-    livres += [textes, logos, OBJETS['vitres'], OBJETS['lueurs']]
+    livres += [textes, logos, OBJETS['vitres'], OBJETS['lueurs'], *textes_locaux]
+    livres += detacher_locaux(livres)
     for objet in livres:
         print('TRIANGLES', objet.name, triangles(objet))
     OBJETS['lueurs'].hide_render = False

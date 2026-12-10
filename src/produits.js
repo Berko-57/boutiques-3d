@@ -13,6 +13,7 @@
 //              (un fichier de public/personnage/personnes).
 
 import { boutiquesDuSite } from './commerce.js';
+import { LOCAUX } from './locaux.js';
 
 const TAILLES_HAUT = { tailles: ['XS', 'S', 'M', 'L', 'XL'], tailleParDefaut: 'M' };
 const TAILLES_BAS = { tailles: ['36', '38', '40', '42', '44'], tailleParDefaut: '40' };
@@ -260,10 +261,11 @@ export const BOUTIQUES_DE_BASE = [
 ];
 
 // Ce que les commerçants ont publié depuis leur Espace boutique s'applique ici (voir src/commerce.js).
-// BOUTIQUES : les boutiques de la rue, où l'on entre en 3D. MARQUES : les mêmes, plus celles qui viennent d'ouvrir
-// depuis l'Espace boutique et n'ont pas encore de local dans la rue (`sansLocal`) : on les trouve dans la vue simple.
-const site = boutiquesDuSite(BOUTIQUES_DE_BASE);
-export const BOUTIQUES = site.rue;
+// BOUTIQUES : les boutiques de la rue, où l'on entre en 3D : les quatre d'origine, puis celles qui ont ouvert depuis
+// l'Espace boutique et se sont installées dans un local à louer (`local`, voir src/locaux.js).
+// MARQUES : les mêmes, plus celles qui n'ont pas trouvé de local libre (`sansLocal`) : on les trouve dans la vue simple.
+const site = boutiquesDuSite(BOUTIQUES_DE_BASE, LOCAUX);
+export const BOUTIQUES = [...site.rue, ...site.nouvelles.filter((b) => !b.sansLocal)];
 export const MARQUES = [...site.rue, ...site.nouvelles];
 
 // Rayon d'un article : écrit sur l'article, ou déduit de sa forme.

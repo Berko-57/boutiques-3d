@@ -153,6 +153,32 @@
 .bk-champ input:focus-visible { outline-offset: 1px; border-color: var(--bk-violet-fonce); }
 .bk-champ input[aria-invalid="true"] { border-color: var(--bk-erreur); }
 
+/* Un mot de passe et son bouton « Afficher », posé dans le champ, à droite. */
+.bk-avec-bouton { position: relative; }
+.bk-avec-bouton input { padding-right: 112px; }
+.bk-voir {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  bottom: 2px;
+  min-width: 100px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--bk-violet-fonce);
+  font: 600 16px / 1 var(--bk-titre);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.bk-voir:hover { color: var(--bk-bleu-nuit); }
+
+/* L'adresse du compte, rappelée au-dessus du mot de passe, avec « Modifier ». */
+.bk-adresse { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin: 0; }
+.bk-adresse span:first-child { font-weight: 700; overflow-wrap: anywhere; }
+
 .bk-avec-unite { position: relative; }
 .bk-avec-unite input { padding-right: 56px; }
 .bk-avec-unite span {

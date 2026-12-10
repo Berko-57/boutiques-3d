@@ -5,11 +5,13 @@ import { construireInterieur, PIECE } from './boutique.js';
 import { construireGalerie } from './galerie.js';
 import { construireAmenagement } from './amenagement.js';
 import { battantsPorte, construireRue, ecransDevanture, LOT } from './rue.js';
+import { habillerLocal } from './local.js';
 
 export const RAYON = 0.3; // encombrement du personnage
 
 const LARGEUR_RUE = 7;
-const LOTS_PAR_COTE = 6; // le premier borde le point de départ, les deux suivants sont les boutiques ouvertes
+const LOTS_PAR_COTE = 6; // le premier borde le point de départ, les deux suivants sont les boutiques d'origine,
+// les autres sont à louer : une boutique ouverte depuis l'Espace boutique peut s'y installer (src/locaux.js)
 const Z_DEBUT = LOT.largeur; // la rue va de z = +10,6 à z = -53
 const Z_FIN = Z_DEBUT - LOTS_PAR_COTE * LOT.largeur;
 // Dans une boutique (façade du côté +z, porte au milieu) : où se tient la personne qui accueille, près du comptoir,
@@ -46,14 +48,17 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
   const ecran = (objet) => ecrans.push(new THREE.Box3().setFromObject(objet).expandByScalar(0.18));
   const masque = (objet) => masques.push(new THREE.Box3().setFromObject(objet));
 
+  // Les boutiques d'origine, dans l'ordre de la rue, et celles qui se sont installées dans un local à louer.
+  const origine = BOUTIQUES.filter((b) => b.local === undefined);
+  const installees = new Map(BOUTIQUES.filter((b) => b.local !== undefined).map((b) => [b.local, b]));
+
   // --- La rue ---
   zones.push({ minX: -LARGEUR_RUE / 2 + RAYON, maxX: LARGEUR_RUE / 2 - RAYON, minZ: Z_FIN + RAYON, maxZ: Z_DEBUT - RAYON });
-  obstacles.push(...construireRue(kit, scene, { largeur: LARGEUR_RUE, zDebut: Z_DEBUT, zFin: Z_FIN, leger, surPret: surChangement }));
+  obstacles.push(...construireRue(kit, scene, { largeur: LARGEUR_RUE, zDebut: Z_DEBUT, zFin: Z_FIN, leger, surPret: surChangement, occupes: new Set(installees.keys()) }));
 
   // --- Les lots, de chaque côté ---
   // Ce qu'on voit d'un lot (devanture, étages) est dans le modèle de la rue. Ici : l'intérieur des boutiques
   // où l'on entre, et les volumes invisibles qui arrêtent la caméra.
-  const ouvertes = [...BOUTIQUES];
   const poserLot = (x, z, rotation, boutique) => {
     const lot = new THREE.Group();
     lot.position.set(x, 0, z);
@@ -77,12 +82,15 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
         ? construireGalerie(kit, boutique, { leger, surPret: surChangement })
         : construireInterieur(kit, boutique);
     lot.add(interieur.groupe);
-    const facade = ecransDevanture(kit, lot, true);
+    // Dans un local à louer, la boutique apporte son nom, son enseigne, son portique et sa porte ouverte.
+    const installee = boutique.local !== undefined;
+    const habillage = installee ? habillerLocal(kit, lot, boutique, { surPret: surChangement }) : null;
+    const facade = ecransDevanture(kit, lot, true, !installee);
     const etages = kit.volume(lot, LOT.largeur, 12, PIECE.profondeur + 0.7, 0, LOT.hauteurBoutique + 6, 0.1);
     const battants = battantsPorte(kit, lot);
     lot.updateMatrixWorld(true);
 
-    [...interieur.obstacles, ...battants].forEach((objet) => obstacles.push(empreinte(objet)));
+    [...interieur.obstacles, ...battants, ...(habillage?.obstacles ?? [])].forEach((objet) => obstacles.push(empreinte(objet)));
     [...interieur.ecrans, ...facade, etages].forEach(ecran);
     [...interieur.murs, ...facade, etages].forEach(masque);
     for (const [id, ancre] of Object.entries(interieur.ancres)) {
@@ -139,8 +147,9 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
   for (let k = 0; k < LOTS_PAR_COTE; k++) {
     const z = Z_DEBUT - LOT.largeur * (k + 0.5);
     const ouverte = k === 1 || k === 2;
-    poserLot(-xLot, z, Math.PI / 2, ouverte ? ouvertes.shift() : null);
-    poserLot(xLot, z, -Math.PI / 2, ouverte ? ouvertes.shift() : null);
+    // Les numéros des lots sont ceux de blender/rue.py : 2 × rang à gauche, 2 × rang + 1 à droite.
+    poserLot(-xLot, z, Math.PI / 2, ouverte ? origine.shift() : installees.get(2 * k) ?? null);
+    poserLot(xLot, z, -Math.PI / 2, ouverte ? origine.shift() : installees.get(2 * k + 1) ?? null);
   }
   // Un immeuble ferme la rue à chaque bout.
   poserLot(0, Z_FIN - LOT.facade, 0, null);

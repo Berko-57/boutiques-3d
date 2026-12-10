@@ -18,7 +18,16 @@ import { picto } from './pictos.js';
 const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const CLE_PANIER = 'boutik.panier';
 
-export function creerMenu({ surPause, surCompte, annoncer }) {
+// L'adresse de la page d'arrivée. On en retire l'ancre (la page se rouvre en haut, sur la planète) et ce qui fait
+// ouvrir le site directement sur une marque : `?marque=` et `?apercu=`, par lesquels un commerçant arrive depuis
+// son Espace boutique. Avec eux, la page rechargée rouvrirait aussitôt la marque, et on ne pourrait plus quitter.
+// Seul le style de rendu (`?style=`) est gardé.
+function adresseAccueil() {
+  const style = new URLSearchParams(window.location.search).get('style');
+  return window.location.pathname + (style ? `?style=${encodeURIComponent(style)}` : '');
+}
+
+export function creerMenu({ surPause, surCompte, surGuide, annoncer }) {
   const menu = document.querySelector('#menu');
   const blocCompte = menu.querySelector('#menu-compte');
   const tactile = window.matchMedia('(pointer: coarse)').matches;
@@ -74,7 +83,8 @@ export function creerMenu({ surPause, surCompte, annoncer }) {
     pause();
   }
 
-  // La fenêtre de compte de la page d'arrivée, ouverte depuis le monde.
+  // La fenêtre de compte de la page d'arrivée, ouverte depuis le monde : 'compte' ou 'avatar'.
+  // 'deconnexion' déconnecte ; avec un panier plein, la fenêtre demande d'abord confirmation.
   function ouvrirCompte(mode) {
     if (menu.open) menu.close();
     leCompte();
@@ -83,7 +93,8 @@ export function creerMenu({ surPause, surCompte, annoncer }) {
     for (const fenetre of document.querySelectorAll('dialog.bk-dialogue')) {
       if (fenetre !== fenetreCompte && fenetre !== menu && !fenetre.open) fenetre.replaceChildren();
     }
-    compte.ouvrir(mode);
+    if (mode === 'deconnexion') compte.deconnecter();
+    else compte.ouvrir(mode);
     pause();
   }
 
@@ -93,6 +104,7 @@ export function creerMenu({ surPause, surCompte, annoncer }) {
     if (menu.open) menu.close();
     document.body.dataset.boutikTransition = '';
     await voiler();
+    history.replaceState(null, '', adresseAccueil());
     window.location.reload();
   }
 
@@ -114,8 +126,8 @@ export function creerMenu({ surPause, surCompte, annoncer }) {
     }
     if (action === 'fermer') menu.close();
     else if (action === 'quitter') quitter();
-    else if (action === 'deconnexion') leCompte().deconnecter();
-    else ouvrirCompte(action); // connexion, creation, avatar
+    else if (action === 'guide') { menu.close(); surGuide?.(); }
+    else ouvrirCompte(action); // connexion, avatar, deconnexion
   });
 
   return {

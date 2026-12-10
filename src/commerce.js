@@ -12,7 +12,7 @@
 // Ce fichier n'importe rien du site, sauf les règles d'aménagement (src/plan-boutique.js, des données seulement) :
 // produits.js s'en sert pour appliquer les fiches publiées.
 
-import { amenagementSur, articlesExposes } from './plan-boutique.js';
+import { amenagementDeDepart, amenagementSur, articlesExposes } from './plan-boutique.js';
 
 const CLE = 'boutik.commerce';
 const CLE_SESSION = 'boutik.commerce.session';
@@ -163,11 +163,18 @@ function articleDuSite(origine, a, { expose }) {
 
 /**
  * La boutique que le site affiche, à partir de sa fiche. `base` est la boutique de src/produits.js,
- * ou rien pour une boutique ouverte depuis l'Espace boutique (elle n'a pas encore de local dans la rue).
+ * ou rien pour une boutique ouverte depuis l'Espace boutique. Celle-ci s'installe dans le local à louer `local`
+ * (un numéro de src/locaux.js) ; sans local libre, elle reste hors de la rue (`sansLocal`), dans la vue par marques.
  */
-export function boutiqueDuSite(base, ficheBrute, id = base?.id) {
+export function boutiqueDuSite(base, ficheBrute, id = base?.id, { local = null } = {}) {
   const fiche = ficheSure(ficheBrute);
   if (!fiche) return base;
+  const installee = !base && local !== null;
+  // Une boutique qui s'installe sans avoir fait son aménagement reçoit l'agencement de départ,
+  // avec ses trois premiers articles aux murs.
+  const enLigne = fiche.articles.filter((a) => !a.masque);
+  const amenagement = fiche.amenagement
+    ?? (installee ? amenagementDeDepart(id, enLigne, enLigne.slice(0, 3).map((a) => a.id)) : null);
   const parId = new Map(fiche.articles.map((a) => [a.id, a]));
   const origines = new Map([...(base?.produits ?? []), ...(base?.reserve ?? [])].map((p) => [p.id, p]));
   const exposes = new Set((base?.produits ?? []).map((p) => p.id));
@@ -187,18 +194,19 @@ export function boutiqueDuSite(base, ficheBrute, id = base?.id) {
     reponses: fiche.reponses,
     produits: (base?.produits ?? []).map((p) => (parId.has(p.id) ? articleDuSite(p, parId.get(p.id), { expose: true }) : p)),
     reserve: fiche.articles.filter((a) => !exposes.has(a.id) && !a.masque).map((a) => articleDuSite(origines.get(a.id), a, { expose: false })),
-    sansLocal: !base,
+    sansLocal: !base && !installee,
+    ...(installee ? { local } : {}),
     ...amenagee(),
   };
 
   // Une boutique que son commerçant a aménagée : ses articles exposés sont ceux qu'il a mis sur ses meubles,
   // avec la forme et la couleur de sa fiche (l'intérieur est reconstruit, voir src/amenagement.js).
   function amenagee() {
-    if (!fiche.amenagement) return {};
-    const places = articlesExposes(fiche.amenagement).filter((idArticle) => parId.has(idArticle) && !parId.get(idArticle).masque);
+    if (!amenagement) return {};
+    const places = articlesExposes(amenagement).filter((idArticle) => parId.has(idArticle) && !parId.get(idArticle).masque);
     const article = (a) => articleDuSite(origines.get(a.id), a, { expose: false });
     return {
-      amenagement: fiche.amenagement,
+      amenagement,
       produits: places.map((idArticle) => article(parId.get(idArticle))),
       reserve: fiche.articles.filter((a) => !places.includes(a.id) && !a.masque).map(article),
     };
@@ -207,10 +215,11 @@ export function boutiqueDuSite(base, ficheBrute, id = base?.id) {
 
 /**
  * Les boutiques du site, fiches publiées appliquées : `rue` (celles de src/produits.js, dans le même ordre)
- * et `nouvelles` (celles ouvertes depuis l'Espace boutique et publiées).
+ * et `nouvelles` (celles ouvertes depuis l'Espace boutique et publiées). `locaux` : les locaux à louer de la rue,
+ * dans l'ordre où ils sont attribués ; la première des nouvelles prend le premier, et ainsi de suite.
  * Avec `?apercu=<id>` dans l'adresse, cette boutique-là est montrée dans son brouillon : c'est l'aperçu du commerçant.
  */
-export function boutiquesDuSite(bases) {
+export function boutiquesDuSite(bases, locaux = []) {
   const { boutiques } = lire();
   const apercu = idApercu();
   const ficheDe = (id) => (apercu === id && boutiques[id]?.brouillon) || boutiques[id]?.publie;
@@ -218,7 +227,7 @@ export function boutiquesDuSite(bases) {
   const prises = new Set(bases.map((b) => b.id));
   const nouvelles = Object.keys(boutiques)
     .filter((id) => idSur(id) && !prises.has(id) && ficheDe(id))
-    .map((id) => boutiqueDuSite(null, ficheDe(id), id));
+    .map((id, rang) => boutiqueDuSite(null, ficheDe(id), id, { local: locaux[rang] ?? null }));
   return { rue, nouvelles };
 }
 

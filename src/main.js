@@ -109,7 +109,7 @@ if (renderer) {
     surProduit: (id) => voirProduit(id),
     surVendeur: (id) => parler(id),
     surChangement: redessiner,
-    surPremierPas: () => ui.masquerAide(),
+    surPremierPas: () => ui.guide.fait('avancer'),
   });
   vitrine = creerVitrine({ camera, controles });
   habillerAvatar(ui.accueil.compte?.avatar);
@@ -201,6 +201,7 @@ if (renderer) {
     monde.surPosition(x, z, lieu?.id ?? null);
     if (lieu === lieuCourant) return;
     lieuCourant = lieu;
+    ui.guide.lieu(Boolean(lieu));
     if (lieu) ui.annoncer(lieu.vendeur ? `${lieu.nom} · Vous pouvez parler ${lieu.vendeur.appel}` : lieu.nom, 5000);
   }
 
@@ -210,7 +211,7 @@ if (renderer) {
     const largeur = window.innerWidth, hauteur = window.innerHeight;
     for (const produit of PRODUITS) {
       const ancre = monde.ancres[produit.id];
-      if (!lieuCourant || ancre.boutique !== lieuCourant.id) {
+      if (!ancre || !lieuCourant || ancre.boutique !== lieuCourant.id) {
         ui.placerRepere(produit.id, 0, 0, false, false);
         continue;
       }

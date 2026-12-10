@@ -2,15 +2,16 @@ import { icone } from './icones.js';
 import { apercuAvatar, decrireAvatar, AVATAR_PAR_DEFAUT, TEINTES, TENUES, MORPHOLOGIES } from './avatar.js';
 
 // Connexion, création de compte et réglage de l'avatar, dans une fenêtre.
-// Un écran par chose : se connecter, créer un compte (trois champs), choisir un nouveau mot de passe,
-// voir son compte (et s'en déconnecter), régler son avatar.
+// Une seule porte, « Mon compte » : on donne son adresse e-mail, et le site sait la suite.
+// - l'adresse a un compte sur l'appareil : il demande le mot de passe (ou en laisse choisir un nouveau) ;
+// - elle n'en a pas : il demande un prénom et un mot de passe, et crée le compte.
+// Personne n'a donc à choisir entre « se connecter » et « créer un compte ».
 // L'avatar se règle sans compte. Après la création d'un compte, on le propose, et « Plus tard » le passe.
+// On reste toujours là où l'on était : la fenêtre se ferme, une phrase dit ce qui vient de se passer.
 //
-// Ce qui se passe, dans l'ordre où on le vit :
-// - créer un compte : refusé si l'adresse a déjà un compte sur l'appareil ; l'avatar du moment devient le sien ;
-// - se connecter : l'adresse doit exister et le mot de passe correspondre ; on retrouve l'avatar de ce compte ;
-// - se déconnecter : l'avatar repart de zéro (les mesures sont à la personne), le panier se vide
-//   (évènement `boutik:deconnexion`), et le site ramène à la page d'arrivée avec un message.
+// Se déconnecter : l'avatar repart de zéro (les mesures sont à la personne), le panier se vide
+// (évènement `boutik:deconnexion`), et le site ramène en haut de la page d'arrivée avec un message.
+// Comme le panier se vide, on demande d'abord confirmation quand il contient quelque chose.
 //
 // L'état est rangé en deux objets, transmis tels quels au monde 3D :
 //   userProfile  { prenom, email, invite }
@@ -23,6 +24,11 @@ import { apercuAvatar, decrireAvatar, AVATAR_PAR_DEFAUT, TEINTES, TENUES, MORPHO
 // Pour brancher un vrai service, remplacer `stockage` et `empreinte` ci-dessous.
 
 const CLE = 'boutik.compte';
+const CLE_PANIER = 'boutik.panier'; // le panier de la visite (la même clé que dans src/menu.js)
+// Combien d'articles la déconnexion ferait perdre.
+function auPanier() {
+  try { return (JSON.parse(sessionStorage.getItem(CLE_PANIER)) ?? []).length; } catch { return 0; }
+}
 const stockage = {
   lire() {
     try { return JSON.parse(localStorage.getItem(CLE)) ?? null; } catch { return null; }
@@ -56,14 +62,18 @@ const ESPACE_BOUTIQUE = `${import.meta.env.BASE_URL}espace-boutique/`;
 const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const courriel = (texte) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(texte.trim());
 
-function champ({ id, etiquette, type = 'text', valeur = '', aide = '', unite = '', attributs = '' }) {
-  const decrit = [aide && `${id}-aide`, `${id}-erreur`].filter(Boolean).join(' ');
+// Un mot de passe a son bouton « Afficher » : on vérifie ce qu'on a tapé au lieu de le taper deux fois.
+// `decritPar` : un autre texte de l'écran à lire avec le champ (l'adresse du compte, par exemple).
+function champ({ id, etiquette, type = 'text', valeur = '', aide = '', unite = '', attributs = '', decritPar = '' }) {
+  const decrit = [decritPar, aide && `${id}-aide`, `${id}-erreur`].filter(Boolean).join(' ');
+  const secret = type === 'password';
   return `<div class="bk-champ">
     <label for="${id}">${etiquette}</label>
     ${aide ? `<p class="bk-aide" id="${id}-aide">${aide}</p>` : ''}
-    <div class="${unite ? 'bk-avec-unite' : ''}">
+    <div class="${unite ? 'bk-avec-unite' : secret ? 'bk-avec-bouton' : ''}">
       <input id="${id}" name="${id}" type="${type}" value="${echapper(valeur)}" aria-describedby="${decrit}" ${attributs}>
       ${unite ? `<span aria-hidden="true">${unite}</span>` : ''}
+      ${secret ? `<button type="button" class="bk-voir" data-action="voir-secret" aria-controls="${id}" aria-pressed="false" aria-label="Afficher le mot de passe">Afficher</button>` : ''}
     </div>
     <p class="bk-erreur-champ" id="${id}-erreur"></p>
   </div>`;
@@ -100,9 +110,10 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
 
   // Brouillon pendant qu'on remplit : rien n'est enregistré avant la validation de l'écran.
   let brouillon = null;
-  let mode = 'creation'; // 'connexion', 'creation', 'oubli', 'compte' ou 'avatar'
+  let mode = 'entree'; // 'entree', 'connexion', 'creation', 'oubli', 'compte', 'depart' ou 'avatar'
   let bienvenue = false; // l'avatar proposé juste après la création du compte
   let quandFini = null;
+  let aDire = ''; // la phrase à dire quand la fenêtre se ferme (un compte vient d'être créé)
 
   const dialogue = document.createElement('dialog');
   dialogue.className = 'bk bk-dialogue';
@@ -110,22 +121,24 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
   document.body.append(dialogue);
 
   dialogue.addEventListener('cancel', () => { quandFini = null; });
+  // De quelque façon qu'elle se ferme (bouton, croix, Échap), la fenêtre dit ce qui vient de se passer.
+  dialogue.addEventListener('close', () => {
+    if (aDire) annoncer(aDire);
+    aDire = '';
+  });
   dialogue.addEventListener('click', (e) => {
-    const action = e.target.closest('[data-action]')?.dataset.action;
+    const bouton = e.target.closest('[data-action]');
+    const action = bouton?.dataset.action;
     if (!action) return;
-    if (action === 'fermer') fermer();
+    if (action === 'fermer' || action === 'rester') fermer();
+    if (action === 'vers-entree') afficher('entree');
     if (action === 'vers-connexion') afficher('connexion');
-    if (action === 'vers-creation') afficher('creation');
-    if (action === 'vers-oubli') {
-      brouillon.user.email = valeurDe('email').trim() || brouillon.user.email; // l'adresse déjà tapée suit
-      afficher('oubli');
-    }
+    if (action === 'vers-oubli') afficher('oubli');
     if (action === 'vers-avatar') afficher('avatar');
-    if (action === 'deconnexion') {
-      fermer();
-      deconnecter();
-    }
-    if (action === 'plus-tard') terminer({ entrer: true });
+    if (action === 'voir-secret') voirSecret(bouton);
+    if (action === 'deconnexion') deconnecter();
+    if (action === 'deconnexion-sure') deconnecter({ sur: true });
+    if (action === 'plus-tard') terminer();
   });
   dialogue.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -147,38 +160,56 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
     </div>`;
   }
 
-  // Sous les deux petits formulaires : l'autre formulaire, et la porte des commerçants, qui ont leur propre page.
-  const pied = (question, action, texte) => `<div class="bk-dialogue-pied">
-      <p>${question} <button type="button" class="bk-lien" data-action="${action}">${texte}</button></p>
+  // Sous les petits formulaires : la porte des commerçants, qui ont leur propre page.
+  const PIED = `<div class="bk-dialogue-pied">
       <p>Vous êtes commerçant ? <a class="bk-lien" href="${ESPACE_BOUTIQUE}">Ouvrir l'Espace boutique</a></p>
     </div>`;
 
+  // L'adresse donnée au premier écran, rappelée aux suivants. Le champ caché la donne aussi au gestionnaire
+  // de mots de passe du navigateur, qui range ainsi le mot de passe avec la bonne adresse.
+  const adresse = () => `<p class="bk-adresse" id="bk-adresse"><span>${echapper(brouillon.user.email)}</span>
+      <button type="button" class="bk-lien" data-action="vers-entree">Modifier<span class="bk-masque"> l'adresse e-mail</span></button></p>
+    <input type="email" name="email" value="${echapper(brouillon.user.email)}" autocomplete="username" hidden>`;
+
+  // Premier écran : l'adresse seule. La suite dépend d'elle (voir `valider`).
+  function vueEntree() {
+    return `${enTete('Mon compte')}${RESUME}
+      <p class="bk-dialogue-chapo">Entrez votre adresse e-mail pour vous connecter ou créer un compte.</p>
+      <form class="bk-formulaire bk-colonne" novalidate>
+        ${champ({ id: 'email', etiquette: 'Adresse e-mail', type: 'email', valeur: brouillon.user.email, attributs: 'autocomplete="username" inputmode="email" required' })}
+        <div class="bk-actions">
+          <button type="submit" class="bk-bouton principal">Continuer${icone('fleche-droite')}</button>
+        </div>
+        <p class="bk-note">Démo : votre compte reste sur cet appareil. Rien n'est envoyé.</p>
+      </form>
+      ${PIED}`;
+  }
+
+  // L'adresse a un compte : il ne manque que le mot de passe.
   function vueConnexion() {
     return `${enTete('Se connecter')}${RESUME}
       <form class="bk-formulaire bk-colonne" novalidate>
-        ${champ({ id: 'email', etiquette: 'Adresse e-mail', type: 'email', valeur: brouillon.user.email || (stockage.lire()?.user?.email ?? ''), attributs: 'autocomplete="email" inputmode="email" required' })}
-        ${champ({ id: 'motdepasse', etiquette: 'Mot de passe', type: 'password', attributs: 'autocomplete="current-password" required' })}
+        ${adresse()}
+        ${champ({ id: 'motdepasse', etiquette: 'Mot de passe', type: 'password', decritPar: 'bk-adresse', attributs: 'autocomplete="current-password" required' })}
         <div class="bk-actions">
           <button type="submit" class="bk-bouton principal">${icone('connexion')}Me connecter</button>
           <button type="button" class="bk-lien" data-action="vers-oubli">Mot de passe oublié ?</button>
         </div>
-      </form>
-      ${pied('Pas encore de compte ?', 'vers-creation', 'Créer un compte')}`;
+      </form>`;
   }
 
+  // L'adresse n'a pas de compte : on le crée, avec un prénom et un mot de passe.
   function vueCreation() {
-    const b = brouillon.user;
     return `${enTete('Créer mon compte')}${RESUME}
+      <p class="bk-dialogue-chapo">Cette adresse n'a pas encore de compte. Il ne manque que deux choses.</p>
       <form class="bk-formulaire bk-colonne" novalidate>
-        ${champ({ id: 'prenom', etiquette: 'Prénom ou pseudo', valeur: b.prenom, attributs: 'autocomplete="given-name" required' })}
-        ${champ({ id: 'email', etiquette: 'Adresse e-mail', type: 'email', valeur: b.email, attributs: 'autocomplete="email" inputmode="email" required' })}
+        ${adresse()}
+        ${champ({ id: 'prenom', etiquette: 'Prénom ou pseudo', valeur: brouillon.user.prenom, decritPar: 'bk-adresse', attributs: 'autocomplete="given-name" required' })}
         ${champ({ id: 'motdepasse', etiquette: 'Mot de passe', type: 'password', aide: '8 caractères au minimum.', attributs: 'autocomplete="new-password" minlength="8" required' })}
         <div class="bk-actions">
           <button type="submit" class="bk-bouton principal">Créer mon compte${icone('fleche-droite')}</button>
         </div>
-        <p class="bk-note">Démo : votre compte reste sur cet appareil. Rien n'est envoyé.</p>
-      </form>
-      ${pied('Déjà un compte ?', 'vers-connexion', 'Se connecter')}`;
+      </form>`;
   }
 
   // Mot de passe oublié. Sans serveur, pas d'e-mail de confirmation : on le dit, et on laisse en choisir un nouveau.
@@ -186,13 +217,24 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
     return `${enTete('Nouveau mot de passe')}${RESUME}
       <p class="bk-dialogue-chapo">Démo : sur le vrai site, vous recevriez un e-mail pour confirmer. Ici, vous choisissez directement un nouveau mot de passe, sur cet appareil.</p>
       <form class="bk-formulaire bk-colonne" novalidate>
-        ${champ({ id: 'email', etiquette: 'Adresse e-mail du compte', type: 'email', valeur: brouillon.user.email, attributs: 'autocomplete="email" inputmode="email" required' })}
-        ${champ({ id: 'motdepasse', etiquette: 'Nouveau mot de passe', type: 'password', aide: '8 caractères au minimum.', attributs: 'autocomplete="new-password" minlength="8" required' })}
+        ${adresse()}
+        ${champ({ id: 'motdepasse', etiquette: 'Nouveau mot de passe', type: 'password', aide: '8 caractères au minimum.', decritPar: 'bk-adresse', attributs: 'autocomplete="new-password" minlength="8" required' })}
         <div class="bk-actions">
           <button type="submit" class="bk-bouton principal">${icone('valide')}Enregistrer et me connecter</button>
+          <button type="button" class="bk-lien" data-action="vers-connexion">Revenir à la connexion</button>
         </div>
-      </form>
-      ${pied('Vous vous en souvenez ?', 'vers-connexion', 'Revenir à la connexion')}`;
+      </form>`;
+  }
+
+  // Avant de se déconnecter avec un panier plein : il se viderait, alors on le dit et on laisse choisir.
+  function vueDepart() {
+    const n = auPanier();
+    return `${enTete('Se déconnecter ?')}
+      <p class="bk-dialogue-chapo">Votre panier contient ${n} ${n > 1 ? 'articles' : 'article'}. En vous déconnectant, il se vide.</p>
+      <div class="bk-actions">
+        <button type="button" class="bk-bouton" data-action="rester">Rester connecté</button>
+        <button type="button" class="bk-bouton" data-action="deconnexion-sure">${icone('deconnexion')}Me déconnecter et vider le panier</button>
+      </div>`;
   }
 
   // Mon compte, quand on est connecté : qui je suis, mon avatar, me déconnecter.
@@ -253,12 +295,25 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
   function afficher(nouveauMode, { accueil = false } = {}) {
     mode = nouveauMode;
     bienvenue = accueil;
-    dialogue.innerHTML = { connexion: vueConnexion, creation: vueCreation, oubli: vueOubli, compte: vueCompte, avatar: vueAvatar }[mode]();
+    dialogue.innerHTML = { entree: vueEntree, connexion: vueConnexion, creation: vueCreation, oubli: vueOubli, compte: vueCompte, depart: vueDepart, avatar: vueAvatar }[mode]();
     dialogue.dataset.mode = mode;
     dialogue.scrollTop = 0;
     if (mode === 'avatar') montrerApercu(brouillon.avatar);
-    // On annonce le nouvel écran en plaçant le focus sur son titre.
-    requestAnimationFrame(() => dialogue.querySelector('#bk-dialogue-titre')?.focus());
+    // On annonce le nouvel écran en plaçant le focus sur son titre. Aux écrans qui suivent l'adresse, la personne
+    // est en train d'écrire : le focus va droit au champ à remplir, qui se lit avec l'adresse du compte.
+    const suite = ['connexion', 'creation', 'oubli'].includes(mode);
+    requestAnimationFrame(() => dialogue.querySelector(suite ? '.bk-champ input' : '#bk-dialogue-titre')?.focus());
+  }
+
+  // « Afficher » montre le mot de passe en clair, « Masquer » le recache.
+  function voirSecret(bouton) {
+    const entree = dialogue.querySelector(`#${bouton.getAttribute('aria-controls')}`);
+    if (!entree) return;
+    const clair = entree.type === 'password';
+    entree.type = clair ? 'text' : 'password';
+    bouton.textContent = clair ? 'Masquer' : 'Afficher';
+    bouton.setAttribute('aria-pressed', String(clair));
+    bouton.setAttribute('aria-label', clair ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
   }
 
   // L'aperçu de l'avatar. Par défaut, un dessin schématique. On annonce aussi le cadre et l'avatar par l'évènement
@@ -344,49 +399,47 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
 
   function valider() {
     const ADRESSE = 'Vérifiez l\'adresse e-mail. Elle ressemble à nom@exemple.fr.';
-    if (mode === 'connexion') {
+    if (mode === 'entree') {
       const email = valeurDe('email').trim();
-      const motDePasse = valeurDe('motdepasse');
-      const compte = comptes[cle(email)];
+      if (!signaler(courriel(email) ? {} : { email: ADRESSE })) return;
+      const connu = comptes[cle(email)];
+      brouillon.user.email = connu?.email ?? email; // l'adresse telle que le compte l'a gardée
+      afficher(connu ? 'connexion' : 'creation');
+      return;
+    }
+
+    // Les écrans suivants connaissent déjà l'adresse : elle a été vérifiée au premier.
+    const email = brouillon.user.email;
+    const motDePasse = valeurDe('motdepasse');
+    const compte = comptes[cle(email)];
+
+    if (mode === 'connexion') {
       const erreurs = {};
-      if (!courriel(email)) erreurs.email = ADRESSE;
-      else if (!compte) erreurs.email = 'Aucun compte avec cette adresse sur cet appareil. Vérifiez-la, ou créez un compte.';
       if (motDePasse.length === 0) erreurs.motdepasse = 'Indiquez votre mot de passe.';
-      else if (compte?.empreinte && compte.empreinte !== empreinte(motDePasse, compte.sel)) {
+      else if (compte.empreinte && compte.empreinte !== empreinte(motDePasse, compte.sel)) {
         erreurs.motdepasse = 'Ce mot de passe ne correspond pas à ce compte. Réessayez, ou choisissez « Mot de passe oublié ».';
       }
       if (!signaler(erreurs)) return;
       // Un compte d'avant le registre n'a pas d'empreinte : ce mot de passe devient le sien.
       if (!compte.empreinte) { compte.sel = auHasard(); compte.empreinte = empreinte(motDePasse, compte.sel); }
       ouvrirSession(compte);
-      terminer({ entrer: false });
+      terminer();
       return;
     }
 
     if (mode === 'oubli') {
-      const email = valeurDe('email').trim();
-      const motDePasse = valeurDe('motdepasse');
-      const compte = comptes[cle(email)];
-      const erreurs = {};
-      if (!courriel(email)) erreurs.email = ADRESSE;
-      else if (!compte) erreurs.email = 'Aucun compte avec cette adresse sur cet appareil. Vérifiez-la, ou créez un compte.';
-      if (motDePasse.length < 8) erreurs.motdepasse = 'Choisissez un mot de passe d\'au moins 8 caractères.';
-      if (!signaler(erreurs)) return;
+      if (!signaler(motDePasse.length < 8 ? { motdepasse: 'Choisissez un mot de passe d\'au moins 8 caractères.' } : {})) return;
       compte.sel = auHasard();
       compte.empreinte = empreinte(motDePasse, compte.sel);
       ouvrirSession(compte);
-      terminer({ entrer: false });
+      terminer();
       return;
     }
 
     if (mode === 'creation') {
       const erreurs = {};
       const prenom = valeurDe('prenom').trim();
-      const email = valeurDe('email').trim();
-      const motDePasse = valeurDe('motdepasse');
       if (!prenom) erreurs.prenom = 'Indiquez un prénom ou un pseudo.';
-      if (!courriel(email)) erreurs.email = ADRESSE;
-      else if (comptes[cle(email)]) erreurs.email = 'Un compte existe déjà avec cette adresse sur cet appareil. Connectez-vous, avec « Se connecter » plus bas.';
       if (motDePasse.length < 8) erreurs.motdepasse = 'Choisissez un mot de passe d\'au moins 8 caractères.';
       if (!signaler(erreurs)) return;
       // Le compte existe dès maintenant, avec l'avatar du moment. On propose ensuite de le régler.
@@ -394,6 +447,7 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
       comptes[cle(email)] = { prenom, email, sel, empreinte: empreinte(motDePasse, sel) };
       etat.user = { prenom, email, invite: false };
       sauver();
+      aDire = `Bienvenue ${prenom}. Votre compte est créé.`;
       brouillon.avatar = { ...etat.avatar };
       afficher('avatar', { accueil: true });
       return;
@@ -405,8 +459,9 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
     etat.avatar = { ...brouillon.avatar };
     etat.avatarRegle = true;
     sauver();
-    if (!bienvenue) annoncer('Votre avatar est enregistré.');
-    terminer({ entrer: bienvenue });
+    if (bienvenue) aDire = `Bienvenue ${etat.user?.prenom ?? ''}. Votre compte et votre avatar sont enregistrés.`;
+    else annoncer('Votre avatar est enregistré.');
+    terminer();
   }
 
   // Sans compte, l'avatar est gardé quand même. Connecté, il est aussi rangé dans le compte, pour le retrouver.
@@ -419,8 +474,16 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
 
   // Se déconnecter : l'avatar reste rangé dans le compte ; celui du visiteur repart de zéro.
   // L'évènement `boutik:deconnexion` prévient le reste du site (panier vidé, retour à la page d'arrivée).
-  function deconnecter() {
+  // `sur` : la personne a déjà confirmé. Sinon, avec un panier plein, on lui pose d'abord la question.
+  function deconnecter({ sur = false } = {}) {
     if (!etat.user || etat.user.invite) return;
+    if (!sur && auPanier() > 0) {
+      brouillon ??= { user: { prenom: etat.user.prenom, email: etat.user.email }, avatar: { ...etat.avatar } };
+      afficher('depart');
+      if (!dialogue.open) dialogue.showModal();
+      return;
+    }
+    if (dialogue.open) fermer();
     const prenom = etat.user.prenom;
     sauver();
     etat.user = null;
@@ -430,11 +493,11 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
     window.dispatchEvent(new CustomEvent('boutik:deconnexion', { detail: { prenom } }));
   }
 
-  function terminer({ entrer }) {
+  function terminer() {
     const suite = quandFini;
     quandFini = null;
     dialogue.close();
-    suite?.({ entrer, ...instantane() });
+    suite?.(instantane());
   }
 
   function fermer() {
@@ -446,16 +509,18 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
 
   return {
     get etat() { return instantane(); },
-    /** Ouvre la fenêtre sur 'connexion', 'creation', 'compte' ou 'avatar'. `apres({ entrer, user, avatar })` est appelé quand la personne a fini. */
-    ouvrir(nouveauMode = 'creation', apres = null) {
+    /**
+     * Ouvre la fenêtre sur 'compte' ou 'avatar'. `apres({ user, avatar, avatarRegle })` est appelé quand la personne a fini.
+     * 'compte' (comme les anciens 'connexion' et 'creation') : le panneau du compte si on est connecté, sinon l'adresse à donner.
+     */
+    ouvrir(nouveauMode = 'compte', apres = null) {
       brouillon = {
         user: { prenom: etat.user?.prenom ?? '', email: etat.user?.email ?? '' },
         avatar: { ...etat.avatar },
       };
       quandFini = apres;
-      // « Mon compte » : le panneau du compte si on est connecté, sinon la connexion.
       const connecte = Boolean(etat.user && !etat.user.invite);
-      afficher(nouveauMode === 'compte' && !connecte ? 'connexion' : nouveauMode === 'connexion' && connecte ? 'compte' : nouveauMode);
+      afficher(nouveauMode === 'avatar' ? 'avatar' : connecte ? 'compte' : 'entree');
       if (!dialogue.open) dialogue.showModal();
     },
     /** Réglage rapide depuis l'écran titre (par exemple debout ou en fauteuil). */
@@ -463,6 +528,7 @@ export function creerCompte({ surChangement, annoncer = () => {} }) {
       etat.avatar = { ...etat.avatar, ...partiel };
       sauver();
     },
-    deconnecter,
+    /** Déconnecte. Avec un panier plein, la fenêtre demande d'abord confirmation. */
+    deconnecter: () => deconnecter(),
   };
 }

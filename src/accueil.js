@@ -83,6 +83,21 @@ export function creerAccueil({ surEntrer, surClassique }) {
       <span class="bk-boutique-entrer">Entrer${icone('fleche-droite', { taille: 20 })}</span>
     </button></li>`).join('');
 
+  // --- La page s'ouvre toujours tout en haut, sur la planète ---
+  // Sans cela, un retour depuis la rue (« Quitter le monde », déconnexion) peut rouvrir la page là où on l'avait
+  // laissée : le navigateur se souvient du défilement, et d'une ancre restée dans l'adresse.
+  try { history.scrollRestoration = 'manual'; } catch { /* vieux navigateur : tant pis */ }
+  const enHaut = () => accueil.scrollTo({ top: 0, behavior: 'instant' });
+  if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
+  enHaut();
+  window.addEventListener('pageshow', () => { if (accueil.dataset.ferme === undefined) enHaut(); });
+  // « Comment ça marche » fait défiler la page sans rien écrire dans l'adresse.
+  $('.bk-decouvrir').addEventListener('click', (e) => {
+    e.preventDefault();
+    infos.scrollIntoView({ behavior: reduit ? 'instant' : 'smooth', block: 'start' });
+    infos.querySelector('h2')?.focus({ preventScroll: true });
+  });
+
   // --- Les messages de la page : une phrase sous l'en-tête, qui s'efface toute seule ---
   const zoneEtat = $('#bk-etat');
   let minuterieEtat = 0;
@@ -102,7 +117,7 @@ export function creerAccueil({ surEntrer, surClassique }) {
   window.addEventListener('boutik:deconnexion', () => {
     if (accueil.dataset.ferme !== undefined) return; // dans la rue : c'est le menu qui ramène ici (src/menu.js)
     try { sessionStorage.removeItem(CLE_MESSAGE); } catch { /* rien à effacer */ }
-    accueil.scrollTo({ top: 0, behavior: 'instant' });
+    enHaut();
     annoncer('Vous êtes déconnecté.');
   });
 
@@ -199,9 +214,8 @@ export function creerAccueil({ surEntrer, surClassique }) {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action === 'entrer') entrer();
     if (action === 'simple') entrer({ simpleMode: true });
-    if (action === 'connexion') compte.ouvrir('connexion', ({ entrer: go }) => { if (go) entrer(); });
-    if (action === 'creation') compte.ouvrir('creation', ({ entrer: go }) => { if (go) entrer(); });
-    if (action === 'compte') compte.ouvrir('compte');
+    // Se connecter ou créer un compte ne fait pas entrer dans la rue : on reste ici, le bouton vert est juste là.
+    if (action === 'connexion' || action === 'creation' || action === 'compte') compte.ouvrir('compte');
     if (action === 'avatar') compte.ouvrir('avatar');
     if (action === 'deconnexion') compte.deconnecter();
   });

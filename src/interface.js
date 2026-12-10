@@ -4,6 +4,7 @@ import { svgVetement } from './formes.js';
 import { creerAccueil } from './accueil.js';
 import { creerCatalogue } from './catalogue.js';
 import { creerDiscussion } from './discussion.js';
+import { creerGuide } from './guide.js';
 import { creerMenu, panierGarde } from './menu.js';
 import { conseillerTaille } from './tailles.js';
 import { logoBoutik } from './boutik/logo.js';
@@ -59,11 +60,23 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     delete aide.dataset.visible;
   }
 
+  // --- Les premiers pas dans la rue : trois consignes, une à la fois (voir guide.js) ---
+  const guide = creerGuide({
+    montrer: annoncer,
+    masquer: masquerAide,
+    tactile,
+    libre: () => mode === '3d' && estEntre() && !document.querySelector('dialog[open]') && !panneaux.some((p) => p.dataset.ouvert !== undefined),
+  });
+
   // --- Menu du monde (voir menu.js) ---
   const menu = creerMenu({
     surPause: (oui) => surPause?.(oui),
+    surGuide: () => guide.recommencer(),
     // Connexion, déconnexion ou nouvel avatar : la taille conseillée de la fiche ouverte change avec lui.
-    surCompte: () => { if (produitOuvert && fiche.dataset.ouvert !== undefined) conseiller(produitOuvert); },
+    surCompte: () => {
+      if (produitOuvert && fiche.dataset.ouvert !== undefined) conseiller(produitOuvert);
+      $('#panier-compte').hidden = menu.connecte; // l'offre de compte de la confirmation n'a plus lieu d'être
+    },
     annoncer: (message) => annoncer(message, 5000),
   });
   $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
@@ -81,7 +94,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
         return;
       }
       surEntrer(detail);
-      annoncer(tactile ? 'Poussez le joystick pour avancer' : 'Cliquez sur le sol pour avancer · Maj pour courir', 9000);
+      guide.commencer();
     },
     surClassique: () => {
       document.body.dataset.entre = '';
@@ -185,6 +198,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   function ouvrirFiche(id) {
     const p = trouver(id);
     produitOuvert = p;
+    guide.fait('article');
     compterVue(id); // pour le tableau de bord du commerçant (sur cet appareil)
     $('#fiche-image').innerHTML = visuel(p);
     $('#fiche-boutique').textContent = p.nomBoutique;
@@ -269,8 +283,10 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
       prenom: menu.connecte ? menu.prenom : '',
       lignes: panier.map((ligne) => { const p = trouver(ligne.id); return { id: p.id, nom: p.nom, boutique: p.boutique, taille: ligne.taille, prix: p.prix }; }),
     }, demande);
+    $('#panier-compte').hidden = menu.connecte;
     $('#panier-confirmation-titre').focus();
   }
+  $('#panier-creer-compte').addEventListener('click', () => menu.ouvrirCompte('compte'));
   $('#panier-valider').addEventListener('click', () => montrerConfirmation(true));
   $('#panier-retour').addEventListener('click', () => montrerConfirmation(false));
   $('#panier-liste').addEventListener('click', (event) => {
@@ -362,6 +378,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     placerRepere,
     annoncer,
     masquerAide,
+    guide,
     changerMode,
     montrerBoutique: (id) => vueCatalogue.montrerBoutique(id),
     accueil,
