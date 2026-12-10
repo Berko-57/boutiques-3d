@@ -20,7 +20,7 @@ const ecartAngle = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 // Un clic ou un toucher sur le sol pour y aller, un glissement pour tourner autour du personnage,
 // les touches ZQSD ou les flèches en complément sur ordinateur, Maj enfoncée pour courir.
 // Sur écran tactile, le joystick (src/manette.js) fait le travail des touches : il passe par `diriger`.
-export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surVendeur, surChangement, surPremierPas, surActivation }) {
+export function creerControles({ camera, canvas, scene, perso, nav, monde, surProduit, surVendeur, surChangement, surPremierPas, surActivation, surPas }) {
   const depart = monde.depart;
   const etat = {
     actif: false,
@@ -32,7 +32,7 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
     perche: 3.6,
     chemin: [],
     auArrivee: null,
-    phase: 0, allure: 0,
+    phase: 0, allure: 0, foulee: 0,
     course: 0, // 0 : marche ; 1 : course
     presse: false, // un long trajet est en cours : on court
     focus: null, poidsFocus: 0,
@@ -362,6 +362,12 @@ export function creerControles({ camera, canvas, scene, perso, nav, monde, surPr
 
     const marche = parcouru > 1e-5;
     etat.phase += (parcouru / THREE.MathUtils.lerp(FOULEE, FOULEE_COURSE, etat.course)) * Math.PI;
+    // Un pied se pose à chaque demi-tour de la phase : c'est le moment du bruit de pas (voir src/sons.js).
+    const foulee = Math.floor(etat.phase / Math.PI + 0.5);
+    if (foulee !== etat.foulee) {
+      etat.foulee = foulee;
+      if (marche) surPas?.({ course: etat.course > 0.5 });
+    }
     etat.allure = THREE.MathUtils.damp(etat.allure, marche ? 1 : 0, 9, dt);
     etat.cap += ecartAngle(etat.capCible, etat.cap) * Math.min(1, 11 * dt);
 

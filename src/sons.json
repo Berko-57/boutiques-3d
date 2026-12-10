@@ -1,0 +1,96 @@
+{
+  "pas": {
+    "rue": [
+      "pas-rue-1.mp3",
+      "pas-rue-2.mp3",
+      "pas-rue-3.mp3",
+      "pas-rue-4.mp3",
+      "pas-rue-5.mp3"
+    ],
+    "boutique": [
+      "pas-boutique-1.mp3",
+      "pas-boutique-2.mp3",
+      "pas-boutique-3.mp3",
+      "pas-boutique-4.mp3",
+      "pas-boutique-5.mp3"
+    ]
+  },
+  "voix": {
+    "femme": {
+      "court": [
+        {
+          "fichier": "voix-femme-court-1.mp3",
+          "duree": 0.54
+        },
+        {
+          "fichier": "voix-femme-court-2.mp3",
+          "duree": 0.53
+        }
+      ],
+      "long": [
+        {
+          "fichier": "voix-femme-long-1.mp3",
+          "duree": 3.75
+        },
+        {
+          "fichier": "voix-femme-long-2.mp3",
+          "duree": 4.06
+        }
+      ],
+      "moyen": [
+        {
+          "fichier": "voix-femme-moyen-1.mp3",
+          "duree": 1.55
+        },
+        {
+          "fichier": "voix-femme-moyen-2.mp3",
+          "duree": 1.31
+        }
+      ]
+    },
+    "homme": {
+      "court": [
+        {
+          "fichier": "voix-homme-court-1.mp3",
+          "duree": 0.65
+        },
+        {
+          "fichier": "voix-homme-court-2.mp3",
+          "duree": 0.58
+        }
+      ],
+      "long": [
+        {
+          "fichier": "voix-homme-long-1.mp3",
+          "duree": 5.6
+        },
+        {
+          "fichier": "voix-homme-long-2.mp3",
+          "duree": 4.28
+        }
+      ],
+      "moyen": [
+        {
+          "fichier": "voix-homme-moyen-1.mp3",
+          "duree": 1.87
+        },
+        {
+          "fichier": "voix-homme-moyen-2.mp3",
+          "duree": 1.93
+        }
+      ]
+    }
+  },
+  "musique": {
+    "fichier": "musique.mp3",
+    "debut": 25.8759,
+    "fin": 57.5096
+  },
+  "ambiance": {
+    "fichier": "ambiance.mp3",
+    "debut": 0.15,
+    "fin": 22.15
+  },
+  "carillon": "carillon.mp3",
+  "commande": "commande.mp3"
+}

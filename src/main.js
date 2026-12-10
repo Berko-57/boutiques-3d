@@ -9,6 +9,7 @@ import { creerRealisme } from './realisme.js';
 import { DESSIN, creerDessin } from './dessin.js';
 import { creerControles } from './controles.js';
 import { creerVendeurs } from './vendeurs.js';
+import { creerSons } from './sons.js';
 import { creerManette } from './manette.js';
 import { creerInterface } from './interface.js';
 import { creerVitrine } from './vitrine.js';
@@ -29,9 +30,21 @@ let parler = () => {};
 let finDiscussion = () => {};
 let interlocuteur = null; // la personne à qui l'on parle : tant qu'elle parle, l'image se redessine
 
+// Les sons du monde (musique, ambiance, pas, voix des vendeurs) : ils ne jouent que dans la rue en 3D.
+const sons = creerSons();
+// La voix d'une personne de boutique : courte, moyenne ou longue, selon ce qu'elle vient de dire.
+const direEnYaourt = (idBoutique, texte = '', doux = false) => {
+  const lieu = mondeCharge?.lieux.find((l) => l.id === idBoutique);
+  if (!lieu?.vendeur) return;
+  sons.voix({ id: idBoutique, personne: lieu.vendeur.personne ?? '', doux, longueur: texte.length < 40 ? 'court' : texte.length < 170 ? 'moyen' : 'long' });
+};
+
 const ui = creerInterface({
+  sons,
+  surParole: (idBoutique, texte) => direEnYaourt(idBoutique, texte),
   surEntrer: ({ avatar, boutique } = {}) => {
     habillerAvatar(avatar);
+    sons.ouvrir(ui.mode === '3d'); // la musique arrive pendant que la caméra descend vers la rue
     const prendreLaMain = () => {
       controles?.activer(true);
       const lieu = boutique && mondeCharge?.lieux.find((l) => l.id === boutique);
@@ -45,6 +58,7 @@ const ui = creerInterface({
   surMode: (mode) => {
     if (mode === '3d' && ui.accueil.ferme) vitrine?.arreter();
     controles?.activer(mode === '3d' && ui.accueil.ferme);
+    sons.ouvrir(mode === '3d' && ui.accueil.ferme);
     redessiner();
   },
   // Depuis le catalogue : « Visiter la boutique en 3D ». L'avatar marche jusqu'à sa porte.
@@ -110,6 +124,7 @@ if (renderer) {
     surVendeur: (id) => parler(id),
     surChangement: redessiner,
     surPremierPas: () => ui.guide.fait('avancer'),
+    surPas: (pas) => sons.pas(pas),
   });
   vitrine = creerVitrine({ camera, controles });
   habillerAvatar(ui.accueil.compte?.avatar);
@@ -147,6 +162,7 @@ if (renderer) {
   finDiscussion = () => {
     interlocuteur?.perso.parler(false);
     interlocuteur = null;
+    sons.taire();
     redessiner();
   };
 
@@ -202,6 +218,12 @@ if (renderer) {
     if (lieu === lieuCourant) return;
     lieuCourant = lieu;
     ui.guide.lieu(Boolean(lieu));
+    // On passe une porte : la rue s'éloigne, le carillon tinte, et la personne de la boutique dit bonjour de loin.
+    sons.lieu(Boolean(lieu));
+    if (lieu) {
+      sons.carillon();
+      if (lieu.vendeur && !interlocuteur) setTimeout(() => { if (lieuCourant === lieu && !interlocuteur) direEnYaourt(lieu.id, '', true); }, 700);
+    }
     if (lieu) ui.annoncer(lieu.vendeur ? `${lieu.nom} · Vous pouvez parler ${lieu.vendeur.appel}` : lieu.nom, 5000);
   }
 

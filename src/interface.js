@@ -25,7 +25,8 @@ const enMetres = (cm) => `${(cm / 100).toLocaleString('fr-FR', { minimumFraction
 // Le catalogue est dans catalogue.js, le menu dans menu.js, la discussion avec les vendeurs dans discussion.js,
 // la page d'arrivée dans accueil.js.
 // L'habillage suit la charte Boutik (boutik/charte.css), comme la page d'arrivée.
-export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, surFermetureFiche, surVisiterBoutique, surPause }) {
+// `sons` : les sons du monde (src/sons.js) ; `surParole(idBoutique, texte)` : une personne de boutique vient de répondre.
+export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, surFermetureFiche, surVisiterBoutique, surPause, sons, surParole }) {
   const panier = panierGarde.lire().filter((ligne) => trouver(ligne.id));
   let produitOuvert = null;
   let tailleChoisie = null;
@@ -81,6 +82,21 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   });
   $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
   $('#ouvrir-avatar').addEventListener('click', () => menu.ouvrirCompte('avatar')); // l'avatar se règle sans compte
+
+  // --- Le son du monde : un bouton pour tout couper ou tout remettre (voir src/sons.js) ---
+  const boutonSon = $('#ouvrir-son');
+  function majSon() {
+    const coupe = Boolean(sons?.coupe);
+    boutonSon.innerHTML = `${picto(coupe ? 'son-coupe' : 'son')}<span class="barre-mot">${coupe ? 'Muet' : 'Son'}</span>`;
+    boutonSon.setAttribute('aria-label', coupe ? 'Le son est coupé. Remettre le son' : 'Le son est activé. Couper le son');
+    boutonSon.title = coupe ? 'Remettre le son' : 'Couper le son';
+  }
+  boutonSon.addEventListener('click', () => {
+    sons?.couper(!sons.coupe);
+    majSon();
+    annoncer(sons?.coupe ? 'Son coupé' : 'Son activé', 1800);
+  });
+  majSon();
   $('#retour-accueil').addEventListener('click', () => menu.quitter());
 
   // --- Page d'arrivée (voir accueil.js) ---
@@ -226,6 +242,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     panier.push({ id: produitOuvert.id, taille: tailleChoisie });
     demande = '';
     majPanier();
+    sons?.pop();
     $('#ajouter-texte').textContent = 'Ajouté au panier';
     setTimeout(() => { $('#ajouter-texte').textContent = 'Ajouter au panier'; }, 1400);
   });
@@ -270,6 +287,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     $('#panier-contenu').hidden = oui;
     $('#panier-confirmation').hidden = !oui;
     if (!oui) return;
+    sons?.effet('commande');
     const retrait = document.querySelector('input[name="reception"]:checked').value === 'retrait';
     const boutiques = [...new Set(panier.map((ligne) => trouver(ligne.id).nomBoutique))];
     const lieux = new Intl.ListFormat('fr', { type: 'conjunction' }).format(boutiques);
@@ -305,6 +323,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   // --- Discussion avec la personne qui tient une boutique (voir discussion.js) ---
   const discussion = creerDiscussion({
     surVoirProduit: (id) => surVoirProduit(id),
+    surParole: (idBoutique, texte) => surParole?.(idBoutique, texte),
     surCatalogue: (idBoutique) => {
       fermer(discussion.panneau);
       vueCatalogue.montrerBoutique(idBoutique);

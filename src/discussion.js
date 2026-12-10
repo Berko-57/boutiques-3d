@@ -8,7 +8,8 @@ import { picto } from './pictos.js';
 // il suffit de remplacer `repondre` (elle est déjà asynchrone) : le reste ne change pas.
 //
 // Son HTML est le bloc « discussion » de index.html, ses styles sont dans style.css (partie « Discussion »).
-// `surVoirProduit(id)` emmène devant un article, `surCatalogue(idBoutique)` ouvre le catalogue de la boutique.
+// `surVoirProduit(id)` emmène devant un article, `surCatalogue(idBoutique)` ouvre le catalogue de la boutique,
+// `surParole(idBoutique, texte)` prévient que la personne de la boutique vient de dire quelque chose (sa voix, voir src/sons.js).
 
 const simplifier = (texte) => String(texte ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -89,7 +90,7 @@ export async function repondre(boutique, { question, message }) {
   return { texte: 'Je n’ai pas encore de réponse à cette question. Essayez l’une de celles proposées juste en dessous.' };
 }
 
-export function creerDiscussion({ surVoirProduit, surCatalogue }) {
+export function creerDiscussion({ surVoirProduit, surCatalogue, surParole }) {
   const panneau = document.querySelector('#discussion');
   const fil = panneau.querySelector('#discussion-fil');
   const questions = panneau.querySelector('#discussion-questions');
@@ -112,6 +113,7 @@ export function creerDiscussion({ surVoirProduit, surCatalogue }) {
       bulle.append(actions);
     }
     fil.append(bulle);
+    if (auteur === 'vendeur') surParole?.(boutique.id, texte);
     panneau.scrollTo({ top: panneau.scrollHeight, behavior: reduit ? 'auto' : 'smooth' });
   }
 

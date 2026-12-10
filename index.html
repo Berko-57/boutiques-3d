@@ -18,7 +18,7 @@
   <div id="reperes"></div>
 
   <!-- BARRE DU MONDE : à gauche le logo (retour à la page d'arrivée) ; à droite les outils : les marques (la vue simple,
-       en liste), l'avatar, le panier et le menu. Dans le monde 3D, les outils sont une colonne de carrés sur le bord
+       en liste), l'avatar, le panier, le son (dans le monde 3D seulement, voir src/sons.js) et le menu. Dans le monde 3D, les outils sont une colonne de carrés sur le bord
        droit, chacun avec son icône et son nom dessous ; dans la liste, ils sont en ligne.
        Habillage : charte Boutik (src/boutik/charte.css) et src/style.css. Comportement : src/interface.js. -->
   <header class="barre bk">
@@ -29,6 +29,7 @@
       <button type="button" class="barre-bouton bascule" id="bascule"></button>
       <button type="button" class="barre-bouton" id="ouvrir-avatar" aria-label="Mon avatar" title="Mon avatar"><span data-picto="utilisateur"></span><span class="barre-mot">Avatar</span></button>
       <button type="button" class="barre-bouton" id="ouvrir-panier" title="Panier"><span data-picto="panier"></span><span class="barre-mot">Panier</span><span id="compteur" hidden>0</span></button>
+      <button type="button" class="barre-bouton" id="ouvrir-son"></button>
       <button type="button" class="barre-bouton" id="ouvrir-menu" aria-haspopup="dialog" aria-label="Menu" title="Menu"><span data-picto="menu"></span><span class="barre-mot">Menu</span></button>
     </div>
   </header>

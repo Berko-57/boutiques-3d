@@ -1194,7 +1194,7 @@ body[data-sans3d] .menu-3d { display: none; }
 
 /* ---------- Dans le monde 3D : les outils en colonne sur le bord droit ---------- */
 
-/* Quatre tuiles blanches cernées de bleu nuit : une icône et, dessous, son nom en toutes lettres. */
+/* Cinq tuiles blanches cernées de bleu nuit : une icône et, dessous, son nom en toutes lettres. */
 body[data-mode="3d"] .barre { align-items: flex-start; }
 
 body[data-mode="3d"] .barre-outils {
@@ -1237,6 +1237,9 @@ body[data-mode="3d"] #compteur {
   border: var(--trait);
   font-size: 14px;
 }
+
+/* Le bouton du son n'existe que dans le monde 3D : la vue en liste est silencieuse. */
+body:not([data-mode="3d"]) #ouvrir-son { display: none; }
 
 /* Sans 3D, il n'y a que la liste : l'avatar garde ses mots sur grand écran seulement. */
 #ouvrir-avatar { padding: 0; width: 48px; }
