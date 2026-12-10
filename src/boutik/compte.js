@@ -510,6 +510,15 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
 
   return {
     get etat() { return instantane(); },
+    /** Relit ce qui est enregistré : l'autre fenêtre de compte (page d'arrivée ou rue) a pu le changer entre-temps. */
+    relire() {
+      const garde = stockage.lire();
+      for (const adresse of Object.keys(comptes)) delete comptes[adresse];
+      Object.assign(comptes, comptesGardes(garde));
+      etat.user = garde?.connecte ? garde.user : null;
+      etat.avatar = { ...AVATAR_PAR_DEFAUT, ...(garde?.avatar ?? {}) };
+      etat.avatarRegle = garde?.regle ?? Boolean(garde?.connecte);
+    },
     /**
      * Ouvre la fenêtre sur 'compte' ou 'avatar'. `apres({ user, avatar, avatarRegle })` est appelé quand la personne a fini.
      * 'compte' (comme les anciens 'connexion' et 'creation') : le panneau du compte si on est connecté, sinon l'adresse à donner.

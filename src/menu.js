@@ -1,5 +1,4 @@
 import { creerCompte } from './boutik/compte.js';
-import { CLE_MESSAGE } from './accueil.js';
 import { voiler } from './boutik/transition.js';
 import { picto } from './pictos.js';
 import { BOUTIQUES_DE_BASE } from './produits.js';
@@ -29,7 +28,7 @@ function adresseAccueil() {
   return window.location.pathname + (style ? `?style=${encodeURIComponent(style)}` : '');
 }
 
-export function creerMenu({ surPause, surCompte, surGuide, annoncer }) {
+export function creerMenu({ surPause, surCompte, surGuide, annoncer, surQuitter }) {
   const menu = document.querySelector('#menu');
   const blocCompte = menu.querySelector('#menu-compte');
   const tactile = window.matchMedia('(pointer: coarse)').matches;
@@ -106,21 +105,31 @@ export function creerMenu({ surPause, surCompte, surGuide, annoncer }) {
     pause();
   }
 
-  // Retour à la page d'arrivée : le rideau de carrés se pose, puis la page repart du début.
-  // Le panier est gardé le temps de la visite (voir interface.js).
-  async function quitter() {
+  // Retour à la page d'arrivée. Le site n'est pas rechargé : la page est restée là, sous la rue, il n'y a rien à attendre.
+  // Le rideau de carrés ne sert qu'à passer de la rue en 3D à la page ; depuis la liste des marques, le retour est immédiat.
+  // `message` : une phrase à dire en arrivant (« Vous êtes déconnecté. »).
+  let depart = false;
+  async function quitter(message = '') {
+    if (depart) return;
+    depart = true;
     if (menu.open) menu.close();
-    document.body.dataset.boutikTransition = '';
-    await voiler();
+    let voile = null;
+    if (document.body.dataset.mode === '3d') {
+      document.body.dataset.boutikTransition = '';
+      document.body.dataset.titre = ''; // la rue se fige sous le rideau (voir la boucle de src/main.js)
+      voile = await voiler();
+    }
     history.replaceState(null, '', adresseAccueil());
-    window.location.reload();
+    surQuitter?.(message);
+    await voile?.lever();
+    delete document.body.dataset.boutikTransition;
+    depart = false;
   }
 
   // Se déconnecter dans la rue ramène à la page d'arrivée, qui dit « Vous êtes déconnecté » (voir src/accueil.js).
   window.addEventListener('boutik:deconnexion', () => {
     if (document.querySelector('#accueil').dataset.ferme === undefined) return; // on y est déjà
-    try { sessionStorage.setItem(CLE_MESSAGE, 'Vous êtes déconnecté.'); } catch { /* navigation privée : sans message */ }
-    quitter();
+    quitter('Vous êtes déconnecté.');
   });
 
   menu.addEventListener('click', (event) => {
@@ -142,6 +151,13 @@ export function creerMenu({ surPause, surCompte, surGuide, annoncer }) {
     ouvrir,
     ouvrirCompte,
     quitter,
+    /** À chaque entrée dans le monde : le compte relit ce que la page d'arrivée a pu changer. */
+    rafraichir() {
+      if (!compte) return;
+      compte.relire();
+      afficherCompte();
+      surCompte?.();
+    },
     get connecte() { return connecte(); },
     /** Vrai quand la personne a donné ses mesures (avec ou sans compte) : le site peut alors conseiller une taille. */
     get avatarPret() { return leCompte().etat.avatarRegle; },

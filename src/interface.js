@@ -34,7 +34,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   let minuterieAide = 0;
   const apercu = MARQUES.find((b) => b.id === idApercu()) ?? null;
   // La marque sur laquelle le site s'ouvre directement : celle de l'aperçu, ou celle de l'adresse (?marque=).
-  const marqueDirecte = apercu ?? MARQUES.find((b) => b.id === idMarqueDemandee()) ?? null;
+  let marqueDirecte = apercu ?? MARQUES.find((b) => b.id === idMarqueDemandee()) ?? null;
 
   const fiche = $('#fiche');
   const panneauPanier = $('#panier');
@@ -79,6 +79,15 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
       $('#panier-compte').hidden = menu.connecte; // l'offre de compte de la confirmation n'a plus lieu d'être
     },
     annoncer: (message) => annoncer(message, 5000),
+    // Retour à la page d'arrivée : tout se range, la page revient par-dessus, et le monde 3D attend derrière, à l'arrêt.
+    surQuitter: (message) => {
+      panneaux.forEach(fermer);
+      masquerAide();
+      delete document.body.dataset.entre;
+      marqueDirecte = null; // l'adresse ne demande plus de marque : la version simple rouvre sur la liste
+      accueil.rouvrir(message);
+      changerMode('3d'); // la page d'arrivée est revenue : `surMode` coupe les commandes et le son du monde
+    },
   });
   $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
   $('#ouvrir-avatar').addEventListener('click', () => menu.ouvrirCompte('avatar')); // l'avatar se règle sans compte
@@ -105,6 +114,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     // `detail` vaut { user, avatar, simpleMode, boutique } : le compte, l'avatar et la boutique choisie pour commencer.
     surEntrer: (detail) => {
       document.body.dataset.entre = '';
+      menu.rafraichir();
       if (sans3d()) {
         // Pas de 3D sur cet appareil : on ouvre le catalogue à la place.
         changerMode('catalogue');
@@ -115,6 +125,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     },
     surClassique: () => {
       document.body.dataset.entre = '';
+      menu.rafraichir();
       changerMode('catalogue');
       if (marqueDirecte) vueCatalogue.montrerBoutique(marqueDirecte.id);
     },

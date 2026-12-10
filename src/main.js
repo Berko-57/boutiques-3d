@@ -274,6 +274,7 @@ if (renderer) {
       realisme.rendre(timer.getElapsed(), controles.position);
       return;
     }
+    if (document.body.dataset.titre !== undefined) return; // on est revenu à la page d'arrivée : la rue attend
     const enMouvement = controles.actualiser(dt);
     // En mode réaliste, le vent ne s'arrête pas : une image à chaque passage. Sinon, seulement quand quelque chose change.
     if (!enMouvement && !aRedessiner && !realisme.anime && !interlocuteur) return;

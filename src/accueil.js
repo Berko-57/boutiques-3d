@@ -98,16 +98,9 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     zoneEtat.hidden = false;
     minuterieEtat = setTimeout(() => { zoneEtat.hidden = true; }, 7000);
   }
-  // Un message laissé par la page d'avant (on s'est déconnecté dans la rue, et le site a ramené ici).
-  try {
-    const laisse = sessionStorage.getItem(CLE_MESSAGE);
-    sessionStorage.removeItem(CLE_MESSAGE);
-    if (laisse) annoncer(laisse);
-  } catch { /* navigation privée : pas de message */ }
   // Déconnexion depuis cette page : on y reste, en haut, avec le message.
   window.addEventListener('boutik:deconnexion', () => {
     if (accueil.dataset.ferme !== undefined) return; // dans la rue : c'est le menu qui ramène ici (src/menu.js)
-    try { sessionStorage.removeItem(CLE_MESSAGE); } catch { /* rien à effacer */ }
     enHaut();
     annoncer('Vous êtes déconnecté.');
   });
@@ -236,6 +229,12 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   }
 
   accueil.addEventListener('click', (e) => {
+    // Le logo : on est déjà sur la page, il ramène en haut tout de suite, sans rien recharger.
+    if (e.target.closest('#bk-logo')) {
+      e.preventDefault();
+      enHaut();
+      return;
+    }
     if (e.target.closest('button, a, summary')) sons?.tic(); // un « tic » discret sur les boutons et les liens de la page
     const posture = e.target.closest('[data-posture]')?.dataset.posture;
     if (posture) return void compte.modifierAvatar({ posture });
@@ -299,14 +298,26 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     accueil.inert = true;
   }
 
+  // Retour depuis la rue ou la liste des marques : la page revient telle quelle, en haut, sans rien recharger.
+  // `message` : une phrase à dire en arrivant (« Vous êtes déconnecté. »).
+  function rouvrir(message = '') {
+    for (const animation of accueil.getAnimations()) animation.cancel(); // le fondu de sortie de la version simple
+    delete accueil.dataset.ferme;
+    accueil.inert = false;
+    document.body.dataset.titre = '';
+    compte.relire(); // le compte ou le personnage ont pu changer dans la rue
+    afficherCompte();
+    enHaut();
+    if (message) annoncer(message);
+    $('#bk-depart .bk-bouton')?.focus({ preventScroll: true }); // le clavier repart du bouton principal
+  }
+
   return {
     fermer,
+    rouvrir,
     get ferme() { return accueil.dataset.ferme !== undefined; },
     get compte() { return compte.etat; },
   };
 }
-
-// Un message à montrer à la prochaine arrivée sur cette page (gardé le temps de l'onglet).
-export const CLE_MESSAGE = 'boutik.message';
 
 const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
