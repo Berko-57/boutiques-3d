@@ -9,8 +9,8 @@ Deux temps :
 - Les fichiers bruts vont dans ~/Sites/boutik-essais/sons-bruts/. Un son déjà là n'est jamais redemandé :
   pour le refaire, effacer son fichier brut. `generer` affiche les crédits dépensés.
 - `monter` a besoin de ffmpeg (~/reel/bin/ffmpeg sur ce Mac) et de numpy.
-- Les voix des vendeurs parlent « en yaourt » : des syllabes qui ne veulent rien dire, dites par deux voix
-  d'origine d'ElevenLabs. Aucun texte du site n'est envoyé.
+- Les vendeurs parlent « en yaourt », lettre par lettre : on enregistre une syllabe par lettre, dite par deux voix
+  d'origine d'ElevenLabs, et le site les enchaîne vite et aigu. Aucun texte du site n'est envoyé.
 """
 import json, os, sys, time, urllib.request, urllib.error
 
@@ -22,14 +22,14 @@ FF = os.path.expanduser('~/reel/bin/ffmpeg')
 API = 'https://api.elevenlabs.io'
 
 VOIX = {'femme': 'cgSgspJ2msm6clMCkdW9', 'homme': 'bIHbv24MWmeRgasZH58o'}  # Jessica et Will, voix d'origine
-YAOURT = {
-    'court-1': 'Balou mi !',
-    'court-2': 'Nomé talo ?',
-    'moyen-1': 'Pira lumé tako, sibou ranelle.',
-    'moyen-2': 'Ovi katou, mélina soupé rado !',
-    'long-1': 'Mélo tarin souka, pavi nolé doubi. Fétou lami rosé, kané ?',
-    'long-2': 'Tibou ravané, solime kito pradou. Néla foumi, darossé lunéa.',
+# Les vendeurs parlent lettre par lettre : chaque lettre du texte déclenche une courte syllabe, jouée vite et aiguë
+# (voir `parler` dans src/sons.js). Une syllabe par lettre, dite une fois par chaque voix.
+SYLLABES = {
+    'a': 'A !', 'e': 'Eu !', 'é': 'É !', 'i': 'I !', 'o': 'O !', 'u': 'U !',
+    'b': 'Ba !', 'c': 'Ko !', 'd': 'Di !', 'f': 'Fa !', 'g': 'Gou !', 'j': 'Ji !', 'k': 'Ké !', 'l': 'Lo !', 'm': 'Mi !',
+    'n': 'Na !', 'p': 'Pou !', 'q': 'Ku !', 'r': 'Ro !', 's': 'Si !', 't': 'Ta !', 'v': 'Vé !', 'w': 'Wa !', 'x': 'Xi !', 'z': 'Zo !',
 }
+NOM_LETTRE = {'é': 'e-aigu'}  # pour les noms de fichiers
 
 # nom du fichier brut -> (genre de demande, réglages)
 SONS = {
@@ -51,10 +51,9 @@ SONS['pas-rue'] = ('bruit', {'text': 'Slow steady footsteps, one person walking 
 SONS['pas-boutique'] = ('bruit', {'text': 'Slow steady footsteps, one person walking in sneakers on a wooden shop floor indoors, close microphone, '
                                           'dry, isolated, clear separate steps, no background noise', 'duration_seconds': 6, 'prompt_influence': 0.7})
 for genre, voix in VOIX.items():
-    for nom, texte in YAOURT.items():
-        SONS[f'voix-{genre}-{nom}'] = ('voix', {'voix': voix, 'text': texte, 'model_id': 'eleven_flash_v2_5', 'language_code': 'fr',
-                                                'voice_settings': {'stability': 0.35, 'similarity_boost': 0.75, 'style': 0.35, 'speed': 1.12}})
-
+    for lettre, texte in SYLLABES.items():
+        SONS[f'syllabe-{genre}-{NOM_LETTRE.get(lettre, lettre)}'] = ('voix', {'voix': voix, 'text': texte, 'model_id': 'eleven_flash_v2_5', 'language_code': 'fr',
+                                                                      'voice_settings': {'stability': 0.6, 'similarity_boost': 0.75, 'style': 0.1, 'speed': 1.0}})
 
 def cle():
     for ligne in open(os.path.expanduser('~/.config/elevenlabs/cle.env')):
@@ -109,6 +108,6 @@ if __name__ == '__main__':
         generer(sys.argv[2:])
     elif len(sys.argv) > 1 and sys.argv[1] == 'monter':
         from sons_montage import monter  # voir outils/sons_montage.py
-        monter(SONS, BRUTS, SORTIE, LISTE, FF)
+        monter(SONS, BRUTS, SORTIE, LISTE, FF, SYLLABES, NOM_LETTRE)
     else:
         print(__doc__)

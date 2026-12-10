@@ -32,11 +32,10 @@ let interlocuteur = null; // la personne à qui l'on parle : tant qu'elle parle,
 
 // Les sons du monde (musique, ambiance, pas, voix des vendeurs) : ils ne jouent que dans la rue en 3D.
 const sons = creerSons();
-// La voix d'une personne de boutique : courte, moyenne ou longue, selon ce qu'elle vient de dire.
-const direEnYaourt = (idBoutique, texte = '', doux = false) => {
+// La voix d'une personne de boutique : elle « dit » le texte en yaourt, une petite syllabe par lettre.
+const direEnYaourt = (idBoutique, texte, doux = false) => {
   const lieu = mondeCharge?.lieux.find((l) => l.id === idBoutique);
-  if (!lieu?.vendeur) return;
-  sons.voix({ id: idBoutique, personne: lieu.vendeur.personne ?? '', doux, longueur: texte.length < 40 ? 'court' : texte.length < 170 ? 'moyen' : 'long' });
+  if (lieu?.vendeur) sons.parler({ id: idBoutique, personne: lieu.vendeur.personne ?? '', texte, doux });
 };
 
 const ui = creerInterface({
@@ -222,7 +221,7 @@ if (renderer) {
     sons.lieu(Boolean(lieu));
     if (lieu) {
       sons.carillon();
-      if (lieu.vendeur && !interlocuteur) setTimeout(() => { if (lieuCourant === lieu && !interlocuteur) direEnYaourt(lieu.id, '', true); }, 700);
+      if (lieu.vendeur && !interlocuteur) setTimeout(() => { if (lieuCourant === lieu && !interlocuteur) direEnYaourt(lieu.id, 'Bonjour !', true); }, 700);
     }
     if (lieu) ui.annoncer(lieu.vendeur ? `${lieu.nom} · Vous pouvez parler ${lieu.vendeur.appel}` : lieu.nom, 5000);
   }

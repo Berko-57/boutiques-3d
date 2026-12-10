@@ -27,7 +27,8 @@ import { logoMarque } from './logo-marque.js';
 // Quand on entre : le HUD s'efface, la planète grossit, l'écran de transition revient, puis s'ouvre sur la rue.
 // Chaque changement d'avatar est aussi annoncé par l'évènement `boutik:avatar`, pour l'habiller dans la rue.
 
-export function creerAccueil({ surEntrer, surClassique }) {
+// `sons` : les sons du site (src/sons.js). Ici, seulement un « tic » sur les boutons et l'envol vers la rue.
+export function creerAccueil({ surEntrer, surClassique, sons }) {
   const accueil = document.querySelector('#accueil');
   const tactile = window.matchMedia('(pointer: coarse)').matches;
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -186,7 +187,8 @@ export function creerAccueil({ surEntrer, surClassique }) {
       delete document.body.dataset.titre;
       surClassique(detail);
     } else {
-      // 1. Tout le HUD s'efface : il ne reste que la planète, qui grossit.
+      // 1. Tout le HUD s'efface : il ne reste que la planète, qui grossit (avec un souffle qui monte).
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) sons?.envol();
       replier();
       await scene3D?.grossir();
       // 2. L'écran de transition revient, comme à l'arrivée sur le site : les carrés et le logo.
@@ -216,6 +218,7 @@ export function creerAccueil({ surEntrer, surClassique }) {
   $('#entrer-classique').addEventListener('click', () => entrer({ simpleMode: true }));
 
   accueil.addEventListener('click', (e) => {
+    if (e.target.closest('button, a')) sons?.tic(); // un « tic » discret sur les boutons et les liens de la page
     const posture = e.target.closest('[data-posture]')?.dataset.posture;
     if (posture) {
       compte.modifierAvatar({ posture });

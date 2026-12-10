@@ -17,67 +17,65 @@
   },
   "voix": {
     "femme": {
-      "court": [
-        {
-          "fichier": "voix-femme-court-1.mp3",
-          "duree": 0.54
-        },
-        {
-          "fichier": "voix-femme-court-2.mp3",
-          "duree": 0.53
-        }
-      ],
-      "long": [
-        {
-          "fichier": "voix-femme-long-1.mp3",
-          "duree": 3.75
-        },
-        {
-          "fichier": "voix-femme-long-2.mp3",
-          "duree": 4.06
-        }
-      ],
-      "moyen": [
-        {
-          "fichier": "voix-femme-moyen-1.mp3",
-          "duree": 1.55
-        },
-        {
-          "fichier": "voix-femme-moyen-2.mp3",
-          "duree": 1.31
-        }
+      "fichier": "voix-femme.mp3",
+      "case": 0.4,
+      "lettres": [
+        "a",
+        "e",
+        "é",
+        "i",
+        "o",
+        "u",
+        "b",
+        "c",
+        "d",
+        "f",
+        "g",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "v",
+        "w",
+        "x",
+        "z"
       ]
     },
     "homme": {
-      "court": [
-        {
-          "fichier": "voix-homme-court-1.mp3",
-          "duree": 0.65
-        },
-        {
-          "fichier": "voix-homme-court-2.mp3",
-          "duree": 0.58
-        }
-      ],
-      "long": [
-        {
-          "fichier": "voix-homme-long-1.mp3",
-          "duree": 5.6
-        },
-        {
-          "fichier": "voix-homme-long-2.mp3",
-          "duree": 4.28
-        }
-      ],
-      "moyen": [
-        {
-          "fichier": "voix-homme-moyen-1.mp3",
-          "duree": 1.87
-        },
-        {
-          "fichier": "voix-homme-moyen-2.mp3",
-          "duree": 1.93
-        }
+      "fichier": "voix-homme.mp3",
+      "case": 0.4,
+      "lettres": [
+        "a",
+        "e",
+        "é",
+        "i",
+        "o",
+        "u",
+        "b",
+        "c",
+        "d",
+        "f",
+        "g",
+        "j",
+        "k",
+        "l",
+        "m",
+        "n",
+        "p",
+        "q",
+        "r",
+        "s",
+        "t",
+        "v",
+        "w",
+        "x",
+        "z"
       ]
     }
   },

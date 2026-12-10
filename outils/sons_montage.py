@@ -8,7 +8,9 @@ Ce qui est fait, et pourquoi :
 - les deux boucles finissent par un court rappel de leur début : le décodage d'un mp3 décale le son de quelques
   millièmes de seconde, et ce rappel rend le raccord insensible à ce décalage ;
 - les pas : la marche brute est découpée pas par pas, on garde les plus nets ;
-- les voix : silences coupés, même niveau pour toutes.
+- les voix : une syllabe par lettre. Chacune est coupée à son attaque, raccourcie, mise au même niveau, puis toutes
+  sont rangées dans un seul fichier par voix, une case de 0,4 seconde par lettre (le site retrouve chaque attaque
+  en lisant le fichier : voir `parler` dans src/sons.js).
 """
 import json, os, subprocess, tempfile, wave
 import numpy as np
@@ -119,7 +121,20 @@ def sans_silences(x, marge=0.02):
     return x[max(0, int(actif[0] * 0.005 * SR) - int(marge * SR)):min(len(x), int((actif[-1] + 1) * 0.005 * SR) + int(marge * 2 * SR))]
 
 
-def monter(sons, bruts, sortie, liste, ff):
+CASE = 0.4  # secondes par lettre dans le fichier d'une voix
+
+
+def syllabe(x):
+    """Le début d'une syllabe : de son attaque à un quart de seconde plus loin, à un niveau commun."""
+    env = enveloppe(x, 0.002)
+    depart = int(np.argmax(env > env.max() * 0.1)) * 0.002
+    morceau = x[max(0, int(depart * SR) - int(0.004 * SR)):][:int(0.25 * SR)]
+    coeur = morceau[:int(0.14 * SR)]
+    morceau = morceau * (0.16 / max(float(np.sqrt((coeur ** 2).mean())), 1e-6))  # même force pour toutes
+    return fondus(np.clip(morceau, -0.9, 0.9), 0.002, 0.05)
+
+
+def monter(sons, bruts, sortie, liste, ff, syllabes, nom_lettre):
     os.makedirs(sortie, exist_ok=True)
     brut = lambda nom: os.path.join(bruts, nom + '.mp3')
     poids = 0
@@ -142,13 +157,15 @@ def monter(sons, bruts, sortie, liste, ff):
             fiche['pas'][sol].append(nom)
         print(f'pas ({sol}) : {len(fiche["pas"][sol])} gardés')
 
-    for nom in sorted(sons):
-        if not nom.startswith('voix-'):
-            continue
-        _, genre, longueur, _ = nom.split('-')
-        voix = fondus(niveau(sans_silences(lire(ff, brut(nom), 1)), -3), 0.005, 0.03)
-        poids += ecrire(ff, voix, os.path.join(sortie, nom + '.mp3'), '64k')
-        fiche['voix'].setdefault(genre, {}).setdefault(longueur, []).append({'fichier': nom + '.mp3', 'duree': round(len(voix) / SR, 2)})
+    for genre in ('femme', 'homme'):
+        lettres = list(syllabes)
+        planche = np.zeros((int(CASE * SR) * len(lettres), 1), dtype=np.float32)
+        for i, lettre in enumerate(lettres):
+            son = syllabe(lire(ff, brut(f'syllabe-{genre}-{nom_lettre.get(lettre, lettre)}'), 1))
+            depart = i * int(CASE * SR) + int(0.08 * SR)
+            planche[depart:depart + len(son)] = son
+        poids += ecrire(ff, planche, os.path.join(sortie, f'voix-{genre}.mp3'), '96k')
+        fiche['voix'][genre] = {'fichier': f'voix-{genre}.mp3', 'case': CASE, 'lettres': lettres}
 
     for nom in ('carillon', 'commande'):
         son = fondus(niveau(sans_silences(lire(ff, brut(nom), 1), 0.01), -4), 0.002, 0.08)

@@ -1,5 +1,6 @@
 import { BOUTIQUES, prixFormate } from './produits.js';
 import { picto } from './pictos.js';
+import { rythmeParole } from './sons.js';
 
 // La discussion avec la personne qui tient une boutique.
 //
@@ -98,21 +99,65 @@ export function creerDiscussion({ surVoirProduit, surCatalogue, surParole }) {
   const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let boutique = null;
   let tour = 0; // change à chaque ouverture : une réponse en retard n'arrive pas dans une autre discussion
+  let finirEcriture = null; // tant qu'une réponse s'écrit : de quoi l'afficher d'un coup
+
+  // La réponse de la personne s'écrit lettre par lettre, au rythme de sa voix (src/sons.js). La bulle prend sa place
+  // tout de suite : le texte à venir est déjà là, invisible. Un lecteur d'écran reçoit le texte entier, une seule fois.
+  function ecrire(paragraphe, texte, apres) {
+    finirEcriture?.();
+    const entier = Object.assign(document.createElement('span'), { className: 'bk-masque', textContent: texte });
+    const ecrit = document.createElement('span');
+    const aVenir = document.createElement('span');
+    aVenir.style.visibility = 'hidden';
+    ecrit.setAttribute('aria-hidden', 'true');
+    aVenir.setAttribute('aria-hidden', 'true');
+    aVenir.textContent = texte;
+    paragraphe.append(entier, ecrit, aVenir);
+    const pas = rythmeParole(texte);
+    const depart = performance.now();
+    let fini = false;
+    const finir = () => {
+      if (fini) return;
+      fini = true;
+      finirEcriture = null;
+      paragraphe.textContent = texte;
+      apres();
+    };
+    const avancer = () => {
+      if (fini) return;
+      const lettres = Math.floor((performance.now() - depart) / pas);
+      if (lettres >= texte.length) return finir();
+      ecrit.textContent = texte.slice(0, lettres);
+      aVenir.textContent = texte.slice(lettres);
+      requestAnimationFrame(avancer);
+    };
+    finirEcriture = finir;
+    requestAnimationFrame(avancer);
+  }
 
   function ajouter(auteur, { texte, produits = [], catalogue = false }) {
     const bulle = document.createElement('li');
     bulle.className = `bulle ${auteur}`;
     const paragraphe = document.createElement('p');
-    paragraphe.textContent = texte; // jamais de HTML venu de ce qu'on a écrit
+    const parle = auteur === 'vendeur' && !reduit; // sans animation demandée : le texte est là d'un coup
+    if (!parle) paragraphe.textContent = texte; // jamais de HTML venu de ce qu'on a écrit
     bulle.append(paragraphe);
+    let actions = null;
     if (produits.length || catalogue) {
-      const actions = document.createElement('div');
+      actions = document.createElement('div');
+      actions.hidden = parle; // les boutons arrivent quand la phrase est finie
       actions.className = 'bulle-actions';
       actions.innerHTML = produits.map((p) => `<button type="button" class="bk-lien" data-voir="${p.id}">${picto('oeil', { taille: 20 })}Voir ${p.nom}</button>`).join('')
         + (catalogue ? `<button type="button" class="bk-lien" data-catalogue>${picto('liste', { taille: 20 })}Ouvrir le catalogue de la boutique</button>` : '');
       bulle.append(actions);
     }
     fil.append(bulle);
+    if (parle) {
+      ecrire(paragraphe, texte, () => {
+        if (actions) actions.hidden = false;
+        panneau.scrollTo({ top: panneau.scrollHeight, behavior: 'smooth' });
+      });
+    }
     if (auteur === 'vendeur') surParole?.(boutique.id, texte);
     panneau.scrollTo({ top: panneau.scrollHeight, behavior: reduit ? 'auto' : 'smooth' });
   }
@@ -138,6 +183,7 @@ export function creerDiscussion({ surVoirProduit, surCatalogue, surParole }) {
   });
   fil.addEventListener('click', (event) => {
     const voir = event.target.closest('[data-voir]');
+    if (finirEcriture && event.target.closest('.bulle.vendeur')) finirEcriture(); // toucher la bulle : tout le texte, tout de suite
     if (voir) surVoirProduit(voir.dataset.voir);
     else if (event.target.closest('[data-catalogue]')) surCatalogue(boutique.id);
   });
@@ -148,6 +194,7 @@ export function creerDiscussion({ surVoirProduit, surCatalogue, surParole }) {
     commencer(idBoutique) {
       boutique = BOUTIQUES.find((b) => b.id === idBoutique);
       tour += 1;
+      finirEcriture?.();
       panneau.querySelector('#discussion-boutique').textContent = boutique.nom;
       panneau.querySelector('#discussion-nom').textContent = boutique.vendeur.nom;
       fil.replaceChildren();

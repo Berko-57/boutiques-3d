@@ -101,6 +101,7 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
 
   // --- Page d'arrivée (voir accueil.js) ---
   const accueil = creerAccueil({
+    sons,
     // `detail` vaut { user, avatar, simpleMode, boutique } : le compte, l'avatar et la boutique choisie pour commencer.
     surEntrer: (detail) => {
       document.body.dataset.entre = '';
