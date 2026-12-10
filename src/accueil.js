@@ -1,4 +1,5 @@
 import './boutik/charte.css';
+import './boutik/sections.css';
 import './accueil.css';
 import { BOUTIQUES, BOUTIQUES_DE_BASE, CATALOGUE, PRODUITS } from './produits.js';
 import { creerBureau } from './commerce.js';
@@ -7,7 +8,8 @@ import { icone } from './boutik/icones.js';
 import { apercuAvatar } from './boutik/avatar.js';
 import { creerCompte } from './boutik/compte.js';
 import { voiler } from './boutik/transition.js';
-import { titreMotParMot, entrerEnScene } from './boutik/mouvement.js';
+import { titreMotParMot, entrerEnScene, glisserAuDefilement } from './boutik/mouvement.js';
+import { adoucirDefilement } from './boutik/defilement.js';
 import { logoMarque } from './logo-marque.js';
 import { poserPictos } from './pictos.js';
 import { svgVetement } from './formes.js';
@@ -17,9 +19,10 @@ import { conseillerTaille } from './tailles.js';
 // morphologie, pour ne plus se tromper de taille.
 // Premier écran : le titre, le bouton vert (« Créer mon personnage », ou « Découvrir les boutiques » quand il est déjà créé),
 // et à côté l'essai : le personnage en 3D (celui de la rue, src/avatar-3d.js), un vêtement et sa taille conseillée.
-// Plus bas, quand on fait défiler : le problème, les trois étapes, les boutiques (on peut entrer directement dans
-// l'une d'elles), les questions fréquentes. Les commerçants ont leur page à part (commercants/).
-// Son HTML est le bloc « accueil » à la fin de index.html, ses styles sont dans accueil.css.
+// Plus bas, quand on fait défiler : le problème, les trois étapes montrées par des captures du site, les devantures
+// des boutiques (on peut entrer directement dans l'une d'elles), les questions fréquentes, la rue en grand.
+// Les commerçants ont leur page à part (commercants/).
+// Son HTML est le bloc « accueil » à la fin de index.html, ses styles sont dans accueil.css et boutik/sections.css.
 // La charte (couleurs, polices, boutons, champs) est dans boutik/charte.css.
 //
 // Les chiffres affichés viennent de produits.js : ils changent tout seuls quand on ajoute une boutique ou un article.
@@ -37,6 +40,8 @@ import { conseillerTaille } from './tailles.js';
 
 // Les vêtements que le personnage essaie sur la page : trois hauts des boutiques d'exemple (jamais Sity, vraie marque).
 const A_ESSAYER = ['colette-pull', 'minuit-sweat', 'air-coupe-vent'];
+// Les boutiques dont la devanture a été photographiée dans la rue (public/arrivee/devanture-<id>.jpg).
+const DEVANTURES = new Set(['sity', 'maison-colette', 'bleu-minuit', 'grand-air']);
 const CLE_VU = 'boutik.vu'; // « oui » : ce navigateur a déjà vu l'écran de chargement à la planète
 
 // `sons` : les sons du site (src/sons.js). Ici, seulement un « tic » sur les boutons et l'envol vers la rue.
@@ -50,8 +55,8 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   accueil.querySelectorAll('[data-icone]').forEach((el) => { el.outerHTML = icone(el.dataset.icone); });
   poserPictos(accueil);
   $('#consigne').textContent = tactile
-    ? 'Dans la rue, touchez le sol pour avancer.'
-    : 'Dans la rue, cliquez sur le sol pour avancer.';
+    ? 'Dans le village, touchez le sol pour avancer.'
+    : 'Dans le village, cliquez sur le sol pour avancer.';
 
   // Tant que la page d'arrivée est là, la rue 3D derrière ne se dessine pas (voir main.js) : une seule scène à la fois.
   document.body.dataset.titre = '';
@@ -59,30 +64,34 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   // --- Le mouvement de la page (src/boutik/mouvement.js) ---
   // Le titre arrive mot par mot quand la page se montre (voir `montrer`, plus bas).
   const jouerTitre = titreMotParMot($('#bk-titre'));
-  // Le bandeau qui défile sous le premier écran : les marques indépendantes françaises et les trois étapes, répétés (deux groupes égaux, pour boucler sans saut).
-  const groupe = `<span class="bk-bandeau-groupe">${['Marques indépendantes françaises', 'Créez votre personnage', 'Essayez dans les boutiques', 'Commandez la bonne taille']
-    .map((phrase) => `<span>${phrase}</span><i></i>`).join('').repeat(3)}</span>`;
-  $('#bk-bandeau').innerHTML = `<div class="bk-bandeau-piste">${groupe}${groupe}</div>`;
   const infos = $('#bk-infos');
 
   // --- Les boutiques : chacune est un bouton, qui fait entrer directement chez elle ---
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
-  $('#bk-chiffres').textContent = `${pluriel(BOUTIQUES.length, 'boutique')} dans la rue, ${pluriel(PRODUITS.length, 'article')}.`;
+  $('#bk-chiffres').textContent = `${pluriel(BOUTIQUES.length, 'boutique')} dans le village, ${pluriel(PRODUITS.length, 'article')}.`;
+  // Sa devanture, telle qu'on la voit dans la rue. Une boutique ouverte ou modifiée par son commerçant n'a pas été
+  // photographiée : elle montre son logo sur sa couleur.
+  const vue = (b) => (DEVANTURES.has(b.id) && BOUTIQUES_DE_BASE.includes(b)
+    ? `<img class="bk-boutique-vue" src="${import.meta.env.BASE_URL}arrivee/devanture-${b.id}.jpg" width="720" height="900" loading="lazy" alt="">`
+    : `<span class="bk-boutique-vue bk-boutique-plaque" style="background:${b.plaque ?? 'var(--bk-bleu-nuit)'}">${logoMarque(b)}</span>`);
   $('#bk-boutiques').innerHTML = BOUTIQUES.map((b) => `
     <li><button type="button" class="bk-boutique" data-boutique="${b.id}">
-      ${logoMarque(b)}
+      ${vue(b)}
       <span class="bk-boutique-texte"><span class="bk-boutique-nom">${echapper(b.nom)}</span><span class="bk-boutique-genre">${echapper(b.genre.split('·')[0].trim())}</span></span>
       <span class="bk-boutique-entrer">Entrer${icone('fleche-droite', { taille: 20 })}</span>
     </button></li>`).join('');
 
-  // Plus bas, chaque titre, chaque carte et chaque étape entre en scène quand on y arrive ; ceux d'une même rangée se suivent.
-  entrerEnScene(infos.querySelectorAll('.bk-bloc-tete, .bk-soucis > li, .bk-reponse, .bk-pas, .bk-pas > li, #bk-boutiques > li, .bk-bloc > .bk-aide, .bk-questions > details, .bk-pro, .bk-fin-titre, .bk-fin-chapo, #bk-depart-fin'));
+  // Plus bas, les titres, les lignes et les devantures entrent en scène quand on y arrive ; ceux d'une même rangée se suivent.
+  // Les trois étapes, elles, s'empilent au défilement (classe bk-pile, src/boutik/sections.css) : rien à animer ici.
+  entrerEnScene(infos.querySelectorAll('.bk-h2, .bk-lignes > li, .bk-reponse, #bk-boutiques > li, .bk-questions > details, .bk-fin-carton'));
+  glisserAuDefilement($('#bk-avis'), accueil); // les avis glissent sur le côté pendant que la page défile
 
   // --- La page s'ouvre toujours tout en haut ---
   // Sans cela, un retour depuis la rue (« Quitter le monde », déconnexion) peut rouvrir la page là où on l'avait
   // laissée : le navigateur se souvient du défilement, et d'une ancre restée dans l'adresse.
   try { history.scrollRestoration = 'manual'; } catch { /* vieux navigateur : tant pis */ }
-  const enHaut = () => accueil.scrollTo({ top: 0, behavior: 'instant' });
+  const defilement = adoucirDefilement(accueil, $('#bk-ecran')); // la molette fait glisser la page (Lenis)
+  const enHaut = () => defilement.scrollTo(0, { immediate: true, force: true });
   if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
   enHaut();
   window.addEventListener('pageshow', () => { if (accueil.dataset.ferme === undefined) enHaut(); });

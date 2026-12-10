@@ -139,7 +139,7 @@ export function creerCatalogue({ visuel, surOuvrir, surVisiter }) {
         </fieldset>
       </div>
       ${boutique.sansLocal
-    ? '<p class="catalogue-bientot">Cette boutique vient d’ouvrir sur Boutik. Tous les locaux de la rue sont pris : elle s’y installera dès qu’une place se libère.</p>'
+    ? '<p class="catalogue-bientot">Cette boutique vient d’ouvrir sur Boutik. Tous les locaux du village sont pris : elle s’y installera dès qu’une place se libère.</p>'
     : `<button type="button" class="bk-bouton fonce catalogue-visiter" data-visiter="${boutique.id}">${picto('cube')}Visiter en 3D</button>`}`;
   }
 

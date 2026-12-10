@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ouvrir sa boutique · Boutik, la rue des marques indépendantes françaises</title>
-  <meta name="description" content="Boutik, la rue en 3D des marques indépendantes françaises : ouvrez votre boutique, vos clients essaient vos vêtements sur un personnage à leur morphologie. Démo.">
+  <title>Ouvrir sa boutique · Boutik, le village des marques indépendantes françaises</title>
+  <meta name="description" content="Boutik, le village en 3D des marques indépendantes françaises : ouvrez votre boutique, vos clients essaient vos vêtements sur un personnage à leur morphologie. Démo.">
   <meta name="theme-color" content="#f3f3f1">
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23181d30'/%3E%3Cpath d='M9 13h14l-1.2 11H10.2z' fill='%23cff933'/%3E%3C/svg%3E">
@@ -19,7 +19,7 @@
        Tout mène au même geste : « Ouvrir ma boutique » (espace-boutique/#ouvrir).
        Le texte est ici ; src/commercants/page.js pose le logo et les icônes, reconnaît un commerçant déjà connecté,
        et met la page en mouvement (titre mot par mot, entrées au défilement, taux qui se comptent).
-       Styles : src/commercants/page.css et la charte (src/boutik/charte.css). Aucun chiffre inventé :
+       Styles : src/commercants/page.css, src/boutik/sections.css et la charte (src/boutik/charte.css). Aucun chiffre inventé :
        les seuls chiffres sont ceux de l'offre, donnés par l'équipe. -->
   <a class="pro-evitement" href="#pro-contenu">Aller au contenu</a>
   <header class="pro-entete">
@@ -34,130 +34,149 @@
     <!-- Premier écran : la promesse, le bouton vert, et une vraie boutique dans la rue. -->
     <section class="pro-hero" aria-labelledby="pro-titre">
       <div class="pro-hero-texte">
-        <p class="pro-surtitre">Pour les marques indépendantes françaises</p>
-        <h1 id="pro-titre">Ouvrez votre boutique <span class="pro-aplat mv-aplat">dans la rue Boutik.</span></h1>
-        <p class="pro-chapo">Boutik est la rue des marques indépendantes françaises. Vos clients créent un personnage à leur morphologie, essaient vos vêtements et commandent la bonne taille. Vous réglez tout vous-même, sans connaître la 3D.</p>
+        <p class="pro-marques">Pour les marques indépendantes françaises</p>
+        <h1 id="pro-titre">Ouvrez votre boutique <span class="pro-aplat mv-aplat">dans le village Boutik.</span></h1>
+        <p class="pro-chapo">Boutik est le village des marques indépendantes françaises. Vos clients créent un personnage à leur morphologie, essaient vos vêtements et commandent la bonne taille. Vous réglez tout vous-même, sans connaître la 3D.</p>
         <div class="pro-depart">
           <a class="bk-bouton principal pro-ouvrir" href="../espace-boutique/#ouvrir" data-ouvrir><span data-icone="boutique"></span><span>Ouvrir ma boutique</span></a>
           <a class="bk-lien" href="../espace-boutique/" data-deja>J'ai déjà une boutique : me connecter</a>
         </div>
       </div>
       <figure class="pro-hero-image">
-        <img src="/commercants/rue.jpg" width="1200" height="750" alt="Une boutique d'exemple dans la rue Boutik : sa devanture, son nom, une affiche sur toute une vitre et un présentoir devant la porte.">
-        <figcaption>Maison Colette, une boutique d'exemple, vue depuis la rue.</figcaption>
+        <img src="/commercants/rue.jpg" width="1200" height="750" alt="Une boutique d'exemple dans le village Boutik : sa devanture, son nom, une affiche sur toute une vitre et un présentoir devant la porte.">
+        <figcaption>Maison Colette, une boutique d'exemple, vue depuis l'allée du village.</figcaption>
       </figure>
     </section>
 
+    <!-- Plus bas : des bandes sur toute la largeur, aux fonds francs, alignées à gauche (src/boutik/sections.css). -->
+
     <!-- Ce que ça apporte. Des raisons, pas de chiffres. -->
-    <section class="pro-bloc" aria-labelledby="pro-apports-titre">
-      <div class="pro-bloc-tete">
-        <p class="pro-surtitre">Ce que ça vous apporte</p>
-        <h2 id="pro-apports-titre">Une vraie boutique, ouverte à ceux qui ne peuvent pas venir.</h2>
+    <section class="bk-bande bk-nuit bk-fonce" aria-labelledby="pro-apports-titre">
+      <div class="bk-cadre bk-deux">
+        <h2 class="bk-h2" id="pro-apports-titre">Ce que Boutik vous apporte</h2>
+        <ul class="bk-lignes">
+          <li><h3>Un village de marques indépendantes</h3><p>Boutik réunit des marques indépendantes françaises dans un même village. Les visiteurs y viennent pour découvrir des marques comme la vôtre.</p></li>
+          <li><h3>La bonne taille dès la commande</h3><p>Chaque article indique à votre client la taille qui lui va, d'après son personnage. C'est une raison de moins de vous renvoyer un colis.</p></li>
+          <li><h3>Une boutique à votre image</h3><p>Votre devanture, vos affiches, votre aménagement, votre vendeur : on entre chez vous comme dans votre magasin.</p></li>
+          <li><h3>Des clients qui ne peuvent pas venir jusqu'à vous</h3><p>Les personnes à mobilité réduite, ou qui manquent de temps, visitent votre boutique depuis chez elles.</p></li>
+        </ul>
       </div>
-      <ul class="pro-cartes">
-        <li><span class="pro-picto" aria-hidden="true"><span data-icone="repere"></span></span><h3>Une rue de marques indépendantes</h3><p>Boutik réunit des marques indépendantes françaises, dans une même rue. Les visiteurs y viennent pour découvrir des marques comme la vôtre.</p></li>
-        <li><span class="pro-picto" aria-hidden="true"><span data-picto="regle"></span></span><h3>La bonne taille dès la commande</h3><p>Chaque article indique à votre client la taille qui lui va, d'après son personnage. C'est une raison de moins de vous renvoyer un colis.</p></li>
-        <li><span class="pro-picto" aria-hidden="true"><span data-icone="boutique"></span></span><h3>Votre boutique, pas une ligne dans une liste</h3><p>Votre devanture, vos affiches, votre aménagement, votre vendeur : on entre chez vous comme dans votre magasin.</p></li>
-        <li><span class="pro-picto" aria-hidden="true"><span data-icone="accessibilite"></span></span><h3>Des clients que la rue ne vous amène pas</h3><p>Les personnes à mobilité réduite, ou qui manquent de temps, visitent votre boutique depuis chez elles.</p></li>
-      </ul>
     </section>
 
     <!-- Les étapes : le parcours « Ouvrir ma boutique », tel qu'il existe. -->
-    <section class="pro-bloc" aria-labelledby="pro-etapes-titre">
-      <div class="pro-bloc-tete">
-        <p class="pro-surtitre">Comment ça marche</p>
-        <h2 id="pro-etapes-titre">Cinq étapes, sans rien installer.</h2>
+    <section class="bk-bande" aria-labelledby="pro-etapes-titre">
+      <div class="bk-cadre bk-deux">
+        <h2 class="bk-h2 bk-reste" id="pro-etapes-titre">Ouvrir sa boutique, en cinq étapes</h2>
+        <!-- En pile : chaque fiche reste collée en haut de l'écran, la suivante la recouvre en laissant voir son titre (src/boutik/sections.css). -->
+        <ol class="bk-lignes bk-fiches">
+          <li><span class="bk-chiffre" aria-hidden="true">1</span><div><h3>Vérifiez votre entreprise</h3><p>Donnez votre numéro SIRET. Il est vérifié dans l'annuaire public des entreprises.</p></div></li>
+          <li><span class="bk-chiffre" aria-hidden="true">2</span><div><h3>Créez votre boutique</h3><p>Son nom, sa présentation, son logo, sa couleur.</p></div></li>
+          <li><span class="bk-chiffre" aria-hidden="true">3</span><div><h3>Ajoutez vos articles</h3><p>Le nom, le prix, les tailles, une photo.</p></div></li>
+          <li><span class="bk-chiffre" aria-hidden="true">4</span><div><h3>Aménagez-la</h3><p>Placez vos meubles sur un plan, puis collez vos affiches sur la devanture. La boutique en 3D se construit toute seule.</p></div></li>
+          <li><span class="bk-chiffre" aria-hidden="true">5</span><div><h3>Publiez</h3><p>Vous travaillez sur un brouillon. Rien n'est en ligne tant que vous n'avez pas choisi « Publier ».</p></div></li>
+        </ol>
       </div>
-      <ol class="pro-etapes">
-        <li><span class="pro-numero" aria-hidden="true">1</span><div><h3>Vérifiez votre entreprise</h3><p>Donnez votre numéro SIRET. Il est vérifié dans l'annuaire public des entreprises.</p></div></li>
-        <li><span class="pro-numero" aria-hidden="true">2</span><div><h3>Créez votre boutique</h3><p>Son nom, sa présentation, son logo, sa couleur.</p></div></li>
-        <li><span class="pro-numero" aria-hidden="true">3</span><div><h3>Ajoutez vos articles</h3><p>Le nom, le prix, les tailles, une photo.</p></div></li>
-        <li><span class="pro-numero" aria-hidden="true">4</span><div><h3>Aménagez-la</h3><p>Placez vos meubles sur un plan, puis collez vos affiches sur la devanture. La boutique en 3D se construit toute seule.</p></div></li>
-        <li><span class="pro-numero" aria-hidden="true">5</span><div><h3>Publiez</h3><p>Vous travaillez sur un brouillon. Rien n'est en ligne tant que vous n'avez pas choisi « Publier ».</p></div></li>
-      </ol>
     </section>
 
-    <!-- L'aperçu de l'outil : de vraies captures de l'Espace boutique, avec une boutique d'exemple. -->
-    <section class="pro-bloc" aria-labelledby="pro-outil-titre">
-      <div class="pro-bloc-tete">
-        <p class="pro-surtitre">Votre Espace boutique</p>
-        <h2 id="pro-outil-titre">Tout se règle au même endroit.</h2>
+    <!-- L'aperçu de l'outil : de vraies captures de l'Espace boutique, en grand, avec une boutique d'exemple. -->
+    <section class="bk-bande bk-mauve" aria-labelledby="pro-outil-titre">
+      <div class="bk-cadre">
+        <div class="bk-tete">
+          <h2 class="bk-h2" id="pro-outil-titre">Votre Espace boutique</h2>
+          <p>Tout se règle au même endroit. Captures faites avec Maison Colette, une boutique d'exemple.</p>
+        </div>
+        <ul class="bk-vues bk-pile">
+          <li>
+            <figure class="bk-vue-image"><img src="/commercants/articles.jpg" width="1200" height="750" loading="lazy" alt="L'écran « Articles » de l'Espace boutique : la liste des articles avec leur prix et leurs tailles."></figure>
+            <div class="bk-vue-texte"><h3>Vos articles</h3><p>Ajoutez, modifiez ou masquez un article en quelques secondes.</p></div>
+          </li>
+          <li>
+            <figure class="bk-vue-image"><img src="/commercants/amenagement.jpg" width="1200" height="750" loading="lazy" alt="L'écran « Aménagement » : le plan de la boutique, avec les meubles posés sur une grille."></figure>
+            <div class="bk-vue-texte"><h3>Votre aménagement</h3><p>Un plan, des meubles à poser. Le passage d'un fauteuil est vérifié pour vous.</p></div>
+          </li>
+          <li>
+            <figure class="bk-vue-image"><img src="/commercants/affiches.jpg" width="1200" height="750" loading="lazy" alt="La carte « Affiches de la devanture » : une affiche par vitre, au format choisi, et une affiche sur le présentoir."></figure>
+            <div class="bk-vue-texte"><h3>Vos affiches</h3><p>Une promotion, une nouveauté : sur vos vitres et sur le présentoir devant la porte.</p></div>
+          </li>
+        </ul>
       </div>
-      <ul class="pro-captures">
-        <li><figure><img src="/commercants/articles.jpg" width="1200" height="750" loading="lazy" alt="L'écran « Articles » de l'Espace boutique : la liste des articles avec leur prix et leurs tailles."><figcaption><b>Vos articles.</b> Ajoutez, modifiez ou masquez un article en quelques secondes.</figcaption></figure></li>
-        <li><figure><img src="/commercants/amenagement.jpg" width="1200" height="750" loading="lazy" alt="L'écran « Aménagement » : le plan de la boutique, avec les meubles posés sur une grille."><figcaption><b>Votre aménagement.</b> Un plan, des meubles à poser. Le passage d'un fauteuil est vérifié pour vous.</figcaption></figure></li>
-        <li><figure><img src="/commercants/affiches.jpg" width="1200" height="750" loading="lazy" alt="La carte « Affiches de la devanture » : une affiche par vitre, au format choisi, et une affiche sur le présentoir."><figcaption><b>Vos affiches.</b> Une promotion, une nouveauté : sur vos vitres et sur le présentoir devant la porte.</figcaption></figure></li>
-      </ul>
-      <p class="bk-aide">Captures de l'Espace boutique, avec Maison Colette, une boutique d'exemple.</p>
     </section>
 
     <!-- Le prix : l'offre donnée par l'équipe, et pourquoi elle est faite ainsi. -->
-    <section class="pro-bloc" aria-labelledby="pro-prix-titre">
-      <div class="pro-bloc-tete">
-        <p class="pro-surtitre">Le prix</p>
-        <h2 id="pro-prix-titre">Un fixe, et une part de vos ventes selon votre emplacement.</h2>
-      </div>
-      <div class="pro-prix">
-        <div class="pro-prix-carte">
-          <p class="pro-prix-chiffre">100 €<small> HT par mois</small></p>
-          <h3>Un abonnement fixe</h3>
-          <p>Il paie ce qui tourne tous les mois, que vous vendiez ou non : l'hébergement de votre boutique en 3D et votre Espace boutique.</p>
+    <section class="bk-bande" aria-labelledby="pro-prix-titre">
+      <div class="bk-cadre">
+        <div class="bk-tete">
+          <h2 class="bk-h2" id="pro-prix-titre">Le prix</h2>
+          <p>Un abonnement fixe, et une commission sur vos ventes qui dépend de votre emplacement dans le village.</p>
         </div>
-        <div class="pro-prix-carte">
-          <p class="pro-prix-chiffre">5 à 10 %<small> de vos ventes</small></p>
-          <h3>Une commission, selon l'emplacement</h3>
-          <table class="pro-taux">
-            <caption class="bk-masque">Commission selon l'emplacement de la boutique</caption>
-            <thead><tr><th scope="col">Emplacement</th><th scope="col">Commission</th></tr></thead>
-            <tbody>
-              <tr><th scope="row">Premier emplacement<small>À l'entrée de la rue, en tête de la liste des marques</small></th><td><span data-compte>10</span> %</td></tr>
-              <tr><th scope="row">Milieu de la rue</th><td><span data-compte>8</span> %</td></tr>
-              <tr><th scope="row">Fond de la rue</th><td><span data-compte>5</span> %</td></tr>
-            </tbody>
-          </table>
-          <p class="bk-aide">Entre ces emplacements, le taux descend par paliers.</p>
+        <div class="pro-prix">
+          <div class="pro-prix-part">
+            <p class="pro-prix-chiffre">100 €<small> HT par mois</small></p>
+            <h3>Un abonnement fixe</h3>
+            <p>Il paie ce qui tourne tous les mois, que vous vendiez ou non : l'hébergement de votre boutique en 3D et votre Espace boutique.</p>
+          </div>
+          <div class="pro-prix-part">
+            <p class="pro-prix-chiffre">5 à 10 %<small> de vos ventes</small></p>
+            <h3>Une commission, selon l'emplacement</h3>
+            <table class="pro-taux">
+              <caption class="bk-masque">Commission selon l'emplacement de la boutique</caption>
+              <thead><tr><th scope="col">Emplacement</th><th scope="col">Commission</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Premier emplacement<small>À l'entrée du village, en tête de la liste des marques</small></th><td><span data-compte>10</span> %</td></tr>
+                <tr><th scope="row">Milieu du village</th><td><span data-compte>8</span> %</td></tr>
+                <tr><th scope="row">Fond du village</th><td><span data-compte>5</span> %</td></tr>
+              </tbody>
+            </table>
+            <p class="bk-aide">Entre ces emplacements, le taux descend par paliers.</p>
+          </div>
         </div>
-      </div>
-      <div class="pro-pourquoi">
-        <h3>Pourquoi ces chiffres</h3>
-        <ul>
-          <li><b>Le fixe paie ce qui tourne chaque mois.</b> Une boutique en 3D doit être hébergée et servie à chaque visiteur, même un mois sans vente.</li>
-          <li><b>La commission n'est prise que sur ce que vous vendez.</b> Boutik gagne quand vous gagnez.</li>
-          <li><b>L'emplacement se paie, comme dans une vraie rue.</b> Tous les visiteurs arrivent par l'entrée et lisent la liste des marques par le haut. Plus votre boutique est vue, plus la commission est haute ; au fond de la rue, vous gardez une plus grande part de vos ventes.</li>
-        </ul>
-        <div class="pro-exemple">
-          <p><b>Exemple, pour 2&nbsp;000&nbsp;€ de ventes dans le mois</b> (abonnement de 100&nbsp;€ HT + commission)</p>
-          <ul>
-            <li><span>Premier emplacement</span><span>100&nbsp;€ + 200&nbsp;€ = <b>300&nbsp;€</b></span></li>
-            <li><span>Milieu de la rue</span><span>100&nbsp;€ + 160&nbsp;€ = <b>260&nbsp;€</b></span></li>
-            <li><span>Fond de la rue</span><span>100&nbsp;€ + 100&nbsp;€ = <b>200&nbsp;€</b></span></li>
-          </ul>
+        <div class="pro-pourquoi bk-deux">
+          <h3>Pourquoi ces chiffres</h3>
+          <div>
+            <ul>
+              <li><b>Le fixe paie ce qui tourne chaque mois.</b> Une boutique en 3D doit être hébergée et servie à chaque visiteur, même un mois sans vente.</li>
+              <li><b>La commission n'est prise que sur ce que vous vendez.</b> Un mois sans vente, vous ne payez que l'abonnement.</li>
+              <li><b>L'emplacement se paie, comme dans un vrai village de marques.</b> Tous les visiteurs arrivent par l'entrée et lisent la liste des marques par le haut. Plus votre boutique est vue, plus la commission est haute ; au fond du village, vous gardez une plus grande part de vos ventes.</li>
+            </ul>
+            <div class="pro-exemple">
+              <p><b>Exemple, pour 2&nbsp;000&nbsp;€ de ventes dans le mois</b> (abonnement de 100&nbsp;€ HT + commission)</p>
+              <ul>
+                <li><span>Premier emplacement</span><span>100&nbsp;€ + 200&nbsp;€ = <b>300&nbsp;€</b></span></li>
+                <li><span>Milieu du village</span><span>100&nbsp;€ + 160&nbsp;€ = <b>260&nbsp;€</b></span></li>
+                <li><span>Fond du village</span><span>100&nbsp;€ + 100&nbsp;€ = <b>200&nbsp;€</b></span></li>
+              </ul>
+            </div>
+            <p class="bk-aide">Offre de lancement, qui peut évoluer. Démo : rien n'est facturé pour l'instant.</p>
+          </div>
         </div>
-        <p class="bk-aide">Offre de lancement, qui peut évoluer. Démo : rien n'est facturé pour l'instant.</p>
       </div>
     </section>
 
-    <section class="pro-bloc" aria-labelledby="pro-questions-titre">
-      <div class="pro-bloc-tete">
-        <h2 id="pro-questions-titre">Questions fréquentes</h2>
-      </div>
-      <div class="pro-questions">
-        <details><summary>Faut-il savoir faire de la 3D ?</summary><p>Non. Vous placez vos meubles sur un plan, vous donnez vos photos et vos textes : la boutique en 3D se construit toute seule.</p></details>
-        <details><summary>Qui prépare les commandes ?</summary><p>Vous. Chaque commande arrive dans votre Espace boutique. Vous la préparez, puis votre client vient la retirer en boutique ou se la fait livrer.</p></details>
-        <details><summary>Puis-je modifier ma boutique après l'ouverture ?</summary><p>Oui, à tout moment. Vos changements restent dans un brouillon jusqu'à ce que vous choisissiez « Publier ».</p></details>
-        <details><summary>Puis-je fermer ma boutique ?</summary><p>Oui. Le bouton « Supprimer ma boutique » se trouve en bas de l'écran « Ma boutique ».</p></details>
-        <details><summary>Qui peut ouvrir une boutique ?</summary><p>Les marques indépendantes françaises. Votre numéro SIRET sert à vérifier que votre entreprise existe.</p></details>
-        <details><summary>Pourquoi demandez-vous mon SIRET ?</summary><p>Pour que seuls de vrais commerces ouvrent une boutique. Il est vérifié dans l'annuaire public des entreprises.</p></details>
+    <section class="bk-bande pro-questions-bande" aria-labelledby="pro-questions-titre">
+      <div class="bk-cadre bk-deux">
+        <h2 class="bk-h2" id="pro-questions-titre">Questions fréquentes</h2>
+        <div class="bk-questions">
+          <details><summary>Faut-il savoir faire de la 3D&nbsp;?</summary><p>Non. Vous placez vos meubles sur un plan, vous donnez vos photos et vos textes : la boutique en 3D se construit toute seule.</p></details>
+          <details><summary>Qui prépare les commandes&nbsp;?</summary><p>Vous. Chaque commande arrive dans votre Espace boutique. Vous la préparez, puis votre client vient la retirer en boutique ou se la fait livrer.</p></details>
+          <details><summary>Puis-je modifier ma boutique après l'ouverture&nbsp;?</summary><p>Oui, à tout moment. Vos changements restent dans un brouillon jusqu'à ce que vous choisissiez « Publier ».</p></details>
+          <details><summary>Puis-je fermer ma boutique&nbsp;?</summary><p>Oui. Le bouton « Supprimer ma boutique » se trouve en bas de l'écran « Ma boutique ».</p></details>
+          <details><summary>Qui peut ouvrir une boutique&nbsp;?</summary><p>Les marques indépendantes françaises. Votre numéro SIRET sert à vérifier que votre entreprise existe.</p></details>
+          <details><summary>Pourquoi demandez-vous mon SIRET&nbsp;?</summary><p>Pour que seuls de vrais commerces ouvrent une boutique. Il est vérifié dans l'annuaire public des entreprises.</p></details>
+        </div>
       </div>
     </section>
 
     <!-- Contact : en attente de l'adresse à afficher (à donner par l'équipe). -->
 
-    <section class="pro-fin bk-fonce" aria-labelledby="pro-fin-titre">
-      <h2 id="pro-fin-titre">Prêt à ouvrir ?</h2>
-      <p>Quelques minutes suffisent pour voir votre boutique dans la rue.</p>
-      <a class="bk-bouton principal pro-ouvrir" href="../espace-boutique/#ouvrir" data-ouvrir><span data-icone="boutique"></span><span>Ouvrir ma boutique</span></a>
-      <a class="bk-lien" href="../espace-boutique/" data-deja>J'ai déjà une boutique : me connecter</a>
+    <!-- La fin : la rue en grand (on y voit un local disponible), et le seul bouton vert de cet écran. -->
+    <section class="bk-fin" aria-labelledby="pro-fin-titre">
+      <img class="bk-fin-image" src="/arrivee/rue-large.jpg" width="2400" height="1080" loading="lazy" alt="Le village de Boutik : des boutiques de chaque côté de l'allée, et à droite un local avec son panneau « Local disponible ».">
+      <div class="bk-fin-carton">
+        <h2 class="bk-fin-titre" id="pro-fin-titre">Un local vous attend dans le village.</h2>
+        <p class="bk-fin-chapo">Quelques minutes suffisent pour voir votre boutique dans le village.</p>
+        <a class="bk-bouton principal pro-ouvrir" href="../espace-boutique/#ouvrir" data-ouvrir><span data-icone="boutique"></span><span>Ouvrir ma boutique</span></a>
+        <a class="bk-lien" href="../espace-boutique/" data-deja>J'ai déjà une boutique : me connecter</a>
+      </div>
     </section>
   </main>
   <script type="module" src="/src/commercants/page.js"></script>

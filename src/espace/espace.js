@@ -180,7 +180,7 @@ function afficherPorte() {
     <main class="es-porte" id="contenu">
       <section class="es-porte-accroche">
         <p class="es-surtitre">Espace boutique</p>
-        <h1 tabindex="-1">Votre boutique, dans la rue.</h1>
+        <h1 tabindex="-1">Votre boutique, dans le village.</h1>
         <p>Ajoutez vos articles, racontez votre histoire, aménagez votre boutique. Vous publiez quand tout est prêt.</p>
       </section>
       <!-- Deux choix, nommés par la situation de la personne. Le seul bouton vert : ouvrir sa boutique. -->
@@ -229,7 +229,7 @@ function carteEntreprise(e) {
        <p>L’annuaire des entreprises ne répond pas pour l’instant. Votre numéro est bien formé : il sera vérifié plus tard.</p>`}
       <button type="button" class="bk-lien" data-changer-siret>${e.fictive ? 'Donner un vrai SIRET' : 'Ce n’est pas mon entreprise : changer de numéro'}</button>
     </div>
-    <p class="bk-aide">Démo : sur le vrai site, l’équipe Boutik valide chaque boutique avant qu’elle apparaisse dans la rue. Ici, elle est acceptée tout de suite.</p>`;
+    <p class="bk-aide">Démo : sur le vrai site, l’équipe Boutik valide chaque boutique avant qu’elle apparaisse dans le village. Ici, elle est acceptée tout de suite.</p>`;
 }
 
 function afficherOuverture() {
@@ -685,7 +685,7 @@ function ecranBoutique(zone) {
     ${bureau.creee(id) ? `
     <section class="es-carte es-suppression" aria-labelledby="es-suppression-titre">
       <h2 id="es-suppression-titre">Supprimer ma boutique</h2>
-      <p>Votre boutique quitte la rue. Vos articles, vos demandes et votre compte commerçant sont effacés. C’est définitif.</p>
+      <p>Votre boutique quitte le village. Vos articles, vos demandes et votre compte commerçant sont effacés. C’est définitif.</p>
       <button type="button" class="bk-bouton es-bouton-danger" data-supprimer>${picto('corbeille')}Supprimer ma boutique</button>
     </section>` : ''}`;
   majApercuBoutique();
@@ -710,7 +710,7 @@ function majAffiches() {
   const affiches = bureau.brouillon(id).affiches;
   racine.querySelector('#es-affiches').innerHTML = `
     <h2 id="es-affiches-titre">Affiches de la devanture</h2>
-    <p>Une promotion, une nouveauté, vos horaires : les visiteurs voient vos affiches depuis la rue. Comme le reste, elles sont en ligne après « Publier ».</p>
+    <p>Une promotion, une nouveauté, vos horaires : les visiteurs voient vos affiches depuis l’allée. Comme le reste, elles sont en ligne après « Publier ».</p>
     <ul class="es-affiches-liste">
       ${PLACES_AFFICHES.map((place) => {
     const affiche = affiches[place.id];
@@ -766,7 +766,7 @@ function ecranVendeur(zone) {
     <h1 tabindex="-1">Mon vendeur</h1>
     <p class="es-chapeau">${base
     ? 'Dans votre boutique 3D, une personne se tient derrière le comptoir. Les visiteurs lui posent des questions : voici ce qu’elle répond.'
-    : 'Une fois votre boutique publiée, une personne se tient derrière son comptoir, dans la rue. Les visiteurs lui posent des questions : voici ce qu’elle répond.'}</p>
+    : 'Une fois votre boutique publiée, une personne se tient derrière son comptoir, dans le village. Les visiteurs lui posent des questions : voici ce qu’elle répond.'}</p>
     <div class="es-deux">
       <form class="es-carte es-formulaire" id="es-vendeur" novalidate>
         ${champ({ id: 'v-nom', etiquette: 'Son nom', valeur: fiche.vendeur.nom, max: 30, aide: 'Un prénom, ou « L’équipe » suivi du nom de la boutique.', attributs: 'data-auto="vendeur.nom"' })}
@@ -904,7 +904,7 @@ function demanderSuppression() {
   const aPreparer = commandesDe(id).filter((c) => c.etat === 'a-preparer').length;
   ouvrirDialogue(`
     <h2 tabindex="-1">Supprimer « ${echapper(bureau.brouillon(id).nom)} » ?</h2>
-    <p>Votre boutique quitte la rue tout de suite. Vos articles, vos demandes et votre compte commerçant sont effacés.</p>
+    <p>Votre boutique quitte le village tout de suite. Vos articles, vos demandes et votre compte commerçant sont effacés.</p>
     ${aPreparer ? `<p><b>Il vous reste ${pluriel(aPreparer, 'demande')} à préparer.</b></p>` : ''}
     <p>Cette action est définitive.</p>
     <div class="es-actions">

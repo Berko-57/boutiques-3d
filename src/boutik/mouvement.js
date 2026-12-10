@@ -77,3 +77,33 @@ export function compter(element, duree = 900) {
   };
   requestAnimationFrame(pas);
 }
+
+/**
+ * La rangée `piste` glisse sur le côté à mesure que `page` défile : elle arrive par la droite quand sa bande entre
+ * dans l'écran, et sa dernière fiche est passée quand la bande en sort. Rien ne bouge tout seul : on s'arrête, elle s'arrête.
+ * Sans animation (réglage du système), la rangée reste en place et se fait défiler à la main.
+ */
+export function glisserAuDefilement(piste, page) {
+  if (!piste || calme()) return;
+  const fenetre = piste.parentElement;
+  fenetre.dataset.glisse = '';
+  let prevu = false;
+  const placer = () => {
+    prevu = false;
+    const cadre = fenetre.getBoundingClientRect();
+    const ecran = window.innerHeight;
+    if (cadre.bottom < -ecran || cadre.top > 2 * ecran) return; // loin de l'écran : rien à placer
+    const depart = cadre.width * 0.3;                         // la première fiche arrive depuis la droite
+    const arrivee = cadre.width - piste.scrollWidth;          // la dernière fiche touche le bord droit
+    const avance = Math.min(1, Math.max(0, (ecran * 0.95 - cadre.top) / (ecran * 0.85 + cadre.height)));
+    piste.style.transform = `translate3d(${(depart + (arrivee - depart) * avance).toFixed(1)}px, 0, 0)`;
+  };
+  const demander = () => {
+    if (prevu) return;
+    prevu = true;
+    requestAnimationFrame(placer);
+  };
+  page.addEventListener('scroll', demander, { passive: true });
+  window.addEventListener('resize', demander);
+  placer();
+}

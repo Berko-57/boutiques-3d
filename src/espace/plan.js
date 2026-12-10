@@ -156,7 +156,7 @@ export function ecranAmenagement(zone, { bureau, id, apres, annoncer, echapper, 
       <rect class="pl-points" x="${-demiL}" y="${-demiP}" width="${demiL * 2}" height="${demiP * 2}" fill="url(#pl-points)"/>
       <path class="pl-mur" d="M${-porte} ${demiP}H${-demiL}V${-demiP}H${demiL}V${demiP}H${porte}"/>
       <text class="pl-repere" x="0" y="${-demiP - taille * 0.7}" font-size="${taille}">Fond de la boutique</text>
-      <text class="pl-repere" x="0" y="${demiP + taille * 1.5}" font-size="${taille}">Entrée, côté rue</text>
+      <text class="pl-repere" x="0" y="${demiP + taille * 1.5}" font-size="${taille}">Entrée, côté allée</text>
       ${controle.chemin.length > 1 ? `<polyline class="pl-passage" points="${controle.chemin.map(([x, z]) => `${x * CM},${z * CM}`).join(' ')}" stroke-width="${2.5 * echelle}" stroke-dasharray="${5 * echelle} ${5 * echelle}"/>` : ''}
       <circle class="pl-vendeur" cx="${vx}" cy="${vz}" r="${Math.max(24, 9 * echelle)}"/>
       ${ordre.map((m) => `
@@ -181,7 +181,7 @@ export function ecranAmenagement(zone, { bureau, id, apres, annoncer, echapper, 
     $('#pl-etat').innerHTML = `<ul>${lignes.join('')}</ul>`;
     $('#pl-annuler').disabled = historique.length === 0;
     $('#pl-info').innerHTML = !base
-      ? 'Une fois publiée, votre boutique s’installe dans un local libre de la rue, avec cet aménagement.'
+      ? 'Une fois publiée, votre boutique s’installe dans un local libre du village, avec cet aménagement.'
       : cree ? '' : 'Pour l’instant, les visiteurs voient l’agencement d’origine. Votre premier changement crée votre aménagement : il reste dans votre brouillon jusqu’à « Publier ».';
     $('#pl-info').hidden = !$('#pl-info').textContent;
     $('#pl-reprise').hidden = Boolean(base) && !cree;

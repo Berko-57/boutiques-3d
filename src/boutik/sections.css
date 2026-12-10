@@ -1,0 +1,130 @@
+/* Les sections communes à la page d'arrivée et à la page des commerçants.
+   Des bandes sur toute la largeur, aux fonds francs (blanc cassé, bleu nuit, violet), et un contenu aligné à gauche :
+   pas de carte blanche, pas d'icône dans un rond, pas de pastille au-dessus des titres.
+   Ce qui se montre, ce sont de vraies images du site (public/arrivee, public/commercants).
+   Charte : aplats seulement, coins de 12 ou 20 px, texte bleu nuit sur le violet, rien sous 16 px. */
+
+.bk-bande { --trait: var(--bk-bleu-nuit); padding: clamp(56px, 8vw, 112px) var(--marge); }
+.bk-bande.bk-nuit { --trait: var(--bk-blanc-casse); background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
+.bk-bande.bk-mauve { background: var(--bk-violet); }
+.bk-cadre { max-width: 1180px; margin: 0 auto; }
+
+/* Le titre d'une section, à gauche. `bk-deux` : le titre dans une colonne, le contenu dans l'autre. */
+.bk-h2 { margin: 0; font: 700 clamp(32px, 4.2vw, 56px) / 1.06 var(--bk-titre); letter-spacing: -0.03em; text-wrap: balance; }
+.bk-h2:focus { outline: none; }
+.bk-deux { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; gap: 24px clamp(32px, 6vw, 96px); }
+.bk-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; margin-bottom: clamp(28px, 4vw, 48px); }
+.bk-tete p { margin: 0; max-width: 52ch; font: 400 20px / 30px var(--bk-texte); }
+
+/* Des lignes séparées par un trait : une phrase, ou un titre et son texte. */
+.bk-lignes { margin: 0; padding: 0; border-top: 2px solid var(--trait); list-style: none; }
+.bk-lignes > li { padding: 20px 0; border-bottom: 1px solid var(--bk-gris-trait); font: 600 clamp(20px, 2vw, 24px) / 1.35 var(--bk-titre); letter-spacing: -0.01em; }
+.bk-nuit .bk-lignes > li { border-bottom-color: var(--bk-gris-texte); }
+.bk-lignes h3 { margin: 0 0 6px; font: inherit; }
+.bk-lignes p { margin: 0; max-width: 56ch; font: var(--bk-courant); letter-spacing: 0; }
+.bk-nuit .bk-lignes p { color: var(--bk-gris-trait); }
+/* Numérotées : le chiffre dans la marge, sans rond. */
+ol.bk-lignes > li { display: grid; grid-template-columns: 2ch minmax(0, 1fr); gap: 0 20px; }
+.bk-chiffre { font: 800 clamp(28px, 3vw, 36px) / 1 var(--bk-titre); color: var(--bk-violet-fonce); }
+
+/* De vraies images du site, en grand, avec leur texte à côté : une ligne sur deux, l'image passe à droite. */
+.bk-vues { display: grid; gap: clamp(48px, 7vw, 96px); margin: 0; padding: 0; list-style: none; }
+.bk-vues > li { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: 20px clamp(28px, 5vw, 80px); }
+.bk-vues > li:nth-child(even) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.bk-vues > li:nth-child(even) .bk-vue-image { order: 2; }
+.bk-vue-image { margin: 0; }
+.bk-vue-image img { display: block; width: 100%; height: auto; border: 2px solid var(--bk-bleu-nuit); border-radius: 20px; background: var(--bk-blanc); }
+.bk-vue-image.bk-etroite img { max-width: 520px; }
+.bk-vue-texte h3 { margin: 0 0 8px; font: 700 clamp(26px, 2.8vw, 36px) / 1.12 var(--bk-titre); letter-spacing: -0.025em; text-wrap: balance; }
+.bk-vue-texte p { margin: 0; max-width: 40ch; font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
+/* Sur le violet, le texte reste bleu nuit. */
+.bk-mauve .bk-vue-texte p { color: var(--bk-bleu-nuit); }
+.bk-vue-numero { display: block; margin-bottom: 12px; font: 800 clamp(64px, 8vw, 104px) / 0.9 var(--bk-titre); letter-spacing: -0.04em; color: var(--bk-violet); }
+
+/* --- Les étapes en pile ---
+   Chaque étape est un bloc qui reste collé en haut de l'écran ; le suivant monte et vient le recouvrir, en laissant
+   dépasser le bord de ceux d'avant : on a l'impression de rester sur place pendant que les blocs s'empilent.
+   C'est le défilement lui-même qui fait le mouvement (position: sticky), rien n'est animé à côté.
+   Les blocs ont tous la même hauteur, pour que chacun recouvre entièrement le précédent.
+   `--pas` : de combien chaque bloc dépasse du suivant. `--dernier` : le nombre de blocs moins un.
+   Une fois la pile complète, elle reste un instant (le vide de `::after`) puis repart d'un seul bloc : pour cela chaque
+   bloc porte une marge basse égale à ce qu'il lui reste sous les suivants, reprise par la marge haute du bloc d'après.
+   Sur un écran trop bas pour contenir un bloc, ils se suivent simplement. */
+.bk-pile > li:nth-child(2), .bk-fiches > li:nth-child(2) { --rang: 1; }
+.bk-pile > li:nth-child(3), .bk-fiches > li:nth-child(3) { --rang: 2; }
+.bk-pile > li:nth-child(4), .bk-fiches > li:nth-child(4) { --rang: 3; }
+.bk-pile > li:nth-child(5), .bk-fiches > li:nth-child(5) { --rang: 4; }
+.bk-pile > li:nth-child(6), .bk-fiches > li:nth-child(6) { --rang: 5; }
+
+/* Les étapes avec leur capture : de grands blocs, un fond par bloc. */
+.bk-vues.bk-pile { --pas: 14px; --dernier: 2; --bloc: clamp(440px, calc(100dvh - 150px), 600px); --bord: clamp(20px, 3vw, 40px); gap: 28px; }
+.bk-pile > li { min-height: var(--bloc); padding: var(--bord); border: 2px solid var(--bk-bleu-nuit); border-radius: 20px; background: var(--bk-blanc); }
+.bk-pile > li:nth-child(3n + 2) { background: var(--bk-violet-clair); }
+.bk-pile > li:nth-child(3n) { background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
+.bk-pile > li:nth-child(3n) .bk-vue-texte p { color: var(--bk-gris-trait); }
+.bk-pile .bk-vue-image img { width: auto; max-width: 100%; max-height: calc(var(--bloc) - 2 * var(--bord) - 4px); }
+.bk-pile .bk-vue-image.bk-etroite img { max-width: min(100%, 520px); }
+.bk-pile > li:nth-child(even) .bk-vue-image img { margin-left: auto; }
+
+/* Les étapes sans image : des fiches plus petites. Le numéro et le titre de chaque fiche restent visibles sous la suivante. */
+ol.bk-lignes.bk-fiches { --pas: 52px; --dernier: 4; display: grid; gap: 12px; border-top: 0; }
+.bk-fiches h3 { font-size: 20px; line-height: 28px; }
+ol.bk-lignes.bk-fiches > li { min-height: 156px; align-content: start; padding: 18px 22px 22px; border: 2px solid var(--bk-bleu-nuit); border-radius: 12px; background: var(--bk-blanc); }
+
+@media (min-height: 620px) {
+  .bk-pile > li, ol.bk-lignes.bk-fiches > li {
+    position: sticky;
+    top: calc(var(--haut, 0px) + 20px + var(--rang, 0) * var(--pas));
+    margin-bottom: calc((var(--dernier) - var(--rang, 0)) * var(--pas));
+  }
+  .bk-pile > li + li, ol.bk-lignes.bk-fiches > li + li { margin-top: calc((var(--dernier) - var(--rang) + 1) * var(--pas) * -1); }
+  .bk-pile::after, .bk-fiches::after { content: ""; height: 22dvh; }
+}
+/* Sur ordinateur, le titre de la section reste en place à côté de ses fiches. */
+@media (min-width: 861px) and (min-height: 620px) {
+  .bk-reste { position: sticky; top: calc(var(--haut, 0px) + 20px); }
+}
+
+/* Les questions fréquentes : des lignes qui s'ouvrent. */
+.bk-questions { border-top: 2px solid var(--bk-bleu-nuit); }
+.bk-questions details { border-bottom: 1px solid var(--bk-gris-trait); }
+.bk-questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 10px 0;
+  font: 600 20px / 26px var(--bk-titre);
+  cursor: pointer;
+  list-style: none;
+}
+.bk-questions summary::-webkit-details-marker { display: none; }
+.bk-questions summary::after { content: "+"; flex: none; width: 28px; font: 400 30px / 1 var(--bk-titre); text-align: center; transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.bk-questions details[open] summary::after { content: "–"; rotate: 180deg; }
+.bk-questions p { margin: 0; padding: 0 44px 22px 0; max-width: 62ch; }
+
+/* La fin : la rue en grand, et un carton posé dessus avec le seul bouton vert de l'écran. */
+.bk-fin { position: relative; display: grid; align-items: center; min-height: clamp(460px, 46vw, 660px); padding: 40px var(--marge); background: var(--bk-violet-clair); overflow: hidden; }
+.bk-fin .bk-fin-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bk-fin-carton { position: relative; display: grid; justify-items: start; gap: 12px; width: min(100%, 480px); padding: clamp(24px, 3vw, 40px); border: 2px solid var(--bk-bleu-nuit); border-radius: 20px; background: var(--bk-blanc-casse); }
+.bk-fin-titre { margin: 0; font: 700 clamp(32px, 3.6vw, 48px) / 1.06 var(--bk-titre); letter-spacing: -0.03em; text-wrap: balance; }
+.bk-fin-carton p { margin: 0; }
+.bk-fin-chapo { font: 400 20px / 30px var(--bk-texte); }
+.bk-fin-carton .bk-lien { font-size: 16px; }
+
+@media (max-width: 860px) {
+  .bk-deux, .bk-vues > li, .bk-vues > li:nth-child(even) { grid-template-columns: minmax(0, 1fr); }
+  .bk-vues.bk-pile { --bloc: 570px; gap: 20px; }
+  .bk-pile > li { align-content: start; }
+  .bk-pile .bk-vue-numero { font-size: 56px; margin-bottom: 8px; }
+  .bk-pile .bk-vue-image.bk-etroite img { max-width: min(100%, 250px); }
+  .bk-pile > li:nth-child(even) .bk-vue-image img { margin-left: 0; }
+  /* Le numéro et le titre d'abord, leur image en dessous. */
+  .bk-vues > li .bk-vue-image, .bk-vues > li:nth-child(even) .bk-vue-image { order: 2; }
+  .bk-vue-texte p { font-size: 18px; line-height: 28px; }
+  /* La rue au-dessus, le carton en dessous : rien ne se chevauche sur un petit écran. */
+  .bk-fin { display: block; min-height: 0; padding: 0; background: var(--bk-blanc-casse); }
+  .bk-fin .bk-fin-image { position: static; height: auto; aspect-ratio: 16 / 10; }
+  .bk-fin-carton { width: auto; padding: 28px var(--marge) 40px; border: 0; border-radius: 0; }
+}
