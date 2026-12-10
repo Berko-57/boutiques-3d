@@ -11,6 +11,7 @@ import { logoMarque } from '../logo-marque.js';
 import { noteDe } from '../notes.js';
 import { REPONSES_BOUTIK, questionsDe, repondre } from '../discussion.js';
 import { ecranAmenagement } from './plan.js';
+import { chercherEntreprise, chiffresSiret, entrepriseFictive, siretBienForme, siretLisible } from '../entreprise.js';
 
 // L'Espace boutique : la page des commerçants (espace-boutique/index.html).
 //
@@ -30,7 +31,7 @@ const pluriel = (n, mot, mots = `${mot}s`) => `${n} ${n > 1 ? mots : mot}`;
 const SITE = import.meta.env.BASE_URL;
 
 let id = bureau.session; // la boutique du commerçant connecté
-let ouverture = null;    // le parcours « Ouvrir ma boutique » en cours : { etape, prenom, email, motDePasse, nom, genre, logo, couleur }
+let ouverture = null;    // le parcours « Ouvrir ma boutique » en cours : { etape, siret, entreprise, prenom, email, motDePasse, nom, genre, logo, couleur }
 let travail = null;      // l'article en cours de modification (une copie, enregistrée d'un coup)
 
 // ---------------------------------------------------------------- Petits outils
@@ -190,13 +191,38 @@ function afficherPorte() {
     </main>`;
 }
 
-const ETAPES = ['Vous', 'Votre boutique', 'Votre logo'];
+// La première étape demande le SIRET : pas de boutique sans une vraie entreprise, en activité (voir src/entreprise.js).
+const ETAPES = ['Votre entreprise', 'Vous', 'Votre boutique', 'Votre logo'];
+const DERNIERE = ETAPES.length - 1;
+
+// L'entreprise trouvée pour le SIRET donné, que le commerçant confirme avant de continuer.
+function carteEntreprise(e) {
+  return `<div class="es-entreprise" id="o-entreprise" tabindex="-1">
+      ${e.fictive
+    ? `<p class="es-entreprise-nom"><b>Entreprise fictive</b></p>
+       <p>Pour la démonstration : son SIRET est inventé (${siretLisible(e.siret)}) et rien n’est vérifié.</p>`
+    : e.verifie
+    ? `<p class="es-entreprise-nom">${picto('valide', { taille: 22 })}<b>${echapper(e.nom)}</b></p>
+       <p>${e.ville ? `${echapper(e.ville)} · ` : ''}Entreprise en activité · SIRET ${siretLisible(e.siret)}</p>`
+    : `<p class="es-entreprise-nom"><b>SIRET ${siretLisible(e.siret)}</b></p>
+       <p>L’annuaire des entreprises ne répond pas pour l’instant. Votre numéro est bien formé : il sera vérifié plus tard.</p>`}
+      <button type="button" class="bk-lien" data-changer-siret>${e.fictive ? 'Donner un vrai SIRET' : 'Ce n’est pas mon entreprise : changer de numéro'}</button>
+    </div>
+    <p class="bk-aide">Démo : sur le vrai site, l’équipe Boutik valide chaque boutique avant qu’elle apparaisse dans la rue. Ici, elle est acceptée tout de suite.</p>`;
+}
 
 function afficherOuverture() {
-  ouverture ??= { etape: 0, prenom: '', email: '', motDePasse: '', nom: '', genre: '', logo: { genre: 'initiales', texte: '' }, couleur: COULEURS_MARQUE[0].couleur };
+  ouverture ??= { etape: 0, siret: '', entreprise: null, prenom: '', email: '', motDePasse: '', nom: '', genre: '', logo: { genre: 'initiales', texte: '' }, couleur: COULEURS_MARQUE[0].couleur };
   const o = ouverture;
   document.title = 'Ouvrir ma boutique · Boutik';
   const corps = [
+    // (DÉMO : le lien « entreprise fictive » permet d'essayer sans SIRET. À retirer sur le vrai site.)
+    () => (o.entreprise ? carteEntreprise(o.entreprise) : `${champ({
+      id: 'o-siret', etiquette: 'Numéro de SIRET de votre entreprise', valeur: o.siret,
+      aide: '14 chiffres. Il figure sur votre Kbis ou votre avis de situation. Nous le vérifions dans l’annuaire officiel des entreprises.',
+      attributs: 'inputmode="numeric" autocomplete="off" required', max: 20,
+    })}
+      <p class="es-fictif">Démo : pas de SIRET sous la main ? <button type="button" class="bk-lien" data-siret-fictif>Essayer avec une entreprise fictive</button></p>`),
     () => `
       ${champ({ id: 'o-prenom', etiquette: 'Votre prénom', valeur: o.prenom, attributs: 'autocomplete="given-name" required', max: 30 })}
       ${champ({ id: 'o-email', etiquette: 'Adresse e-mail', type: 'email', valeur: o.email, attributs: 'autocomplete="email" required' })}
@@ -217,16 +243,16 @@ function afficherOuverture() {
     <main class="es-porte es-ouverture" id="contenu">
       <form class="es-carte" id="es-ouverture" novalidate>
         <ol class="es-etapes" aria-hidden="true">${ETAPES.map((nom, i) => `<li class="${i === o.etape ? 'ici' : i < o.etape ? 'faite' : ''}"><span>${i < o.etape ? picto('valide', { taille: 18 }) : i + 1}</span>${nom}</li>`).join('')}</ol>
-        <h1 tabindex="-1"><span class="bk-masque">Ouvrir ma boutique, étape ${o.etape + 1} sur 3 : </span>${ETAPES[o.etape]}</h1>
+        <h1 tabindex="-1"><span class="bk-masque">Ouvrir ma boutique, étape ${o.etape + 1} sur ${ETAPES.length} : </span>${ETAPES[o.etape]}</h1>
         ${corps}
         <div class="es-actions">
-          <button type="submit" class="bk-bouton principal">${o.etape === 2 ? 'Ouvrir ma boutique' : 'Continuer'}${picto('fleche-droite')}</button>
+          <button type="submit" class="bk-bouton principal">${o.etape === DERNIERE ? 'Ouvrir ma boutique' : o.etape === 0 ? (o.entreprise ? (o.entreprise.fictive ? 'Continuer avec l’entreprise fictive' : 'C’est mon entreprise, continuer') : 'Vérifier ce numéro') : 'Continuer'}${picto('fleche-droite')}</button>
           ${o.etape > 0 ? `<button type="button" class="bk-bouton" data-retour-etape>${picto('fleche-gauche')}Retour</button>` : ''}
         </div>
-        <p class="bk-aide">Démo : rien n’est envoyé. Votre compte et votre boutique sont gardés sur cet appareil.</p>
+        <p class="bk-aide">Démo : votre compte et votre boutique sont gardés sur cet appareil. Seul le SIRET est envoyé, à l’annuaire officiel, pour le vérifier.</p>
       </form>
     </main>`;
-  if (o.etape === 2) majApercuOuverture();
+  if (o.etape === DERNIERE) majApercuOuverture();
 }
 
 function majApercuOuverture() {
@@ -237,25 +263,64 @@ function majApercuOuverture() {
   cadre.innerHTML = `${logoMarque({ ...logo, plaque: o.couleur })}<p><b>${echapper(o.nom)}</b><small>${echapper(o.genre)}</small></p>`;
 }
 
-function validerOuverture() {
+// Étape « Votre entreprise » : la clé du numéro, puis l'annuaire. Renvoie vrai quand l'entreprise est retenue
+// (elle s'affiche alors, et le commerçant la confirme avec le même bouton).
+async function verifierSiret() {
+  const o = ouverture;
+  o.siret = chiffresSiret(racine.querySelector('#o-siret').value);
+  const refus = (message) => { montrerErreurs({ 'o-siret': message }); return false; };
+  if (o.siret.length !== 14) return refus('Un SIRET a 14 chiffres. Vérifiez votre numéro.');
+  if (!siretBienForme(o.siret)) return refus('Ce numéro n’est pas un SIRET : un chiffre est sans doute faux. Vérifiez-le sur votre Kbis.');
+  if (bureau.siretPris(o.siret)) return refus('Une boutique existe déjà pour cette entreprise. Connectez-vous à son compte.');
+  const bouton = racine.querySelector('#es-ouverture button[type="submit"]');
+  bouton.disabled = true;
+  bouton.firstChild.textContent = 'Vérification…';
+  const trouve = await chercherEntreprise(o.siret);
+  if (ouverture !== o || o.etape !== 0) return false; // la personne est partie pendant la recherche
+  bouton.disabled = false;
+  bouton.firstChild.textContent = 'Vérifier ce numéro';
+  if (trouve.etat === 'inconnu') return refus('L’annuaire des entreprises ne connaît pas ce SIRET. Vérifiez votre numéro.');
+  if (trouve.etat === 'trouve' && !trouve.active) return refus(`L’annuaire indique que cet établissement est fermé${trouve.nom ? ` (${echapper(trouve.nom)})` : ''}. Il faut une entreprise en activité pour ouvrir une boutique.`);
+  o.entreprise = trouve.etat === 'trouve'
+    ? { siret: o.siret, nom: trouve.nom, ville: trouve.ville, verifie: true }
+    : { siret: o.siret, nom: '', ville: '', verifie: false };
+  return true;
+}
+
+async function validerOuverture() {
   const o = ouverture;
   const v = (nom) => racine.querySelector(`#${nom}`)?.value.trim() ?? '';
   if (o.etape === 0) {
+    if (!o.entreprise) {
+      if (!(await verifierSiret())) return;
+      afficherOuverture();
+      racine.querySelector('#o-entreprise').focus();
+      return;
+    }
+    // Le nom de l'entreprise sert de premier nom de boutique, à changer librement à l'étape suivante.
+    if (!o.nom && !o.entreprise.fictive) o.nom = o.entreprise.nom.slice(0, 40);
+  } else if (o.etape === 1) {
     Object.assign(o, { prenom: v('o-prenom'), email: v('o-email'), motDePasse: racine.querySelector('#o-motdepasse').value });
     const erreurs = {};
     if (!o.prenom) erreurs['o-prenom'] = 'Indiquez votre prénom.';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) erreurs['o-email'] = 'Indiquez une adresse e-mail, comme nom@exemple.fr.';
     if (o.motDePasse.length < 8) erreurs['o-motdepasse'] = 'Choisissez un mot de passe d’au moins 8 caractères.';
     if (!montrerErreurs(erreurs)) return;
-  } else if (o.etape === 1) {
+  } else if (o.etape === 2) {
     Object.assign(o, { nom: v('o-nom'), genre: v('o-genre') });
     if (!montrerErreurs(o.nom ? {} : { 'o-nom': 'Indiquez le nom de votre boutique.' })) return;
     if (!o.logo.texte) o.logo.texte = initialesDe(o.nom);
   } else {
     const logo = o.logo.genre === 'image' && o.logo.src ? o.logo : { genre: 'initiales', texte: o.logo.texte || initialesDe(o.nom) };
-    const resultat = bureau.ouvrir({ prenom: o.prenom, email: o.email, motDePasse: o.motDePasse, fiche: ficheNeuve({ nom: o.nom, genre: o.genre, logo, couleur: o.couleur }) });
+    const resultat = bureau.ouvrir({ prenom: o.prenom, email: o.email, motDePasse: o.motDePasse, entreprise: o.entreprise, fiche: ficheNeuve({ nom: o.nom, genre: o.genre, logo, couleur: o.couleur }) });
+    if (resultat.erreur === 'siret') {
+      Object.assign(o, { etape: 0, entreprise: null });
+      afficherOuverture();
+      montrerErreurs({ 'o-siret': 'Une boutique existe déjà pour cette entreprise. Connectez-vous à son compte.' });
+      return;
+    }
     if (resultat.erreur === 'email') {
-      o.etape = 0;
+      o.etape = 1;
       afficherOuverture();
       montrerErreurs({ 'o-email': 'Un compte existe déjà avec cette adresse. Connectez-vous, ou choisissez-en une autre.' });
       return;
@@ -375,9 +440,11 @@ function ecranAccueil(zone) {
   const totalVues = regardes.reduce((somme, a) => somme + a.vues, 0);
   const tuile = (libelle, valeur, detail = '') => `<li class="es-tuile"><p class="es-tuile-libelle">${libelle}</p><p class="es-tuile-valeur">${valeur}</p>${detail ? `<p class="es-tuile-detail">${detail}</p>` : ''}</li>`;
   const prenom = bureau.prenom(id);
+  const entreprise = bureau.entreprise(id);
 
   zone.innerHTML = `
     <h1 tabindex="-1">${prenom ? `Bonjour ${echapper(prenom)}` : 'Bonjour'}</h1>
+    ${entreprise ? `<p class="es-entreprise-ligne">${entreprise.fictive ? 'Entreprise fictive, pour la démonstration' : `${entreprise.nom ? `${echapper(entreprise.nom)} · ` : ''}SIRET ${siretLisible(entreprise.siret)} · ${entreprise.verifie ? 'vérifié dans l’annuaire des entreprises' : 'à vérifier'}`}</p>` : ''}
     <section class="es-carte" aria-labelledby="es-pret-titre">
       <h2 id="es-pret-titre">${faites === etapes.length ? 'Votre boutique est prête' : `Votre boutique est prête à ${Math.round(faites / etapes.length * 100)} %`}</h2>
       <div class="es-jauge" role="img" aria-label="${faites} étapes faites sur ${etapes.length}"><span style="width:${faites / etapes.length * 100}%"></span></div>
@@ -888,6 +955,14 @@ function surClic(event) {
     id = bureau.entrerEnDemo(cible('[data-demo]').dataset.demo);
     window.location.hash = '';
     afficher({ viser: true });
+  } else if (cible('[data-siret-fictif]')) {
+    ouverture.entreprise = entrepriseFictive();
+    afficherOuverture();
+    racine.querySelector('#o-entreprise').focus();
+  } else if (cible('[data-changer-siret]')) {
+    ouverture.entreprise = null;
+    afficherOuverture();
+    racine.querySelector('#o-siret').focus();
   } else if (cible('[data-retour-etape]')) {
     ouverture.etape -= 1;
     afficherOuverture();

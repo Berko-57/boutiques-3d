@@ -169,6 +169,15 @@ body.espace { margin: 0; min-height: 100dvh; background: var(--bk-blanc-casse); 
 .es-etapes .ici { color: var(--bk-bleu-nuit); }
 .es-etapes .ici span { border-color: var(--bk-bleu-nuit); background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
 .es-etapes .faite span { border-color: var(--bk-succes); background: var(--bk-succes-clair); color: var(--bk-succes); }
+/* L'entreprise trouvée pour le SIRET donné, à confirmer. */
+.es-entreprise { display: grid; gap: 6px; padding: 18px 20px; border: 2px solid var(--bk-bleu-nuit); border-radius: 14px; background: var(--bk-blanc); }
+.es-entreprise p { margin: 0; }
+.es-entreprise-nom { display: flex; align-items: center; gap: 10px; font: 600 20px / 26px var(--bk-titre); }
+.es-entreprise-nom svg { flex: none; color: var(--bk-succes); }
+.es-fictif { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; color: var(--bk-gris-texte); }
+.es-fictif .bk-lien { font-size: 16px; }
+.es-entreprise-ligne { margin: -8px 0 20px; color: var(--bk-gris-texte); }
+
 .es-apercu-marque {
   display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px;
   border-radius: 16px; background: var(--bk-blanc-casse);

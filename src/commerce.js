@@ -49,6 +49,9 @@ const imageSure = (valeur) => (typeof valeur === 'string' && valeur.length < 700
   && /^data:image\/(png|jpeg|webp);base64,[a-z0-9+/=]+$/i.test(valeur) ? valeur : '');
 const idSur = (valeur) => (/^[a-z0-9][a-z0-9-]{0,59}$/.test(valeur) ? valeur : '');
 
+// Une entreprise, une boutique : le même SIRET n'en ouvre pas deux.
+const siretPris = (donnees, siret) => Boolean(siret) && Object.values(donnees.boutiques).some((b) => b.entreprise?.siret === siret);
+
 function articleSur(brut) {
   const id = idSur(brut?.id);
   if (!id) return null;
@@ -346,16 +349,23 @@ export function creerBureau(bases) {
     },
 
     // --- Comptes (démo : gardés sur cet appareil) ---
-    /** Ouvre une boutique et son compte. Renvoie { id } ou { erreur }. */
-    ouvrir({ prenom, email, motDePasse, fiche }) {
+    /**
+     * Ouvre une boutique et son compte. Renvoie { id } ou { erreur }.
+     * `entreprise` : { siret, nom, ville, verifie }, ce que le commerçant a confirmé (voir src/entreprise.js).
+     */
+    ouvrir({ prenom, email, motDePasse, fiche, entreprise }) {
       const donnees = lire();
       const adresse = courriel(email);
       if (donnees.comptes.some((c) => c.email === adresse)) return { erreur: 'email' };
+      if (siretPris(donnees, entreprise?.siret)) return { erreur: 'siret' };
       const radical = texte(fiche.nom, 40).normalize('NFD').replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 24) || 'boutique';
       const id = `b-${radical}-${auHasard()}`;
       const sel = auHasard();
       donnees.comptes.push({ email: adresse, prenom: texte(prenom, 30), boutique: id, sel, empreinte: empreinte(motDePasse, sel) });
       donnees.boutiques[id] = { creee: true, brouillon: ficheSure(fiche) };
+      if (entreprise?.siret) {
+        donnees.boutiques[id].entreprise = { siret: texte(entreprise.siret, 14), nom: texte(entreprise.nom, 80), ville: texte(entreprise.ville, 60), verifie: Boolean(entreprise.verifie), fictive: Boolean(entreprise.fictive) };
+      }
       if (!ecrire(donnees)) return { erreur: 'stockage' };
       sessionOuvrir(id);
       return { id };
@@ -383,6 +393,10 @@ export function creerBureau(bases) {
         return '';
       }
     },
+    /** Vrai si une boutique de l'appareil a déjà été ouverte avec ce SIRET. */
+    siretPris: (siret) => siretPris(lire(), siret),
+    /** L'entreprise du commerçant ({ siret, nom, ville, verifie }), ou rien pour une boutique ouverte avant le SIRET. `fictive` : une entreprise d'essai (démo). */
+    entreprise: (id) => lire().boutiques[id]?.entreprise ?? null,
     /** Le prénom du commerçant, s'il a ouvert sa boutique ici. */
     prenom: (id) => lire().comptes.find((c) => c.boutique === id)?.prenom ?? '',
     /** Un identifiant libre pour un nouvel article de cette boutique. */
