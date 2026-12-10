@@ -6,6 +6,7 @@ import { construireGalerie } from './galerie.js';
 import { construireAmenagement } from './amenagement.js';
 import { battantsPorte, construireRue, ecransDevanture, LOT } from './rue.js';
 import { habillerLocal } from './local.js';
+import { poserAffiches } from './affiches.js';
 
 export const RAYON = 0.3; // encombrement du personnage
 
@@ -85,12 +86,19 @@ export function construireMonde(scene, renderer, { leger, surChangement }) {
     // Dans un local à louer, la boutique apporte son nom, son enseigne, son portique et sa porte ouverte.
     const installee = boutique.local !== undefined;
     const habillage = installee ? habillerLocal(kit, lot, boutique, { surPret: surChangement }) : null;
+    // Ses affiches : sur les vitres, et sur le présentoir devant la porte (du côté où rien ne gêne, pour un local à louer).
+    lot.updateMatrixWorld(true);
+    const libre = (x, z) => {
+      const p = lot.localToWorld(new THREE.Vector3(x, 0, z));
+      return !obstacles.some((o) => p.x > o.minX - 0.45 && p.x < o.maxX + 0.45 && p.z > o.minZ - 0.45 && p.z < o.maxZ + 0.45);
+    };
+    const presentoir = poserAffiches(kit, lot, boutique, { installee, libre, surPret: surChangement });
     const facade = ecransDevanture(kit, lot, true, !installee);
     const etages = kit.volume(lot, LOT.largeur, 12, PIECE.profondeur + 0.7, 0, LOT.hauteurBoutique + 6, 0.1);
     const battants = battantsPorte(kit, lot);
     lot.updateMatrixWorld(true);
 
-    [...interieur.obstacles, ...battants, ...(habillage?.obstacles ?? [])].forEach((objet) => obstacles.push(empreinte(objet)));
+    [...interieur.obstacles, ...battants, ...(habillage?.obstacles ?? []), ...presentoir].forEach((objet) => obstacles.push(empreinte(objet)));
     [...interieur.ecrans, ...facade, etages].forEach(ecran);
     [...interieur.murs, ...facade, etages].forEach(masque);
     for (const [id, ancre] of Object.entries(interieur.ancres)) {

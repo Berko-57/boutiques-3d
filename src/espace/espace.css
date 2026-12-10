@@ -569,6 +569,22 @@ body.espace { margin: 0; min-height: 100dvh; background: var(--bk-blanc-casse); 
   .pl-gestes { grid-template-columns: 1fr; }
 }
 
+/* Les affiches de la devanture : une feuille au bon format, et ses deux gestes. */
+.es-affiches { margin-top: 24px; display: grid; gap: 12px; }
+.es-affiches > p { margin: 0; max-width: 70ch; }
+.es-affiches-liste { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 8px 0 0; padding: 0; list-style: none; }
+.es-affiche { display: grid; gap: 12px; align-content: start; }
+.es-affiche-feuille { display: grid; place-items: center; height: 170px; }
+.es-affiche-feuille img, .es-affiche-feuille span { display: grid; place-items: center; max-height: 100%; border: 2px solid var(--bk-bleu-nuit); border-radius: 4px; background: var(--bk-blanc); }
+.es-affiche-feuille.paysage img, .es-affiche-feuille.paysage span { width: min(100%, 240px); aspect-ratio: 900 / 636; }
+.es-affiche-feuille.portrait img, .es-affiche-feuille.portrait span { height: 170px; aspect-ratio: 636 / 900; }
+.es-affiche-feuille.vide span { border-style: dashed; color: var(--bk-gris-texte); font: 600 20px / 1 var(--bk-titre); }
+.es-affiche-texte { display: grid; gap: 6px; }
+.es-affiche-texte h3 { margin: 0; font: 600 18px / 24px var(--bk-titre); }
+.es-affiche-texte p { margin: 0; }
+.es-affiche-gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.es-affiche-gestes .es-danger { margin-left: 0; }
+
 /* Supprimer la boutique : à part, en bas de « Ma boutique », en rouge d'alerte. */
 .es-suppression { margin-top: 24px; display: grid; gap: 12px; justify-items: start; }
 .es-suppression p { margin: 0; max-width: 60ch; }

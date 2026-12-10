@@ -2,7 +2,7 @@ import '../boutik/charte.css';
 import './espace.css';
 import { BOUTIQUES_DE_BASE, prixFormate } from '../produits.js';
 import {
-  COULEURS_MARQUE, FORMES, changerEtatCommande, commandesDe, creerBureau, etatGarde, ficheNeuve, initialesDe, taillesPour, vues,
+  COULEURS_MARQUE, FORMES, PLACES_AFFICHES, changerEtatCommande, commandesDe, creerBureau, etatGarde, ficheNeuve, initialesDe, taillesPour, vues,
 } from '../commerce.js';
 import { svgVetement } from '../formes.js';
 import { picto } from '../pictos.js';
@@ -84,6 +84,23 @@ async function reduire(fichier, cote, { fond = '' } = {}) {
   }
   dessin.drawImage(image, 0, 0, toile.width, toile.height);
   return fond ? toile.toDataURL('image/jpeg', 0.82) : toile.toDataURL('image/png');
+}
+// Une affiche : l'image entière est posée sur une feuille au format du papier (A3 ou A4, rapport 1,414), dans le sens
+// qu'elle a déjà, sur fond blanc. Rien n'est rogné : un texte près du bord reste lisible.
+// Sur le présentoir (`a4`), toujours en portrait.
+async function preparerAffiche(fichier, a4) {
+  if (!fichier?.type.startsWith('image/')) throw new Error('pas une image');
+  const image = await createImageBitmap(fichier);
+  const sens = !a4 && image.width >= image.height ? 'paysage' : 'portrait';
+  const toile = document.createElement('canvas');
+  [toile.width, toile.height] = sens === 'paysage' ? [900, 636] : [636, 900];
+  const dessin = toile.getContext('2d');
+  dessin.fillStyle = '#ffffff';
+  dessin.fillRect(0, 0, toile.width, toile.height);
+  const echelle = Math.min(toile.width / image.width, toile.height / image.height); // l'image tient tout entière
+  const l = image.width * echelle, h = image.height * echelle;
+  dessin.drawImage(image, (toile.width - l) / 2, (toile.height - h) / 2, l, h);
+  return { image: toile.toDataURL('image/jpeg', 0.8), sens };
 }
 const IMAGE_ILLISIBLE = 'Cette image n’a pas pu être lue. Essayez un fichier JPG ou PNG.';
 const PLUS_DE_PLACE = 'Le navigateur n’a plus de place pour enregistrer. Retirez une photo, puis réessayez.';
@@ -660,6 +677,7 @@ function ecranBoutique(zone) {
         <div class="es-fiche-apercu es-page-apercu" id="b-apercu"></div>
       </aside>
     </div>
+    <section class="es-carte es-affiches" id="es-affiches" aria-labelledby="es-affiches-titre"></section>
     ${bureau.creee(id) ? `
     <section class="es-carte es-suppression" aria-labelledby="es-suppression-titre">
       <h2 id="es-suppression-titre">Supprimer ma boutique</h2>
@@ -667,6 +685,40 @@ function ecranBoutique(zone) {
       <button type="button" class="bk-bouton es-bouton-danger" data-supprimer>${picto('corbeille')}Supprimer ma boutique</button>
     </section>` : ''}`;
   majApercuBoutique();
+  majAffiches();
+}
+
+// La carte « Affiches de la devanture » : une affiche A3 par vitre, une affiche A4 sur le présentoir devant la porte.
+// Le sens (paysage ou portrait) n'est pas à choisir : c'est celui de l'image donnée.
+function majAffiches() {
+  const affiches = bureau.brouillon(id).affiches;
+  racine.querySelector('#es-affiches').innerHTML = `
+    <h2 id="es-affiches-titre">Affiches de la devanture</h2>
+    <p>Une promotion, une nouveauté, vos horaires : les visiteurs voient vos affiches depuis la rue. Comme le reste, elles sont en ligne après « Publier ».</p>
+    <ul class="es-affiches-liste">
+      ${PLACES_AFFICHES.map((place) => {
+    const affiche = affiches[place.id];
+    const format = place.a4 ? 'A4' : 'A3';
+    return `
+        <li class="es-affiche">
+          <div class="es-affiche-feuille ${affiche ? affiche.sens : (place.a4 ? 'portrait' : 'paysage')} ${affiche ? '' : 'vide'}">
+            ${affiche ? `<img src="${affiche.image}" alt="">` : `<span>${format}</span>`}
+          </div>
+          <div class="es-affiche-texte">
+            <h3 id="affiche-${place.id}-nom">${place.nom}</h3>
+            <p class="bk-aide">${affiche
+    ? `Affiche ${format}, en ${affiche.sens}.`
+    : place.a4 ? 'Une affiche A4, en portrait.' : 'Une affiche A3, en paysage ou en portrait : le sens de votre image est repris.'}</p>
+            <div class="es-affiche-gestes">
+              <label class="bk-bouton es-fichier">${picto('image')}${affiche ? 'Changer l’image' : 'Choisir une image'}<input type="file" data-affiche="${place.id}" accept="image/png,image/jpeg,image/webp" aria-labelledby="affiche-${place.id}-nom"></label>
+              ${affiche ? `<button type="button" class="bk-lien es-danger" data-retirer-affiche="${place.id}">Retirer<span class="bk-masque"> l’affiche : ${place.nom}</span></button>` : ''}
+            </div>
+            <p class="bk-erreur-champ" id="affiche-${place.id}-erreur" role="alert"></p>
+          </div>
+        </li>`;
+  }).join('')}
+    </ul>
+    <p class="bk-aide">Votre image tient tout entière sur la feuille, sans être rognée. Format JPG ou PNG.</p>`;
 }
 
 function majApercuBoutique() {
@@ -914,6 +966,21 @@ racine.addEventListener('input', (event) => {
 
 racine.addEventListener('change', async (event) => {
   const cible = event.target;
+  if (cible.dataset.affiche) {
+    const place = cible.dataset.affiche;
+    try {
+      const affiche = await preparerAffiche(cible.files[0], place === 'presentoir');
+      const ok = bureau.modifier(id, (fiche) => { fiche.affiches[place] = affiche; });
+      if (!ok) return montrerErreurs({ [`affiche-${place}`]: PLUS_DE_PLACE });
+      apresEnregistrement(ok);
+      majAffiches();
+      racine.querySelector(`[data-affiche="${place}"]`).focus();
+      annoncer(`Affiche ajoutée, en ${affiche.sens}.`);
+    } catch {
+      montrerErreurs({ [`affiche-${place}`]: IMAGE_ILLISIBLE });
+    }
+    return;
+  }
   if (cible.dataset.auto) {
     clearTimeout(minuterieAuto);
     enregistrerAuto(cible);
@@ -995,6 +1062,12 @@ function surClic(event) {
     window.location.hash = '';
     afficher({ viser: true });
     annoncer('Vous êtes déconnecté.');
+  } else if (cible('[data-retirer-affiche]')) {
+    const place = cible('[data-retirer-affiche]').dataset.retirerAffiche;
+    apresEnregistrement(bureau.modifier(id, (fiche) => { fiche.affiches[place] = null; }));
+    majAffiches();
+    racine.querySelector(`[data-affiche="${place}"]`).focus();
+    annoncer('Affiche retirée.');
   } else if (cible('[data-supprimer]')) demanderSuppression();
   else if (cible('[data-supprimer-sure]')) {
     const ok = bureau.supprimer(id);

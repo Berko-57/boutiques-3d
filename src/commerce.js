@@ -72,6 +72,18 @@ function articleSur(brut) {
   };
 }
 
+// Une affiche de la devanture : son image (déjà recadrée au format par l'Espace boutique) et son sens.
+// `a4` : l'affiche du présentoir, toujours en portrait. Rien : pas d'affiche à cet endroit.
+const afficheSure = (brut, a4 = false) => {
+  const image = imageSure(brut?.image);
+  return image ? { image, sens: !a4 && brut.sens === 'paysage' ? 'paysage' : 'portrait' } : null;
+};
+export const PLACES_AFFICHES = [
+  { id: 'gauche', nom: 'Vitre de gauche', a4: false },
+  { id: 'droite', nom: 'Vitre de droite', a4: false },
+  { id: 'presentoir', nom: 'Présentoir devant la porte', a4: true },
+];
+
 /** Une fiche relue : ce qui manque ou ne convient pas est remplacé par une valeur sans danger. */
 export function ficheSure(brut, idBoutique = '') {
   if (!brut || typeof brut !== 'object') return null;
@@ -96,6 +108,8 @@ export function ficheSure(brut, idBoutique = '') {
     articles,
     // L'aménagement de la boutique (écran « Aménagement »). Rien : elle garde son agencement d'origine.
     amenagement: amenagementSur(brut.amenagement, articles.filter((a) => !a.masque), idBoutique),
+    // Les affiches de la devanture (carte « Affiches » de « Ma boutique ») : deux vitres en A3, le présentoir en A4.
+    affiches: Object.fromEntries(PLACES_AFFICHES.map((place) => [place.id, afficheSure(brut.affiches?.[place.id], place.a4)])),
   };
 }
 
@@ -195,6 +209,7 @@ export function boutiqueDuSite(base, ficheBrute, id = base?.id, { local = null }
     plaque: fiche.couleur,
     vendeur: { ...base?.vendeur, nom: vendeur, appel: vendeur === base?.vendeur?.nom ? base.vendeur.appel : `à ${vendeur}` },
     reponses: fiche.reponses,
+    affiches: fiche.affiches,
     produits: (base?.produits ?? []).map((p) => (parId.has(p.id) ? articleDuSite(p, parId.get(p.id), { expose: true }) : p)),
     reserve: fiche.articles.filter((a) => !exposes.has(a.id) && !a.masque).map((a) => articleDuSite(origines.get(a.id), a, { expose: false })),
     sansLocal: !base && !installee,
@@ -267,6 +282,7 @@ export function changements(avant, apres) {
     ['Logo', (f) => f.logo], ['Couleur', (f) => f.couleur], ['Nom du vendeur', (f) => f.vendeur.nom],
     ['Réponse sur les tailles', (f) => f.reponses.taille], ['Réponse sur la commande', (f) => f.reponses.commande],
     ['Horaires', (f) => f.reponses.horaires], ['Aménagement de la boutique', (f) => f.amenagement],
+    ...PLACES_AFFICHES.map((place) => [`Affiche : ${place.nom.toLowerCase()}`, (f) => f.affiches?.[place.id] ?? null]),
   ];
   for (const [nom, lire_] of champs) if (!pareil(lire_(avant), lire_(apres))) liste.push(nom);
   const anciens = new Map(avant.articles.map((a) => [a.id, a]));
