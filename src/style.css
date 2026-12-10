@@ -248,7 +248,8 @@ body:not([data-entre]) #reperes { display: none; }
 .repere-vendeur .repere-point::after { background: var(--bk-bleu-nuit); }
 
 /* Une fiche ouverte dit déjà le nom et le prix : on allège la scène. */
-body:has(.panneau[data-ouvert]) .repere .repere-texte { opacity: 0; }
+body:has(.panneau[data-ouvert]) .repere .repere-texte,
+body[data-enchaine] .repere .repere-texte { opacity: 0; }
 
 /* ---------- Message d'aide ---------- */
 
@@ -313,7 +314,8 @@ body:has(.panneau[data-ouvert]) .repere .repere-texte { opacity: 0; }
 
 /* Un panneau ouvert, ou le catalogue : on ne se déplace pas. */
 body[data-mode="catalogue"] .manette,
-body:has(.panneau[data-ouvert]) .manette { display: none; }
+body:has(.panneau[data-ouvert]) .manette,
+body[data-enchaine] .manette { display: none; }
 
 /* Le message d'aide passe à droite du joystick, à sa hauteur. */
 body[data-manette] .aide {
@@ -345,7 +347,8 @@ body[data-manette] .aide[data-visible] { transform: none; }
   background: var(--bk-blanc-casse);
   transform: translateY(104%);
   visibility: hidden;
-  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.38s;
+  /* La sortie est plus courte que l'entrée : ce qui s'ouvre ensuite attend qu'elle soit finie (src/interface.js). */
+  transition: transform 0.22s cubic-bezier(0.4, 0, 1, 1), visibility 0s 0.22s;
 }
 
 .panneau.bk { font: var(--bk-legende); }
@@ -1101,6 +1104,13 @@ body[data-sans3d] .menu-3d { display: none; }
   to { transform: none; }
 }
 
+/* La sortie du menu, avant sa fermeture (src/menu.js). */
+.bk-dialogue.menu[open][data-sort] { animation: menu-sort 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+
+@keyframes menu-sort {
+  to { transform: translateY(100%); }
+}
+
 .menu-haut {
   display: flex;
   align-items: center;
@@ -1351,6 +1361,11 @@ body:not([data-mode="3d"]) #ouvrir-son { display: none; }
   }
 
   .bk-dialogue.menu[open] { animation-name: menu-descend; }
+  .bk-dialogue.menu[open][data-sort] { animation-name: menu-remonte; }
+
+  @keyframes menu-remonte {
+    to { opacity: 0; transform: translateY(-8px); }
+  }
 
   @keyframes menu-descend {
     from { opacity: 0; transform: translateY(-8px); }

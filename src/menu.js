@@ -82,6 +82,25 @@ export function creerMenu({ surPause, surCompte, surGuide, annoncer, surQuitter 
         ${picto('boutique')}<span class="menu-ligne-texte"><b>Mon Espace boutique</b><small>${echapper(bureau.brouillon(maBoutique)?.nom ?? '')}</small></span></a>` : '');
   }
 
+  // Le menu sort avant de se fermer (animation de style.css). La promesse se tient quand il est fermé.
+  const SORTIE = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 200;
+  let sortie = null;
+  function fermer() {
+    if (!menu.open) return Promise.resolve();
+    if (sortie) return sortie;
+    menu.dataset.sort = '';
+    sortie = new Promise((fini) => setTimeout(fini, SORTIE)).then(() => {
+      sortie = null;
+      delete menu.dataset.sort;
+      if (menu.open) menu.close();
+    });
+    return sortie;
+  }
+  menu.addEventListener('cancel', (event) => { // Échap
+    event.preventDefault();
+    fermer();
+  });
+
   function ouvrir() {
     if (menu.open) return;
     afficherCompte();
@@ -135,13 +154,15 @@ export function creerMenu({ surPause, surCompte, surGuide, annoncer, surQuitter 
   menu.addEventListener('click', (event) => {
     const action = event.target.closest('[data-menu]')?.dataset.menu;
     if (!action) {
-      // Un clic à côté du menu le ferme.
-      const cadre = menu.getBoundingClientRect();
-      const dedans = event.clientX >= cadre.left && event.clientX <= cadre.right && event.clientY >= cadre.top && event.clientY <= cadre.bottom;
-      if (event.target === menu && !dedans) menu.close();
+      // Un clic à côté du menu le ferme. Sur un outil de la colonne (panier, avatar…), il ouvre cet outil
+      // juste après : le menu se ferme, puis l'autre s'ouvre, en un seul geste.
+      const dans = (cadre) => event.clientX >= cadre.left && event.clientX <= cadre.right && event.clientY >= cadre.top && event.clientY <= cadre.bottom;
+      if (event.target !== menu || dans(menu.getBoundingClientRect())) return;
+      const outil = [...document.querySelectorAll('.barre-outils .barre-bouton:not(#ouvrir-menu)')].find((bouton) => dans(bouton.getBoundingClientRect()));
+      fermer().then(() => outil?.click());
       return;
     }
-    if (action === 'fermer') menu.close();
+    if (action === 'fermer') fermer();
     else if (action === 'quitter') quitter();
     else if (action === 'guide') { menu.close(); surGuide?.(); }
     else ouvrirCompte(action); // connexion, avatar, deconnexion

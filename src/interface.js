@@ -89,8 +89,9 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
       changerMode('3d'); // la page d'arrivée est revenue : `surMode` coupe les commandes et le son du monde
     },
   });
-  $('#ouvrir-menu').addEventListener('click', () => menu.ouvrir());
-  $('#ouvrir-avatar').addEventListener('click', () => menu.ouvrirCompte('avatar')); // l'avatar se règle sans compte
+  $('#ouvrir-menu').addEventListener('click', () => enchainer(() => menu.ouvrir()));
+  // L'avatar se règle sans compte. La fiche reste dessous : sa taille conseillée change avec lui.
+  $('#ouvrir-avatar').addEventListener('click', () => enchainer(() => menu.ouvrirCompte('avatar'), fiche));
 
   // --- Le son du monde : un bouton pour tout couper ou tout remettre (voir src/sons.js) ---
   const boutonSon = $('#ouvrir-son');
@@ -353,18 +354,32 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
     panneau.dataset.ouvert = '';
     panneau.inert = false;
   }
-  function fermer(panneau) {
+  // `cadre` : ce qui s'ouvre ensuite cadre aussi la caméra de près, elle n'a pas à reprendre sa place entre les deux.
+  function fermer(panneau, cadre = false) {
     const etaitOuvert = panneau.dataset.ouvert !== undefined;
     delete panneau.dataset.ouvert;
     panneau.inert = true;
     // La fiche et la discussion cadrent la caméra de près : en les fermant, elle reprend sa place.
-    if (etaitOuvert && panneau !== panneauPanier && !panneaux.some((autre) => autre !== panneauPanier && autre.dataset.ouvert !== undefined)) surFermetureFiche?.();
+    if (etaitOuvert && cadre !== true && panneau !== panneauPanier && !panneaux.some((autre) => autre !== panneauPanier && autre.dataset.ouvert !== undefined)) surFermetureFiche?.();
     return etaitOuvert;
   }
-  // Un seul panneau à la fois.
+  // Un seul à la fois, panneaux et menu : ce qui est ouvert se ferme d'abord, la suite s'ouvre une fois la place libre.
+  // `sauf` : le panneau qui reste ouvert. Un nouveau geste pendant l'attente annule la suite prévue.
+  const SORTIE = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220; // la sortie d'un panneau (style.css)
+  let tour = 0;
+  function enchainer(suite, sauf = null, cadre = false) {
+    const moi = ++tour;
+    const fermes = panneaux.filter((panneau) => panneau !== sauf).map((panneau) => fermer(panneau, cadre));
+    if (!fermes.some(Boolean)) { delete document.body.dataset.enchaine; suite(); return; }
+    document.body.dataset.enchaine = ''; // pendant l'attente, le joystick et les étiquettes ne reviennent pas
+    setTimeout(() => {
+      if (moi !== tour) return;
+      delete document.body.dataset.enchaine;
+      suite();
+    }, SORTIE);
+  }
   function ouvrirSeul(panneau) {
-    ouvrir(panneau);
-    for (const autre of panneaux) if (autre !== panneau) fermer(autre);
+    enchainer(() => ouvrir(panneau), panneau, panneau !== panneauPanier);
   }
   document.querySelectorAll('[data-fermer]').forEach((bouton) =>
     bouton.addEventListener('click', () => fermer(bouton.closest('aside'))));
@@ -373,7 +388,9 @@ export function creerInterface({ surEntrer, surMode, surVoirProduit, surParler, 
   // (Quand le menu ou une fenêtre de compte est ouvert, c'est le navigateur qui le ferme.)
   window.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || !estEntre() || document.querySelector('dialog[open]')) return;
-    const fermes = panneaux.map(fermer);
+    tour += 1; // rien n'attend plus de s'ouvrir
+    delete document.body.dataset.enchaine;
+    const fermes = panneaux.map((panneau) => fermer(panneau));
     if (fermes.some(Boolean)) return;
     event.preventDefault();
     setTimeout(() => menu.ouvrir(), 0);
