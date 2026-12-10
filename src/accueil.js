@@ -15,7 +15,7 @@ import { conseillerTaille } from './tailles.js';
 
 // Page d'arrivée de Boutik. Elle dit d'abord à quoi sert Boutik : essayer les vêtements sur un personnage à sa
 // morphologie, pour ne plus se tromper de taille.
-// Premier écran : le titre, le bouton vert (« Créer mon personnage », ou « Entrer dans la rue » quand il est déjà créé),
+// Premier écran : le titre, le bouton vert (« Créer mon personnage », ou « Découvrir les boutiques » quand il est déjà créé),
 // et à côté l'essai : le personnage en 3D (celui de la rue, src/avatar-3d.js), un vêtement et sa taille conseillée.
 // Plus bas, quand on fait défiler : le problème, les trois étapes, les boutiques (on peut entrer directement dans
 // l'une d'elles), les questions fréquentes. Les commerçants ont leur page à part (commercants/).
@@ -166,15 +166,15 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   }
 
   // Le bouton vert et ses liens. Sans personnage : « Créer mon personnage », et un lien pour entrer sans lui.
-  // Avec : « Entrer dans la rue », et un lien pour le modifier. `#entrer` fait toujours entrer dans la rue.
+  // Avec : « Découvrir les boutiques », et un lien pour le modifier. `#entrer` fait toujours entrer dans la rue.
   function afficherDepart() {
     const { avatarRegle } = compte.etat;
     const simple = (id) => `<button type="button" class="bk-lien bk-simple" ${id ? `id="${id}"` : ''} data-action="simple" aria-describedby="bk-simple-aide">Version simple, sans 3D</button>`;
     const boutons = (haut) => (avatarRegle
-      ? `<button type="button" class="bk-bouton principal bk-entrer" ${haut ? 'id="entrer"' : ''} data-action="entrer">${icone('fleche-droite')}Entrer dans la rue</button>
+      ? `<button type="button" class="bk-bouton principal bk-entrer" ${haut ? 'id="entrer"' : ''} data-action="entrer">${icone('fleche-droite')}Découvrir les boutiques</button>
          <div class="bk-depart-liens"><button type="button" class="bk-lien" data-action="avatar">${icone('crayon', { taille: 20 })}Modifier mon personnage</button>${simple(haut ? 'entrer-classique' : '')}</div>`
       : `<button type="button" class="bk-bouton principal bk-entrer" data-action="creer">${icone('utilisateur')}Créer mon personnage</button>
-         <div class="bk-depart-liens"><button type="button" class="bk-lien" ${haut ? 'id="entrer"' : ''} data-action="entrer">Entrer dans la rue sans personnage</button>${simple(haut ? 'entrer-classique' : '')}</div>`);
+         <div class="bk-depart-liens"><button type="button" class="bk-lien" ${haut ? 'id="entrer"' : ''} data-action="entrer">Découvrir les boutiques sans personnage</button>${simple(haut ? 'entrer-classique' : '')}</div>`);
     $('#bk-depart').innerHTML = boutons(true);
     $('#bk-depart-fin').innerHTML = boutons(false);
   }

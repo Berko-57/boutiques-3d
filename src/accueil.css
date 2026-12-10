@@ -422,8 +422,33 @@
 .bk-dialogue-chapo { margin: -12px 0 24px; max-width: 60ch; }
 
 /* Sous un formulaire : l'autre formulaire, et la porte des commerçants. */
-.bk-dialogue-pied { display: grid; gap: 2px; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--bk-gris-trait); }
-.bk-dialogue-pied p { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+/* « Mon compte », premier écran : particulier ou professionnel. Deux boutons égaux, celui qui est choisi est violet clair. */
+.bk-profil { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: -8px 0 28px; }
+.bk-profil button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 16px;
+  border: 2px solid var(--bk-gris-trait);
+  border-radius: 16px;
+  background: var(--bk-blanc);
+  color: var(--bk-bleu-nuit);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s;
+}
+.bk-profil button:hover { border-color: var(--bk-violet-fonce); }
+.bk-profil button[aria-pressed="true"] { border-color: var(--bk-violet-fonce); background: var(--bk-violet-clair); }
+.bk-profil svg { flex: none; }
+.bk-profil span { display: grid; gap: 2px; min-width: 0; }
+.bk-profil b { font: 700 18px / 24px var(--bk-titre); }
+.bk-profil small { font: var(--bk-legende); color: var(--bk-gris-texte); }
+.bk-pas-encore { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0; }
+@media (max-width: 520px) {
+  .bk-profil { grid-template-columns: minmax(0, 1fr); }
+  .bk-profil button { min-height: 60px; }
+}
 
 .bk-resume-erreurs {
   display: flex;

@@ -1,11 +1,15 @@
 import { icone } from './icones.js';
 import { apercuAvatar, decrireAvatar, AVATAR_PAR_DEFAUT, TEINTES, TENUES, MORPHOLOGIES } from './avatar.js';
+import { creerBureau } from '../commerce.js';
+import { BOUTIQUES_DE_BASE } from '../produits.js';
 
 // Connexion, création de compte et réglage de l'avatar, dans une fenêtre.
 // Une seule porte, « Mon compte » : on donne son adresse e-mail, et le site sait la suite.
 // - l'adresse a un compte sur l'appareil : il demande le mot de passe (ou en laisse choisir un nouveau) ;
 // - elle n'en a pas : il demande un prénom et un mot de passe, et crée le compte.
 // Personne n'a donc à choisir entre « se connecter » et « créer un compte ».
+// Sur la page d'arrivée, « Mon compte » commence par un choix : Particulier (ce qui précède) ou Professionnel
+// (le commerçant se connecte ici à son Espace boutique, ou part ouvrir sa boutique).
 // L'avatar se règle sans compte. Après la création d'un compte, on le propose, et « Plus tard » le passe.
 // On reste toujours là où l'on était : la fenêtre se ferme, une phrase dit ce qui vient de se passer.
 //
@@ -59,6 +63,7 @@ function comptesGardes(donnees) {
 
 const RESUME = '<div class="bk-resume-erreurs" role="alert" hidden></div>';
 const ESPACE_BOUTIQUE = `${import.meta.env.BASE_URL}espace-boutique/`;
+const PAGE_COMMERCANTS = `${import.meta.env.BASE_URL}commercants/`;
 const echapper = (texte) => String(texte).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const courriel = (texte) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(texte.trim());
 
@@ -112,6 +117,7 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
   // Brouillon pendant qu'on remplit : rien n'est enregistré avant la validation de l'écran.
   let brouillon = null;
   let mode = 'entree'; // 'entree', 'connexion', 'creation', 'oubli', 'compte', 'depart' ou 'avatar'
+  let profil = 'particulier'; // au premier écran : 'particulier' (un visiteur) ou 'pro' (un commerçant)
   let bienvenue = false; // l'avatar proposé juste après la création du compte
   let quandFini = null;
   let aDire = ''; // la phrase à dire quand la fenêtre se ferme (un compte vient d'être créé)
@@ -133,6 +139,11 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
     if (!action) return;
     if (action === 'fermer' || action === 'rester') fermer();
     if (action === 'vers-entree') afficher('entree');
+    if (action === 'profil' && bouton.dataset.profil !== profil) {
+      profil = bouton.dataset.profil;
+      afficher('entree');
+      requestAnimationFrame(() => dialogue.querySelector('[data-profil][aria-pressed="true"]')?.focus()); // on reste sur son choix
+    }
     if (action === 'vers-connexion') afficher('connexion');
     if (action === 'vers-oubli') afficher('oubli');
     if (action === 'vers-avatar') afficher('avatar');
@@ -161,10 +172,16 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
     </div>`;
   }
 
-  // Sous les petits formulaires : la porte des commerçants, qui ont leur propre page.
-  const PIED = porteCommercant ? `<div class="bk-dialogue-pied">
-      <p>Vous êtes commerçant ? <a class="bk-lien" href="${ESPACE_BOUTIQUE}">Ouvrir l'Espace boutique</a></p>
-    </div>` : '';
+  // Le choix du premier écran : particulier ou professionnel. Deux boutons, celui qui est choisi est enfoncé.
+  // Il n'est proposé que sur la page d'arrivée (`porteCommercant`) : dans le monde, on est visiteur.
+  const choixProfil = () => {
+    const bouton = (id, image, nom, detail) => `<button type="button" data-action="profil" data-profil="${id}" aria-pressed="${profil === id}">
+        ${icone(image)}<span><b>${nom}</b><small>${detail}</small></span></button>`;
+    return `<div class="bk-profil" role="group" aria-label="Vous êtes">
+      ${bouton('particulier', 'utilisateur', 'Particulier', 'Je visite et j’achète')}
+      ${bouton('pro', 'boutique', 'Professionnel', 'J’ai une boutique')}
+    </div>`;
+  };
 
   // L'adresse donnée au premier écran, rappelée aux suivants. Le champ caché la donne aussi au gestionnaire
   // de mots de passe du navigateur, qui range ainsi le mot de passe avec la bonne adresse.
@@ -174,7 +191,8 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
 
   // Premier écran : l'adresse seule. La suite dépend d'elle (voir `valider`).
   function vueEntree() {
-    return `${enTete('Mon compte')}${RESUME}
+    if (porteCommercant && profil === 'pro') return vueEntreePro();
+    return `${enTete('Mon compte')}${porteCommercant ? choixProfil() : ''}${RESUME}
       <p class="bk-dialogue-chapo">Entrez votre adresse e-mail pour vous connecter ou créer un compte.</p>
       <form class="bk-formulaire bk-colonne" novalidate>
         ${champ({ id: 'email', etiquette: 'Adresse e-mail', type: 'email', valeur: brouillon.user.email, attributs: 'autocomplete="username" inputmode="email" required' })}
@@ -182,8 +200,22 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
           <button type="submit" class="bk-bouton principal">Continuer${icone('fleche-droite')}</button>
         </div>
         <p class="bk-note">Démo : votre compte reste sur cet appareil. Rien n'est envoyé.</p>
-      </form>
-      ${PIED}`;
+      </form>`;
+  }
+
+  // Le même écran pour un professionnel : il se connecte à son Espace boutique, ou part ouvrir sa boutique.
+  function vueEntreePro() {
+    return `${enTete('Mon compte')}${choixProfil()}${RESUME}
+      <p class="bk-dialogue-chapo">Connectez-vous à votre Espace boutique : vos articles, votre aménagement, vos commandes.</p>
+      <form class="bk-formulaire bk-colonne" novalidate>
+        ${champ({ id: 'email', etiquette: 'Adresse e-mail de la boutique', type: 'email', attributs: 'autocomplete="username" inputmode="email" required' })}
+        ${champ({ id: 'motdepasse', etiquette: 'Mot de passe', type: 'password', attributs: 'autocomplete="current-password" required' })}
+        <div class="bk-actions">
+          <button type="submit" class="bk-bouton principal">${icone('connexion')}Ouvrir mon Espace boutique</button>
+        </div>
+        <p class="bk-pas-encore">Pas encore de boutique ? <a class="bk-lien" href="${PAGE_COMMERCANTS}">Ouvrir ma boutique</a></p>
+        <p class="bk-note">Démo : votre boutique reste sur cet appareil. Rien n'est envoyé.</p>
+      </form>`;
   }
 
   // L'adresse a un compte : il ne manque que le mot de passe.
@@ -400,6 +432,21 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
 
   function valider() {
     const ADRESSE = 'Vérifiez l\'adresse e-mail. Elle ressemble à nom@exemple.fr.';
+    if (mode === 'entree' && porteCommercant && profil === 'pro') {
+      // Un professionnel : son compte est celui de l'Espace boutique (src/commerce.js). Connecté, il y est conduit.
+      const email = valeurDe('email').trim();
+      const erreurs = {};
+      if (!courriel(email)) erreurs.email = ADRESSE;
+      if (valeurDe('motdepasse').length === 0) erreurs.motdepasse = 'Indiquez votre mot de passe.';
+      if (!signaler(erreurs)) return;
+      const bureau = creerBureau(BOUTIQUES_DE_BASE);
+      if (!bureau.connecter(email, valeurDe('motdepasse'))) {
+        signaler({ email: 'Adresse ou mot de passe inconnus sur cet appareil. Vérifiez-les, ou ouvrez votre boutique.' });
+        return;
+      }
+      window.location.href = ESPACE_BOUTIQUE;
+      return;
+    }
     if (mode === 'entree') {
       const email = valeurDe('email').trim();
       if (!signaler(courriel(email) ? {} : { email: ADRESSE })) return;
@@ -529,6 +576,7 @@ export function creerCompte({ surChangement, annoncer = () => {}, porteCommercan
         avatar: { ...etat.avatar },
       };
       quandFini = apres;
+      profil = 'particulier';
       const connecte = Boolean(etat.user && !etat.user.invite);
       afficher(nouveauMode === 'avatar' ? 'avatar' : connecte ? 'compte' : 'entree');
       if (!dialogue.open) dialogue.showModal();
