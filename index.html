@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Boutik · Explorez, essayez, commandez.</title>
-  <meta name="description" content="Boutik : une rue de boutiques de vêtements en 3D. On s'y promène, on essaie, on commande. Démo.">
+  <title>Boutik · Essayez avant d'acheter, sur un personnage à votre morphologie</title>
+  <meta name="description" content="Boutik : créez un personnage à votre morphologie, essayez les vêtements des boutiques dans une rue en 3D et commandez la bonne taille. Démo.">
   <meta name="theme-color" content="#f3f3f1">
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f4a3c'/%3E%3Cpath d='M9 12l4-3 3 2 3-2 4 3-2 3-2-1v9h-6v-9l-2 1z' fill='%23f7f3ec'/%3E%3C/svg%3E">
@@ -204,65 +204,82 @@
   </dialog>
 
   <!-- ÉCRAN D'ENTRÉE : début. Page d'arrivée Boutik.
-       Premier écran : la planète en 3D (src/boutik/scene-titre.js) et un seul geste, « Entrer dans la rue ».
-       Plus bas, quand on fait défiler : comment ça marche, les boutiques, l'avatar, l'entrée des commerçants.
-       Styles dans src/accueil.css et src/boutik/charte.css, comportement dans src/accueil.js,
-       caméra de la rue dans src/vitrine.js. Les chiffres sont calculés depuis src/produits.js : jamais de chiffre inventé.
+       Elle dit d'abord à quoi sert Boutik : essayer les vêtements sur un personnage à sa morphologie, pour ne plus
+       se tromper de taille. Premier écran : le titre, le bouton vert « Créer mon personnage », et le personnage en 3D
+       à côté d'un vêtement et de sa taille conseillée. Plus bas : le problème, les trois étapes, les boutiques,
+       les questions fréquentes. Les commerçants ont leur page à part (commercants/).
+       La planète en 3D (src/boutik/scene-titre.js) ne sert plus que d'écran de chargement, à la toute première visite.
+       Styles dans src/accueil.css et src/boutik/charte.css, comportement dans src/accueil.js.
+       Les chiffres sont calculés depuis src/produits.js : jamais de chiffre inventé.
        À garder : les identifiants accueil, entrer, entrer-classique et consigne. -->
   <div id="accueil" class="accueil bk">
     <div class="bk-ecran" id="bk-ecran">
 
-      <!-- Premier écran : la planète, un bouton pour entrer -->
+      <header class="bk-entete">
+        <a class="bk-logo-lien" href="./" id="bk-logo" aria-label="Boutik, accueil"></a>
+        <!-- Deux entrées, nommées par qui on est : le commerçant va à sa page (commercants/), le visiteur à son compte.
+             Un commerçant déjà connecté lit « Mon Espace boutique » (voir src/accueil.js). -->
+        <nav class="bk-entete-actions" aria-label="Comptes">
+          <a class="bk-lien" href="commercants/" id="bk-lien-commercant"><span data-icone="boutique"></span><span id="bk-porte-commercant">Je suis commerçant</span></a>
+          <span id="bk-compte-haut"></span>
+        </nav>
+      </header>
+
+      <!-- Les messages de la page : « Vous êtes connecté », « Vous êtes déconnecté »… (src/accueil.js). -->
+      <p class="bk-etat" id="bk-etat" role="status" hidden></p>
+
+      <!-- Premier écran : ce que fait Boutik, en une phrase, et la preuve à côté. -->
       <section class="bk-hero" aria-labelledby="bk-titre">
-        <div class="bk-scene" id="bk-scene" aria-hidden="true"><canvas id="bk-scene-titre"></canvas></div>
-
-        <header class="bk-entete" data-glisse="haut">
-          <a class="bk-logo-lien" href="./" id="bk-logo" aria-label="Boutik, accueil"></a>
-          <!-- Deux entrées, nommées par qui on est : le commerçant va à sa page (espace-boutique/), le visiteur à son compte.
-               Un commerçant déjà connecté lit « Mon Espace boutique » (voir src/accueil.js). -->
-          <nav class="bk-entete-actions" aria-label="Comptes">
-            <a class="bk-lien" href="espace-boutique/"><span data-icone="boutique"></span><span id="bk-porte-commercant">Je suis commerçant</span></a>
-            <span id="bk-compte-haut"></span>
-          </nav>
-        </header>
-
-        <!-- Les messages de la page : « Vous êtes connecté », « Vous êtes déconnecté »… (src/accueil.js). -->
-        <p class="bk-etat" id="bk-etat" role="status" hidden></p>
-
-        <!-- La planète est cadrée dans cette zone. On peut aussi cliquer dessus pour entrer : ce rond invisible la couvre.
-             Le clavier et les lecteurs d'écran passent par le bouton « Entrer dans la rue », plus bas. -->
-        <div class="bk-espace" id="bk-espace">
-          <button type="button" class="bk-planete" id="entrer" tabindex="-1" aria-hidden="true"></button>
+        <div class="bk-hero-texte">
+          <h1 class="bk-titre-hero" id="bk-titre">Essayez avant d'acheter, sur un personnage <span class="bk-aplat">à votre morphologie.</span></h1>
+          <p class="bk-hero-chapo">Donnez votre taille, votre poids et votre silhouette. Votre personnage essaie les vêtements à votre place, et vous commandez la bonne taille du premier coup.</p>
+          <!-- Le bouton vert et ses liens : « Créer mon personnage », ou « Entrer dans la rue » quand il est déjà créé (src/accueil.js). -->
+          <div class="bk-depart" id="bk-depart"></div>
+          <p class="bk-masque" id="bk-simple-aide">Les mêmes boutiques en liste. Elle se lit au clavier et avec un lecteur d'écran.</p>
         </div>
 
-        <div class="bk-hero-bas">
-          <h1 class="bk-titre-hero" id="bk-titre" data-glisse="gauche">
-            <span class="bk-ligne"><span>Explorez, essayez,</span></span>
-            <span class="bk-ligne bk-aplat"><span>commandez.</span></span>
-          </h1>
-          <div class="bk-depart" data-glisse="bas">
-            <button type="button" class="bk-bouton principal bk-entrer" id="entrer-bouton"><span data-icone="fleche-droite"></span>Entrer dans la rue</button>
-            <button type="button" class="bk-lien bk-simple" id="entrer-classique" aria-describedby="bk-simple-aide">Version simple, sans 3D</button>
-            <p class="bk-masque" id="bk-simple-aide">Les mêmes boutiques en liste. Elle se lit au clavier et avec un lecteur d'écran.</p>
+        <!-- L'essai : le personnage (en 3D quand c'est possible), le vêtement choisi, sa taille conseillée. -->
+        <div class="bk-essai" aria-labelledby="bk-essai-titre">
+          <h2 class="bk-masque" id="bk-essai-titre">Un exemple d'essai</h2>
+          <div class="bk-essai-scene">
+            <div class="bk-essai-perso" id="bk-essai-perso"></div>
+            <div class="bk-essai-fiche" id="bk-essai-fiche" aria-live="polite"></div>
           </div>
-          <a class="bk-decouvrir" href="#bk-infos" data-glisse="droite"><span>Comment ça marche</span><span data-icone="fleche-bas"></span></a>
+          <div class="bk-essai-reglages">
+            <div class="bk-bascule" id="bk-essai-choix" role="group" aria-label="Vêtement à essayer"></div>
+            <div class="bk-bascule" id="bk-essai-posture" role="group" aria-label="Posture du personnage"></div>
+          </div>
         </div>
       </section>
 
-      <!-- Plus bas : ce qu'est Boutik. Une colonne centrée : l'ouverture, les trois étapes, les boutiques,
-           l'avatar et les commerçants, puis un bandeau de fin avec le bouton pour entrer. -->
-      <main class="bk-infos" id="bk-infos" aria-labelledby="bk-infos-titre">
-        <div class="bk-infos-tete">
-          <p class="bk-surtitre">Comment ça marche</p>
-          <h2 class="bk-infos-titre" id="bk-infos-titre" tabindex="-1">Les boutiques indépendantes,<br class="bk-coupe"> depuis chez vous.</h2>
-          <p class="bk-infos-chapo">Pensé pour les personnes à mobilité réduite, et pour celles qui manquent de temps.</p>
-        </div>
+      <main class="bk-infos" id="bk-infos">
 
-        <ol class="bk-pas">
-          <li><span class="bk-pas-numero" aria-hidden="true">1</span><h3>Explorez</h3><p>Promenez-vous dans la rue et entrez dans les boutiques, en 3D ou en liste.</p></li>
-          <li><span class="bk-pas-numero" aria-hidden="true">2</span><h3>Essayez</h3><p>Créez un avatar à vos mesures, debout ou en fauteuil. Chaque article vous conseille une taille.</p></li>
-          <li><span class="bk-pas-numero" aria-hidden="true">3</span><h3>Commandez</h3><p>Faites-vous livrer, ou passez retirer votre commande en boutique.</p></li>
-        </ol>
+        <!-- Le problème : pourquoi on se trompe de taille en ligne. Aucun chiffre. -->
+        <section class="bk-bloc" aria-labelledby="bk-probleme-titre">
+          <div class="bk-bloc-tete">
+            <p class="bk-surtitre">Le problème</p>
+            <h2 class="bk-infos-titre" id="bk-probleme-titre" tabindex="-1">En ligne, on choisit sa taille au hasard.</h2>
+          </div>
+          <ul class="bk-soucis">
+            <li><span class="bk-souci-picto" aria-hidden="true"><span data-picto="regle"></span></span><h3>Un M n'est pas toujours un M</h3><p>D'une marque à l'autre, la même taille ne va pas pareil.</p></li>
+            <li><span class="bk-souci-picto" aria-hidden="true"><span data-icone="vetement"></span></span><h3>On ne peut pas essayer</h3><p>Sur une photo, impossible de voir comment le vêtement tombe sur vous.</p></li>
+            <li><span class="bk-souci-picto" aria-hidden="true"><span data-picto="annuler"></span></span><h3>On renvoie le colis</h3><p>Mauvaise taille : il faut refaire le paquet, le rapporter, puis attendre.</p></li>
+          </ul>
+          <p class="bk-reponse">Boutik remet la cabine d'essayage dans l'achat en ligne.</p>
+        </section>
+
+        <!-- La solution, en trois étapes. -->
+        <section class="bk-bloc" aria-labelledby="bk-etapes-titre">
+          <div class="bk-bloc-tete">
+            <p class="bk-surtitre">Comment ça marche</p>
+            <h2 class="bk-section-titre" id="bk-etapes-titre">Trois étapes, de chez vous.</h2>
+          </div>
+          <ol class="bk-pas">
+            <li><span class="bk-pas-numero" aria-hidden="true">1</span><h3>Créez votre personnage</h3><p>Votre taille, votre poids, votre silhouette, debout ou en fauteuil. Une minute suffit.</p></li>
+            <li><span class="bk-pas-numero" aria-hidden="true">2</span><h3>Essayez dans les boutiques</h3><p>Promenez-vous dans la rue et entrez où vous voulez. Chaque article vous indique votre taille.</p></li>
+            <li><span class="bk-pas-numero" aria-hidden="true">3</span><h3>Commandez la bonne taille</h3><p>Faites-vous livrer, ou passez retirer votre commande en boutique.</p></li>
+          </ol>
+        </section>
 
         <section class="bk-bloc" aria-labelledby="bk-boutiques-titre">
           <div class="bk-bloc-tete">
@@ -273,32 +290,37 @@
           <p class="bk-aide">Démo : Sity est une vraie marque. Maison Colette, Bleu Minuit et Grand Air sont des exemples.</p>
         </section>
 
-        <div class="bk-duo">
-          <div class="bk-carte-avatar" id="bk-carte-avatar"></div>
+        <section class="bk-bloc" aria-labelledby="bk-questions-titre">
+          <div class="bk-bloc-tete">
+            <h2 class="bk-section-titre" id="bk-questions-titre">Questions fréquentes</h2>
+          </div>
+          <div class="bk-questions">
+            <details><summary>Mes mesures sont-elles gardées ?</summary><p>Elles restent sur votre appareil, dans votre navigateur. Boutik ne les envoie nulle part.</p></details>
+            <details><summary>Faut-il créer un compte ?</summary><p>Non. Vous pouvez créer votre personnage et visiter la rue sans compte. Un compte sert seulement à retrouver votre personnage plus tard.</p></details>
+            <details><summary>La taille conseillée est-elle fiable ?</summary><p>C'est une estimation, calculée à partir de ce que vous indiquez. Plus vos mesures sont justes, plus elle l'est.</p></details>
+            <details><summary>Je me déplace en fauteuil, est-ce prévu ?</summary><p>Oui. Votre personnage peut être debout ou en fauteuil, et les boutiques gardent un passage assez large pour lui.</p></details>
+            <details><summary>Et si je ne veux pas de 3D ?</summary><p>La version simple montre les mêmes boutiques en liste. Elle se lit au clavier et avec un lecteur d'écran.</p></details>
+          </div>
+        </section>
 
-          <!-- L'entrée des commerçants : une page à part (espace-boutique/). -->
-          <section class="bk-commercant bk-fonce" aria-labelledby="bk-commercant-titre">
-            <span class="bk-commercant-picto" aria-hidden="true"><span data-icone="boutique"></span></span>
-            <h2 class="bk-carte-titre" id="bk-commercant-titre">Vous êtes commerçant ?</h2>
-            <p id="bk-commercant-texte">Ouvrez votre boutique dans la rue : vos articles, votre histoire, votre aménagement.</p>
-            <a class="bk-bouton" href="espace-boutique/"><span id="bk-commercant-bouton">Ouvrir l'Espace boutique</span><span data-icone="fleche-droite"></span></a>
-          </section>
-        </div>
-
-        <!-- Vendredi : le formulaire « Tenez-moi au courant » prendra place ici, avant le bandeau de fin. -->
+        <!-- Les commerçants ont leur page : ici, une seule ligne qui y mène. -->
+        <p class="bk-pro"><span data-icone="boutique"></span><span id="bk-commercant-texte">Vous êtes commerçant ?</span> <a class="bk-lien" href="commercants/" id="bk-commercant-lien"><span id="bk-commercant-bouton">Ouvrir votre boutique dans la rue</span><span data-icone="fleche-droite"></span></a></p>
 
         <!-- Le bandeau de fin : sur toute la largeur, avec le seul bouton vert de cet écran. -->
         <section class="bk-fin bk-fonce" aria-labelledby="bk-fin-titre">
-          <h2 class="bk-fin-titre" id="bk-fin-titre">Prêt à faire un tour ?</h2>
-          <p class="bk-fin-chapo">La rue est ouverte. Pas besoin de compte, rien à installer.</p>
-          <button type="button" class="bk-bouton principal bk-entrer" data-action="entrer"><span data-icone="fleche-droite"></span>Entrer dans la rue</button>
-          <button type="button" class="bk-lien" data-action="simple">Version simple, sans 3D</button>
+          <h2 class="bk-fin-titre" id="bk-fin-titre">Prêt à essayer ?</h2>
+          <p class="bk-fin-chapo">Pas besoin de compte, rien à installer.</p>
+          <div class="bk-depart" id="bk-depart-fin"></div>
           <p class="bk-aide consigne" id="consigne"></p>
         </section>
       </main>
     </div>
 
-    <div class="bk-tuiles" id="bk-tuiles" aria-hidden="true"></div>
+    <!-- Première visite seulement : la planète tourne pendant le chargement, puis laisse la place à la page. -->
+    <div class="bk-chargement" id="bk-chargement" hidden>
+      <canvas id="bk-scene-titre" aria-hidden="true"></canvas>
+      <p class="bk-chargement-texte" role="status"><span id="bk-chargement-logo"></span><span>Bienvenue dans la rue des boutiques.</span></p>
+    </div>
   </div>
   <!-- ÉCRAN D'ENTRÉE : fin -->
 

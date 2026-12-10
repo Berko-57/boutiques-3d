@@ -1,0 +1,116 @@
+/* La page des commerçants (commercants/index.html).
+   Même charte que le site : aplats, violet et vert néon seulement, un seul bouton vert par écran, cibles de 48 px.
+   Une colonne centrée, de grands espaces réguliers entre les blocs. */
+
+html { scroll-behavior: smooth; }
+.pro, .pro *, .pro *::before, .pro *::after { box-sizing: border-box; }
+body.pro { --marge: clamp(14px, 2.5vw, 40px); margin: 0; background: var(--bk-blanc-casse); color: var(--bk-bleu-nuit); font: var(--bk-courant); }
+.pro img { display: block; max-width: 100%; height: auto; }
+.pro-evitement { position: absolute; left: -9999px; }
+.pro-evitement:focus { left: 12px; top: 12px; z-index: 5; padding: 12px 18px; border-radius: 12px; background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
+
+.pro-entete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; padding: 12px var(--marge) 0; }
+.pro-logo { display: inline-block; margin-left: -8px; border-radius: 8px; line-height: 0; }
+.pro-entete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+
+/* --- Premier écran --- */
+.pro-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(28px, 6vh, 72px) var(--marge) clamp(48px, 8vh, 96px);
+}
+.pro-hero-texte { display: grid; justify-items: start; gap: clamp(14px, 2.2vh, 24px); }
+.pro h1 { margin: 0; font: 700 clamp(36px, 4.4vw, 64px) / 1.06 var(--bk-titre); letter-spacing: -0.035em; text-wrap: balance; }
+.pro-aplat { padding: 0 0.16em 0.06em; background: var(--bk-violet); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pro-chapo { margin: 0; max-width: 48ch; font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
+.pro-surtitre { justify-self: start; margin: 0; padding: 6px 16px; border-radius: 999px; background: var(--bk-violet-clair); color: var(--bk-violet-fonce); font: 600 16px / 24px var(--bk-titre); }
+.pro-depart { display: grid; justify-items: start; gap: 8px; }
+.pro-depart .bk-lien, .pro-fin .bk-lien { font-size: 16px; }
+.pro-ouvrir { min-height: 60px; padding: 0 30px; font: 600 20px / 26px var(--bk-titre); }
+.pro figure { margin: 0; }
+.pro-hero-image img { width: 100%; border: 2px solid var(--bk-bleu-nuit); border-radius: 24px; }
+.pro figcaption { margin-top: 10px; font: var(--bk-legende); color: var(--bk-gris-texte); }
+
+/* --- Les blocs --- */
+.pro-bloc { display: grid; justify-items: center; gap: 32px; max-width: 1080px; margin: 0 auto; padding: clamp(48px, 7vw, 96px) var(--marge) 0; text-align: center; }
+.pro-bloc-tete { display: grid; justify-items: center; gap: 16px; }
+.pro-bloc-tete .pro-surtitre { justify-self: center; }
+.pro h2 { margin: 0; max-width: 22ch; font: 700 clamp(28px, 3.6vw, 48px) / 1.08 var(--bk-titre); letter-spacing: -0.03em; text-wrap: balance; }
+.pro-bloc > .bk-aide { margin: 0; }
+
+/* Ce que ça apporte : trois cartes blanches. */
+.pro-cartes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.pro-cartes li { display: grid; justify-items: center; align-content: start; gap: 8px; padding: clamp(24px, 3vw, 36px) clamp(18px, 2.2vw, 28px); border-radius: 24px; background: var(--bk-blanc); }
+.pro-cartes h3 { margin: 10px 0 0; font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.015em; text-wrap: balance; }
+.pro-cartes p { margin: 0; max-width: 32ch; color: var(--bk-gris-texte); }
+.pro-picto { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--bk-violet-clair); color: var(--bk-violet-fonce); }
+
+/* Les étapes : une liste numérotée, alignée à gauche, dans un panneau blanc. */
+.pro-etapes { display: grid; width: 100%; max-width: 760px; margin: 0; padding: 0; border-radius: 24px; background: var(--bk-blanc); list-style: none; text-align: left; }
+.pro-etapes li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 18px; padding: 22px clamp(18px, 3vw, 32px); }
+.pro-etapes li + li { border-top: 1px solid var(--bk-gris-trait); }
+.pro-etapes h3 { margin: 6px 0 4px; font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.015em; }
+.pro-etapes p { margin: 0; color: var(--bk-gris-texte); }
+.pro-numero { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--bk-violet); font: 700 20px / 1 var(--bk-titre); }
+
+/* L'aperçu de l'outil : trois captures. */
+.pro-captures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; width: 100%; margin: 0; padding: 0; list-style: none; text-align: left; }
+.pro-captures img { width: 100%; border: 2px solid var(--bk-bleu-nuit); border-radius: 16px; background: var(--bk-blanc); }
+.pro-captures figcaption { color: var(--bk-bleu-nuit); font: var(--bk-courant); }
+
+/* Le prix : deux cartes, puis pourquoi ces chiffres. */
+.pro-prix { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px; width: 100%; text-align: left; }
+.pro-prix-carte { display: grid; align-content: start; gap: 10px; padding: clamp(22px, 3vw, 36px); border-radius: 24px; background: var(--bk-blanc); }
+.pro-prix-carte p, .pro-prix-carte h3 { margin: 0; }
+.pro-prix-carte h3 { font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.015em; }
+.pro-prix-chiffre { font: 700 clamp(40px, 5vw, 60px) / 1 var(--bk-titre); letter-spacing: -0.04em; }
+.pro-prix-chiffre small { font: 600 18px / 24px var(--bk-titre); letter-spacing: 0; color: var(--bk-gris-texte); }
+.pro-taux { width: 100%; border-collapse: collapse; }
+.pro-taux th, .pro-taux td { padding: 12px 0; border-top: 1px solid var(--bk-gris-trait); text-align: left; vertical-align: top; }
+.pro-taux thead th { border-top: 0; font: 600 16px / 24px var(--bk-titre); color: var(--bk-gris-texte); }
+.pro-taux tbody th { font: 600 18px / 26px var(--bk-titre); }
+.pro-taux tbody th small { display: block; font: var(--bk-legende); color: var(--bk-gris-texte); }
+.pro-taux td, .pro-taux thead th:last-child { text-align: right; white-space: nowrap; }
+.pro-taux td { font: 700 22px / 26px var(--bk-titre); }
+.pro-pourquoi { display: grid; gap: 14px; width: 100%; padding: clamp(22px, 3vw, 36px); border-radius: 24px; background: var(--bk-violet-clair); text-align: left; }
+.pro-pourquoi h3 { margin: 0; font: 700 24px / 30px var(--bk-titre); letter-spacing: -0.015em; }
+.pro-pourquoi ul { display: grid; gap: 10px; margin: 0; padding: 0 0 0 22px; max-width: 78ch; }
+.pro-pourquoi p { margin: 0; max-width: 78ch; }
+.pro-exemple { display: grid; gap: 6px; max-width: 620px; padding: 16px 20px; border-radius: 16px; background: var(--bk-blanc); }
+.pro-pourquoi .pro-exemple ul { gap: 0; padding: 0; list-style: none; }
+.pro-exemple li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-top: 1px solid var(--bk-gris-trait); }
+
+/* Les questions fréquentes. */
+.pro-questions { display: grid; gap: 10px; width: 100%; max-width: 760px; text-align: left; }
+.pro-questions details { border-radius: 16px; background: var(--bk-blanc); }
+.pro-questions summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 20px; border-radius: 16px; font: 600 18px / 24px var(--bk-titre); cursor: pointer; list-style: none; }
+.pro-questions summary::-webkit-details-marker { display: none; }
+.pro-questions summary::after { content: "+"; flex: none; font: 400 28px / 1 var(--bk-titre); color: var(--bk-violet-fonce); }
+.pro-questions details[open] summary::after { content: "–"; }
+.pro-questions p { margin: 0; padding: 0 20px 20px; max-width: 62ch; }
+
+/* Le bandeau de fin : bleu nuit, avec le seul bouton vert de cet écran. */
+.pro-fin { display: grid; justify-items: center; gap: 12px; margin-top: clamp(64px, 9vw, 120px); padding: clamp(56px, 8vw, 104px) var(--marge); background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); text-align: center; }
+.pro-fin p { margin: 0 0 12px; font: 400 20px / 30px var(--bk-texte); }
+.pro-fin .bk-lien { color: var(--bk-blanc-casse); }
+.pro-fin .bk-lien:hover { color: var(--bk-violet); }
+
+@media (max-width: 900px) {
+  .pro-hero, .pro-prix { grid-template-columns: minmax(0, 1fr); }
+  .pro-cartes, .pro-captures { grid-template-columns: minmax(0, 1fr); }
+  .pro-captures { max-width: 560px; }
+}
+@media (max-width: 600px) {
+  .pro-ouvrir { width: 100%; max-width: 420px; }
+  .pro-depart { justify-self: stretch; }
+  .pro-chapo { font-size: 18px; line-height: 28px; }
+  .pro-etapes li { gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .pro *, .pro *::before, .pro *::after { animation: none !important; transition: none !important; }
+}

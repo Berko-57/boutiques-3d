@@ -1,6 +1,7 @@
 /* Page d'arrivée Boutik et fenêtre de compte.
-   Premier écran : la planète en 3D et un seul bouton vert, « Entrer dans la rue ».
-   Plus bas : comment ça marche, les boutiques, l'avatar, l'entrée des commerçants.
+   Premier écran : ce que fait Boutik (essayer sur un personnage à sa morphologie), un seul bouton vert, et l'essai
+   à côté (le personnage, un vêtement, sa taille conseillée).
+   Plus bas : le problème, les trois étapes, les boutiques, les questions fréquentes.
    Charte : aplats seulement, deux couleurs vives au plus (violet, vert néon), texte bleu nuit sur les couleurs vives,
    cibles de 48 px, rien qui clignote. */
 
@@ -19,46 +20,27 @@
 .bk-tuiles.bk-voile { z-index: 80; background: transparent; }
 .bk-bloc-titre { margin: 0 0 10px; padding: 0; font: 700 18px / 24px var(--bk-titre); }
 
-/* --- Premier écran : la planète --- */
-.bk-hero {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 8px;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 560px;
-  padding: calc(var(--haut) + 12px) clamp(14px, 2.5vw, 40px) calc(var(--bas) + clamp(16px, 3vw, 36px));
-}
-
-.bk-scene { position: absolute; inset: 0; pointer-events: none; }
-.bk-scene canvas { display: block; width: 100%; height: 100%; }
-.bk-espace { position: relative; z-index: 0; }
-.bk-entete, .bk-hero-bas { position: relative; z-index: 1; grid-column: 1; pointer-events: none; }
-.bk-entete > *, .bk-hero-bas > * { pointer-events: auto; }
-.bk-entete { grid-row: 1; }
-.bk-hero-bas { grid-row: 3; }
-
+/* --- L'en-tête --- */
+.bk-ecran { --marge: clamp(14px, 2.5vw, 40px); }
 .bk-entete {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
+  padding: calc(var(--haut) + 12px) var(--marge) 0;
 }
 
 .bk-logo-lien { display: inline-block; margin-left: -8px; border-radius: 8px; line-height: 0; }
 .bk-entete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
-.bk-entete > * { background: var(--bk-blanc-casse); border-radius: 999px; }
-.bk-entete-actions { padding-left: 16px; }
 #bk-compte-haut { display: inline-flex; align-items: center; }
 /* Connecté : le bouton du compte porte le prénom, sur un aplat violet clair. */
 .bk-connecte { background: var(--bk-violet-clair); }
 
 /* Les messages de la page (connecté, déconnecté…) : une phrase sous l'en-tête, sur bleu nuit. */
 .bk-etat {
-  position: absolute;
-  z-index: 2;
+  position: fixed;
+  z-index: 55;
   top: calc(var(--haut) + 84px);
   left: 50%;
   translate: -50% 0;
@@ -78,93 +60,101 @@
 .bk-etat[hidden] { display: none; }
 .bk-etat svg { flex: none; }
 
-/* La zone où la planète est cadrée : tout le premier écran. Le HUD, réduit, se pose par-dessus, sur des aplats.
-   Le bouton rond couvre la planète, sans rien dessiner. */
-.bk-espace {
-  grid-row: 1 / 3; /* tout le haut, jusqu'à la ligne du bas (slogan, indice, Découvrir) qui reste libre */
-  grid-column: 1;
-  margin: calc(-1 * (var(--haut) + 12px)) calc(-1 * clamp(14px, 2.5vw, 40px)) 0;
+/* --- Premier écran : à gauche ce que fait Boutik et le bouton vert, à droite l'essai --- */
+.bk-hero {
   display: grid;
-  place-items: center;
-  min-height: 0;
-  container-type: size;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+  max-width: 1280px;
+  min-height: min(calc(100dvh - 76px), 800px);
+  margin: 0 auto;
+  padding: clamp(20px, 4vh, 48px) var(--marge) clamp(40px, 7vh, 80px);
 }
 
-.bk-planete {
-  width: min(80cqw, 80cqh);
-  aspect-ratio: 1;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-}
-
-.bk-planete:focus-visible { outline: 4px solid var(--bk-violet-fonce); outline-offset: 6px; }
-
-/* Bas du premier écran, sur une seule ligne : le slogan à gauche, le bouton pour entrer au centre, la suite à droite. */
-.bk-hero-bas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: end;
-  gap: 16px;
-}
-
+.bk-hero-texte { display: grid; justify-items: start; gap: clamp(16px, 2.4vh, 26px); }
 .bk-titre-hero {
+  margin: 0;
+  font: 700 clamp(38px, 4.7vw, 68px) / 1.06 var(--bk-titre);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+/* « à votre morphologie » : posé sur un aplat violet, même quand il passe à la ligne. */
+.bk-aplat { padding: 0 0.16em 0.06em; background: var(--bk-violet); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.bk-hero-chapo { margin: 0; max-width: 46ch; font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
+
+.bk-depart { display: grid; justify-items: start; gap: 8px; }
+.bk-depart-liens { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; }
+.bk-depart-liens .bk-lien { font-size: 16px; }
+/* Le seul bouton vert de l'écran. */
+.bk-entrer { min-height: 60px; padding: 0 30px; font: 600 20px / 26px var(--bk-titre); }
+
+/* L'essai : un panneau violet clair. À gauche le personnage (le fond de sa scène 3D a la même couleur),
+   à droite la fiche du vêtement qu'il essaie. En dessous : le vêtement à essayer, et la posture. */
+.bk-essai { display: grid; gap: 14px; min-width: 0; }
+.bk-essai-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 256px);
+  align-items: center;
+  gap: 4px;
+  padding-right: clamp(12px, 1.6vw, 22px);
+  border-radius: 28px;
+  background: var(--bk-violet-clair);
+  overflow: hidden;
+}
+.bk-essai-perso { height: clamp(320px, 54vh, 520px); min-width: 0; }
+.bk-essai-perso > svg { display: block; width: 100%; height: 100%; }
+
+.bk-essai-fiche {
   display: grid;
   justify-items: start;
-  margin: 0;
-  font: var(--bk-titre-2);
-  letter-spacing: -0.02em;
-}
-
-.bk-ligne { display: block; overflow: hidden; padding: 0 0 2px; }
-.bk-ligne > span { display: inline-block; }
-.bk-titre-hero > .bk-ligne:first-child { padding: 0 10px 2px 0; background: var(--bk-blanc-casse); }
-.bk-aplat { margin: 4px 0 0; padding: 2px 14px 6px; background: var(--bk-violet); }
-
-.bk-depart { display: grid; justify-items: center; gap: 4px; pointer-events: none; }
-.bk-depart > * { pointer-events: auto; }
-
-/* Le seul bouton vert de l'écran. */
-.bk-entrer { min-height: 56px; padding: 0 28px; font: 600 20px / 26px var(--bk-titre); }
-.bk-simple { padding: 0 14px; border-radius: 999px; background: var(--bk-blanc-casse); color: var(--bk-bleu-nuit); font-size: 16px; }
-
-.bk-decouvrir {
-  justify-self: end;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--bk-cible);
-  padding: 0 18px;
+  gap: 6px;
+  padding: 16px;
   border: 2px solid var(--bk-bleu-nuit);
-  border-radius: 999px;
-  background: var(--bk-blanc-casse);
-  color: var(--bk-bleu-nuit);
-  font: var(--bk-bouton);
-  text-decoration: none;
+  border-radius: 20px;
+  background: var(--bk-blanc);
 }
+.bk-essai-fiche p { margin: 0; }
+.bk-essai-vetement { justify-self: center; width: min(100%, 132px); line-height: 0; }
+.bk-essai-vetement svg { display: block; width: 100%; height: auto; }
+.bk-essai-nom { font: 600 18px / 24px var(--bk-titre); }
+.bk-essai-marque, .bk-essai-note { font: var(--bk-legende); color: var(--bk-gris-texte); }
+.bk-essai-tailles { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0 2px; padding: 0; list-style: none; }
+.bk-essai-tailles li {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 6px;
+  border: 2px solid var(--bk-gris-trait);
+  border-radius: 10px;
+  font: 600 16px / 1 var(--bk-titre);
+}
+.bk-essai-tailles li.conseillee { border-color: var(--bk-bleu-nuit); background: var(--bk-violet); }
+.bk-essai-conseil { display: flex; align-items: center; gap: 6px; font: 600 16px / 22px var(--bk-titre); }
+.bk-essai-conseil b { font-size: 20px; }
+.bk-essai-conseil svg { flex: none; }
 
-.bk-decouvrir .bk-icone { animation: bk-descendre 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-@keyframes bk-descendre { 50% { transform: translateY(4px); } }
+.bk-essai-reglages { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; }
+.bk-bascule-nom { align-self: center; margin-right: 4px; font: 600 16px / 20px var(--bk-titre); color: var(--bk-gris-texte); }
+.bk-bascule .bk-pastille { flex: none; width: 18px; height: 18px; border: 1px solid var(--bk-bleu-nuit); border-radius: 50%; }
 
-/* --- Plus bas : comment ça marche, les boutiques, l'avatar, les commerçants ---
+/* --- Plus bas : le problème, les étapes, les boutiques, les questions ---
    Une colonne centrée, de grands espaces réguliers entre les blocs, et trois tailles de titre :
    le titre d'ouverture, les titres de bloc, les titres de carte. Les textes centrés restent courts (deux lignes). */
 .bk-infos {
-  --marge: clamp(14px, 2.5vw, 40px);
   display: grid;
   justify-items: center;
   gap: clamp(64px, 9vw, 120px);
-  padding: clamp(64px, 9vw, 120px) var(--marge) 0;
+  padding: clamp(56px, 8vw, 104px) var(--marge) 0;
   border-top: 2px solid var(--bk-gris-trait);
   text-align: center;
 }
 
 .bk-infos > * { width: 100%; max-width: 1080px; }
 
-/* L'ouverture : un surtitre, le grand titre, une phrase. */
-.bk-infos-tete { display: grid; justify-items: center; gap: 20px; }
+/* Un surtitre, puis le titre du bloc. */
+.bk-bloc-tete { display: grid; justify-items: center; gap: 16px; }
 .bk-surtitre {
   margin: 0;
   padding: 6px 16px;
@@ -207,9 +197,16 @@
   font: 700 24px / 1 var(--bk-titre);
 }
 
+/* Le problème : trois cartes, puis la réponse de Boutik sur un aplat violet. */
+.bk-soucis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.bk-soucis li { display: grid; justify-items: center; align-content: start; gap: 8px; padding: clamp(24px, 3vw, 36px) clamp(18px, 2.2vw, 28px); border-radius: 24px; background: var(--bk-blanc); }
+.bk-soucis h3 { margin: 10px 0 0; font: 700 22px / 28px var(--bk-titre); letter-spacing: -0.015em; text-wrap: balance; }
+.bk-soucis p { margin: 0; max-width: 30ch; color: var(--bk-gris-texte); }
+.bk-souci-picto { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--bk-violet-clair); color: var(--bk-violet-fonce); }
+.bk-reponse { margin: 0; padding: 18px 28px; border-radius: 20px; background: var(--bk-violet); font: 700 clamp(22px, 2.6vw, 32px) / 1.2 var(--bk-titre); letter-spacing: -0.02em; text-wrap: balance; }
+
 /* Les boutiques, en vitrine : le logo en grand, le nom, le genre, « Entrer ». Chacune est un bouton. */
 .bk-bloc { display: grid; justify-items: center; gap: 28px; }
-.bk-bloc-tete { display: grid; gap: 10px; }
 .bk-bloc > .bk-aide, .bk-bloc-chiffres { margin: 0; }
 .bk-bloc-chiffres { font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
 /* Quatre par ligne ; une ligne incomplète (une boutique qui vient d'ouvrir) reste centrée. */
@@ -251,41 +248,36 @@
   font: 600 16px / 24px var(--bk-titre);
 }
 
-/* L'avatar, et l'entrée des commerçants : deux cartes de même hauteur, contenu centré, un bouton chacune. */
-.bk-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-
-.bk-carte-avatar, .bk-commercant {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: 14px;
-  padding: clamp(28px, 3.4vw, 44px) clamp(20px, 2.6vw, 36px);
-  border-radius: 24px;
+/* Les questions fréquentes : une liste qui s'ouvre, alignée à gauche pour se lire facilement. */
+.bk-questions { display: grid; gap: 10px; width: 100%; max-width: 760px; text-align: left; }
+.bk-questions details { border-radius: 16px; background: var(--bk-blanc); }
+.bk-questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 8px 20px;
+  border-radius: 16px;
+  font: 600 18px / 24px var(--bk-titre);
+  cursor: pointer;
+  list-style: none;
 }
+.bk-questions summary::-webkit-details-marker { display: none; }
+.bk-questions summary::after { content: "+"; flex: none; font: 400 28px / 1 var(--bk-titre); color: var(--bk-violet-fonce); }
+.bk-questions details[open] summary::after { content: "–"; }
+.bk-questions summary:focus-visible { outline: 3px solid var(--bk-violet-fonce); outline-offset: 2px; }
+.bk-questions p { margin: 0; padding: 0 20px 20px; max-width: 62ch; }
 
-.bk-commercant { align-content: center; background: var(--bk-bleu-nuit); color: var(--bk-blanc-casse); }
-.bk-commercant p { margin: 0 0 8px; max-width: 34ch; }
-.bk-commercant-picto {
-  display: grid;
-  place-items: center;
-  width: 96px;
-  height: 96px;
-  margin-bottom: 8px;
-  border-radius: 50%;
-  background: var(--bk-violet);
-  color: var(--bk-bleu-nuit);
-}
-.bk-commercant-picto .bk-icone { width: 44px; height: 44px; }
+/* Les commerçants : une ligne, qui mène à leur page. */
+.bk-pro { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin: 0; font: 600 18px / 24px var(--bk-titre); }
+.bk-pro > svg { flex: none; }
 
-/* --- Votre avatar --- */
-.bk-carte-avatar { background: var(--bk-blanc); }
-.bk-carte-avatar-dessin svg { display: block; width: 96px; height: 124px; margin-bottom: 8px; border-radius: 16px; }
-.bk-carte-avatar-texte { display: grid; justify-items: center; gap: 10px; }
-.bk-carte-avatar-texte p { margin: 0 0 6px; max-width: 34ch; }
-.bk-carte-avatar-liens { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
-
-.bk-bascule { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.bk-bascule { display: flex; flex-wrap: wrap; gap: 6px; }
 .bk-bascule button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   min-height: var(--bk-cible);
   padding: 0 16px;
   border: 2px solid var(--bk-gris-trait);
@@ -311,26 +303,28 @@
   color: var(--bk-blanc-casse);
 }
 .bk-fin-titre { margin: 0; font: 700 clamp(36px, 5vw, 64px) / 1.06 var(--bk-titre); letter-spacing: -0.035em; text-wrap: balance; }
-.bk-fin-chapo { margin: 0 0 20px; max-width: 40ch; font: 400 20px / 30px var(--bk-texte); }
+.bk-fin-chapo { margin: 0 0 12px; max-width: 40ch; font: 400 20px / 30px var(--bk-texte); }
+.bk-fin .bk-depart { justify-items: center; }
+.bk-fin .bk-depart-liens { justify-content: center; }
 .bk-fin .bk-lien { color: var(--bk-blanc-casse); font-size: 16px; }
 .bk-fin .bk-lien:hover { color: var(--bk-violet); }
 .bk-fin .bk-aide { margin: 12px 0 0; color: var(--bk-gris-trait); }
 
 /* --- Entrée en scène --- */
-/* Premier écran, une fois l'écran de chargement parti. */
-.accueil[data-pret] .bk-ligne > span { animation: bk-monter 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.9s both; }
-.accueil[data-pret] .bk-aplat > span { animation-delay: 1.02s; }
-.accueil[data-pret] .bk-aplat { animation: bk-poser 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.95s both; }
-.accueil[data-pret] .bk-entete > *,
-.accueil[data-pret] .bk-depart,
-.accueil[data-pret] .bk-decouvrir { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 1.2s both; }
-/* Plus bas, quand on fait défiler : les blocs montent l'un après l'autre. */
-.bk-infos:not([data-vu]) > * { visibility: hidden; }
-.bk-infos[data-vu] > * { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.bk-infos[data-vu] > :nth-child(2) { animation-delay: 0.08s; }
-.bk-infos[data-vu] > :nth-child(3) { animation-delay: 0.16s; }
-.bk-infos[data-vu] > :nth-child(4) { animation-delay: 0.24s; }
-.bk-infos[data-vu] > :nth-child(5) { animation-delay: 0.32s; }
+/* Le premier écran, une fois la page prête : le texte puis l'essai montent doucement. */
+.accueil[data-pret] .bk-hero-texte { animation: bk-monter-doux 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.accueil[data-pret] .bk-essai { animation: bk-monter-doux 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.12s both; }
+/* Plus bas, quand on fait défiler : chaque bloc monte quand il arrive à l'écran. */
+.bk-infos > :not([data-vu]) { visibility: hidden; }
+.bk-infos > [data-vu] { animation: bk-monter-doux 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+/* --- Première visite : la planète tourne pendant le chargement, sur tout l'écran --- */
+.bk-chargement { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; justify-items: center; background: var(--bk-blanc-casse); }
+.bk-chargement[hidden] { display: none; }
+.bk-chargement canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.bk-chargement-texte { position: relative; display: grid; justify-items: center; gap: 10px; margin: 0; padding: 0 20px calc(var(--bas) + clamp(28px, 6vh, 56px)); font: 600 18px / 24px var(--bk-titre); text-align: center; }
+.bk-chargement-texte span { line-height: 0; }
+.bk-chargement-texte span + span { padding: 6px 16px; border-radius: 999px; background: var(--bk-blanc-casse); line-height: 24px; }
 
 /* --- Carrés de bienvenue : tout l'écran, avec le logo au centre sur un aplat --- */
 .bk-tuiles { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: var(--bk-bleu-nuit); }
@@ -499,16 +493,19 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
 
 /* --- Écrans moins larges, téléphone, zoom à 200 % --- */
 @media (max-width: 1000px) {
-  .bk-coupe { display: none; } /* le titre se coupe tout seul sur un écran étroit */
   .bk-boutiques { --par-ligne: 2; }
 }
 
+@media (max-width: 900px) {
+  /* Une seule colonne : le texte et le bouton vert d'abord, l'essai en dessous. */
+  .bk-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .bk-essai-perso { height: clamp(300px, 46vh, 420px); }
+}
+
 @media (max-width: 720px) {
-  .bk-hero-bas { grid-template-columns: minmax(0, 1fr); justify-items: start; }
-  .bk-depart { justify-self: stretch; order: -1; }
   .bk-entrer { width: 100%; max-width: 420px; }
-  .bk-decouvrir { justify-self: start; }
-  .bk-pas, .bk-duo { grid-template-columns: minmax(0, 1fr); }
+  .bk-depart { justify-self: stretch; }
+  .bk-pas, .bk-soucis { grid-template-columns: minmax(0, 1fr); }
   .bk-pas li + li { border-left: 0; border-top: 1px solid var(--bk-gris-trait); }
 }
 
@@ -517,9 +514,13 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
   /* En-tête : le logo et le compte sur la première ligne, « Je suis commerçant » en dessous, à droite. */
   .bk-entete-actions { display: contents; }
   .bk-entete-actions .bk-bouton { padding-inline: 16px; }
-  #bk-compte-haut { order: 1; margin-left: auto; border-radius: 999px; background: var(--bk-blanc-casse); }
+  #bk-compte-haut { order: 1; margin-left: auto; }
   .bk-etat { top: calc(var(--haut) + 128px); font-size: 16px; }
-  .bk-entete-actions > .bk-lien { order: 2; margin-left: auto; padding: 0 14px; border-radius: 999px; background: var(--bk-blanc-casse); font-size: 16px; }
+  .bk-essai-scene { grid-template-columns: minmax(0, 1fr) minmax(0, 172px); padding: 10px 10px 10px 0; }
+  .bk-essai-fiche { padding: 12px; }
+  .bk-essai-vetement { width: 96px; }
+  .bk-hero-chapo { font-size: 18px; line-height: 28px; }
+  .bk-entete-actions > .bk-lien { order: 2; margin-left: auto; font-size: 16px; }
   .bk-boutiques { --ecart: 10px; }
   .bk-boutique { padding: 20px 10px 16px; border-radius: 20px; }
   .bk-boutique .marque-logo { width: 72px; height: 72px; border-radius: 18px; }
@@ -539,12 +540,6 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
   .bk-fermer span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 
-/* Écran bas (téléphone couché, zoom à 200 %) : le premier écran peut défiler. */
-@media (max-height: 560px) {
-  .bk-hero { height: auto; min-height: 0; }
-  .bk-espace { grid-row: 2; margin: 0; height: 70vh; min-height: 260px; }
-}
-
 @keyframes bk-monter { from { transform: translateY(105%); } }
 @keyframes bk-monter-doux { from { transform: translateY(18px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(-30% -30% -30% -30%); } }
 @keyframes bk-poser { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -1px 0 0); } }
@@ -554,7 +549,7 @@ body[data-boutik-transition] .accueil * { pointer-events: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
   .accueil { scroll-behavior: auto; }
-  .bk-infos:not([data-vu]) > * { visibility: visible; }
+  .bk-infos > :not([data-vu]) { visibility: visible; }
   .accueil *, .accueil *::before, .accueil *::after, .bk-dialogue, .bk-dialogue * {
     animation: none !important;
     transition: none !important;

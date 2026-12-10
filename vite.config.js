@@ -1,10 +1,11 @@
 import { defineConfig } from 'vite';
 
-// Deux pages : le site (index.html) et l'Espace boutique des commerçants (espace-boutique/index.html).
+// Trois pages : le site (index.html), la page qui présente Boutik aux commerçants (commercants/index.html)
+// et leur Espace boutique (espace-boutique/index.html).
 export default defineConfig({
   build: {
     rollupOptions: {
-      input: { site: 'index.html', espace: 'espace-boutique/index.html' },
+      input: { site: 'index.html', commercants: 'commercants/index.html', espace: 'espace-boutique/index.html' },
     },
   },
 });

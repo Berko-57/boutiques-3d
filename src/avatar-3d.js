@@ -10,7 +10,8 @@ import { TEINTES, TENUES, decrireAvatar } from './boutik/avatar.js';
 // qu'on retrouve dans la rue : même modèle, mêmes couleurs, même taille, même posture, même rendu dessin.
 //
 // L'aperçu : la fenêtre du compte annonce où elle veut un aperçu par l'évènement `boutik:apercu-avatar`
-// ({ cadre, avatar }). Elle y a déjà mis un dessin schématique ; on le remplace par le personnage quand la 3D est
+// ({ cadre, avatar }). La page d'arrivée fait de même, avec deux options : `balance` (la personne se tourne doucement
+// d'un côté puis de l'autre) et `haut` (la couleur du vêtement qu'elle essaie, à la place de celle de sa tenue). Elle y a déjà mis un dessin schématique ; on le remplace par le personnage quand la 3D est
 // possible. Sans 3D (ou en style réaliste), le dessin schématique reste.
 
 // La personne qui représente le visiteur, selon la morphologie choisie (voir TENUES dans src/personnage-dessin.js).
@@ -76,6 +77,7 @@ export function brancherApercuAvatar() {
     horloge.connect(document);
     let largeur = 0, hauteur = 0;
     let enMarche = false;
+    let balance = false; // la personne se tourne doucement d'un côté puis de l'autre (page d'arrivée)
 
     function dessiner(temps) {
       if (!toile.isConnected) { // la fenêtre est fermée, ou l'étape a changé : on s'arrête jusqu'au prochain aperçu
@@ -97,6 +99,7 @@ export function brancherApercuAvatar() {
         aDessiner = true;
       }
       if (calme.matches && !aDessiner) return; // sans animation : une image suffit, refaite à chaque changement
+      if (balance && !prise && dt > 0) perso.groupe.rotation.y = 0.3 + Math.sin(horloge.getElapsed() * 0.55) * 0.5;
       perso.actualiser(dt);
       scene.traverse((objet) => { if (objet.isMesh) objet.material = matiereDessin(objet.material); });
       trait.rendre(scene);
@@ -107,6 +110,7 @@ export function brancherApercuAvatar() {
     let prise = null;
     toile.addEventListener('pointerdown', (e) => {
       prise = { x: e.clientX, angle: perso.groupe.rotation.y };
+      balance = false; // la personne a pris la main : on ne la lui reprend pas
       toile.setPointerCapture(e.pointerId);
     });
     toile.addEventListener('pointermove', (e) => {
@@ -119,8 +123,14 @@ export function brancherApercuAvatar() {
     toile.addEventListener('pointercancel', lacher);
 
     return {
-      montrer(cadre, avatar) {
-        perso.habiller(reglagesPersonnage(avatar));
+      montrer(cadre, avatar, { balance: seBalance = false, haut = null } = {}) {
+        const reglages = reglagesPersonnage(avatar);
+        if (haut) reglages.couleurs.haut = haut;
+        perso.habiller(reglages);
+        if (toile.parentElement !== cadre) {
+          balance = seBalance;
+          if (!seBalance) perso.groupe.rotation.y = 0.4; // de trois quarts, comme à l'ouverture
+        }
         toile.setAttribute('aria-label', decrireAvatar(avatar));
         aDessiner = true;
         if (toile.parentElement !== cadre) {
@@ -137,11 +147,11 @@ export function brancherApercuAvatar() {
   }
 
   window.addEventListener('boutik:apercu-avatar', (e) => {
-    const { cadre, avatar } = e.detail ?? {};
+    const { cadre, avatar, balance, haut } = e.detail ?? {};
     if (impossible || !cadre || !avatar || 'sans3d' in document.body.dataset) return;
     try {
       atelier ??= ouvrirAtelier();
-      atelier.montrer(cadre, avatar);
+      atelier.montrer(cadre, avatar, { balance, haut });
     } catch (erreur) {
       // Pas de seconde image 3D sur cet appareil : le dessin schématique reste en place.
       impossible = true;

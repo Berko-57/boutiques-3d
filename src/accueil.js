@@ -1,31 +1,42 @@
 import './boutik/charte.css';
 import './accueil.css';
-import { BOUTIQUES, BOUTIQUES_DE_BASE, PRODUITS } from './produits.js';
+import { BOUTIQUES, BOUTIQUES_DE_BASE, CATALOGUE, PRODUITS } from './produits.js';
 import { creerBureau } from './commerce.js';
 import { logoBoutik } from './boutik/logo.js';
 import { icone } from './boutik/icones.js';
-import { apercuAvatar, decrireAvatar } from './boutik/avatar.js';
+import { apercuAvatar } from './boutik/avatar.js';
 import { creerCompte } from './boutik/compte.js';
-import { accueillir, voiler } from './boutik/transition.js';
-import { creerSceneTitre } from './boutik/scene-titre.js';
+import { voiler } from './boutik/transition.js';
 import { logoMarque } from './logo-marque.js';
+import { poserPictos } from './pictos.js';
+import { svgVetement } from './formes.js';
+import { conseillerTaille } from './tailles.js';
 
-// Page d'arrivée de Boutik. Premier écran : la planète, une scène 3D (boutik/scene-titre.js), et un seul
-// geste : le bouton « Entrer dans la rue » (un clic sur la planète fait la même chose).
-// Plus bas, quand on fait défiler : comment ça marche, les boutiques (on peut entrer directement dans l'une d'elles),
-// l'avatar et l'entrée des commerçants.
+// Page d'arrivée de Boutik. Elle dit d'abord à quoi sert Boutik : essayer les vêtements sur un personnage à sa
+// morphologie, pour ne plus se tromper de taille.
+// Premier écran : le titre, le bouton vert (« Créer mon personnage », ou « Entrer dans la rue » quand il est déjà créé),
+// et à côté l'essai : le personnage en 3D (celui de la rue, src/avatar-3d.js), un vêtement et sa taille conseillée.
+// Plus bas, quand on fait défiler : le problème, les trois étapes, les boutiques (on peut entrer directement dans
+// l'une d'elles), les questions fréquentes. Les commerçants ont leur page à part (commercants/).
 // Son HTML est le bloc « accueil » à la fin de index.html, ses styles sont dans accueil.css.
 // La charte (couleurs, polices, boutons, champs) est dans boutik/charte.css.
 //
 // Les chiffres affichés viennent de produits.js : ils changent tout seuls quand on ajoute une boutique ou un article.
+// La taille conseillée de l'essai est calculée pour de bon (src/tailles.js), avec le personnage du visiteur.
 //
 // Le reste du site ne lui demande que deux choses :
 // - appeler `surEntrer(detail)` quand le visiteur entre dans la 3D,
 // - appeler `surClassique(detail)` quand il choisit la version simple.
 // `detail` vaut { user, avatar, simpleMode, boutique } : c'est le `onEnterWorld` du cahier des charges,
 // avec en plus la boutique choisie pour commencer (ou null pour l'entrée de la rue).
-// Quand on entre : le HUD s'efface, la planète grossit, l'écran de transition revient, puis s'ouvre sur la rue.
+// Quand on entre : l'écran de transition (les carrés et le logo) couvre la page, puis s'ouvre sur la rue.
 // Chaque changement d'avatar est aussi annoncé par l'évènement `boutik:avatar`, pour l'habiller dans la rue.
+//
+// La planète en 3D (boutik/scene-titre.js) ne sert plus que d'écran de chargement, à la toute première visite.
+
+// Les vêtements que le personnage essaie sur la page : trois hauts des boutiques d'exemple (jamais Sity, vraie marque).
+const A_ESSAYER = ['colette-pull', 'minuit-sweat', 'air-coupe-vent'];
+const CLE_VU = 'boutik.vu'; // « oui » : ce navigateur a déjà vu l'écran de chargement à la planète
 
 // `sons` : les sons du site (src/sons.js). Ici, seulement un « tic » sur les boutons et l'envol vers la rue.
 export function creerAccueil({ surEntrer, surClassique, sons }) {
@@ -36,44 +47,28 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
 
   $('#bk-logo').innerHTML = logoBoutik({ hauteur: 36 });
   accueil.querySelectorAll('[data-icone]').forEach((el) => { el.outerHTML = icone(el.dataset.icone); });
+  poserPictos(accueil);
   $('#consigne').textContent = tactile
     ? 'Dans la rue, touchez le sol pour avancer.'
-    : 'Dans la rue, cliquez sur le sol pour avancer. Vous pouvez aussi appuyer sur Entrée pour commencer.';
+    : 'Dans la rue, cliquez sur le sol pour avancer.';
 
-  // --- La planète, en 3D, cadrée dans la zone libre du centre ---
-  // Tant que l'écran titre est là, la rue 3D derrière ne se dessine pas (voir main.js) : une seule scène à la fois.
+  // Tant que la page d'arrivée est là, la rue 3D derrière ne se dessine pas (voir main.js) : une seule scène à la fois.
   document.body.dataset.titre = '';
-  let scene3D = null;
-  try {
-    scene3D = creerSceneTitre({ canvas: $('#bk-scene-titre'), boutiques: BOUTIQUES });
-  } catch {
-    accueil.dataset.sans3d = ''; // pas de WebGL : l'écran titre reste complet, sans la planète
-  }
-  // La planète est cadrée dans la zone libre du premier écran (coordonnées prises par rapport au canvas).
-  const espace = $('#bk-espace');
-  const toile = $('#bk-scene-titre');
-  const cadrer = () => {
-    const e = espace.getBoundingClientRect();
-    const c = toile.getBoundingClientRect();
-    scene3D?.cadrer({ left: e.left - c.left, top: e.top - c.top, width: e.width, height: e.height });
-  };
-  new ResizeObserver(cadrer).observe(espace);
-  cadrer();
 
-  // Quand on fait défiler vers la suite, la planète ne se voit plus : elle cesse de se dessiner.
-  // Et les blocs du bas entrent en scène quand ils arrivent à l'écran.
+  // Les blocs du bas entrent en scène quand ils arrivent à l'écran.
   const infos = $('#bk-infos');
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => scene3D?.pause(!e.isIntersecting)).observe($('.bk-hero'));
-    new IntersectionObserver(([e], obs) => {
-      if (!e.isIntersecting) return;
-      infos.dataset.vu = '';
-      obs.disconnect();
-    }, { threshold: 0.05 }).observe(infos);
+  if ('IntersectionObserver' in window && !reduit) {
+    const vus = new IntersectionObserver((entrees) => {
+      for (const e of entrees) {
+        if (!e.isIntersecting) continue;
+        e.target.dataset.vu = '';
+        vus.unobserve(e.target);
+      }
+    }, { threshold: 0.08 });
+    for (const bloc of infos.children) vus.observe(bloc);
   } else {
-    infos.dataset.vu = '';
+    for (const bloc of infos.children) bloc.dataset.vu = '';
   }
-  if (reduit) infos.dataset.vu = '';
 
   // --- Les boutiques : chacune est un bouton, qui fait entrer directement chez elle ---
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -85,7 +80,7 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
       <span class="bk-boutique-entrer">Entrer${icone('fleche-droite', { taille: 20 })}</span>
     </button></li>`).join('');
 
-  // --- La page s'ouvre toujours tout en haut, sur la planète ---
+  // --- La page s'ouvre toujours tout en haut ---
   // Sans cela, un retour depuis la rue (« Quitter le monde », déconnexion) peut rouvrir la page là où on l'avait
   // laissée : le navigateur se souvient du défilement, et d'une ancre restée dans l'adresse.
   try { history.scrollRestoration = 'manual'; } catch { /* vieux navigateur : tant pis */ }
@@ -93,12 +88,6 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   if (window.location.hash) history.replaceState(null, '', window.location.pathname + window.location.search);
   enHaut();
   window.addEventListener('pageshow', () => { if (accueil.dataset.ferme === undefined) enHaut(); });
-  // « Comment ça marche » fait défiler la page sans rien écrire dans l'adresse.
-  $('.bk-decouvrir').addEventListener('click', (e) => {
-    e.preventDefault();
-    infos.scrollIntoView({ behavior: reduit ? 'instant' : 'smooth', block: 'start' });
-    infos.querySelector('h2')?.focus({ preventScroll: true });
-  });
 
   // --- Les messages de la page : une phrase sous l'en-tête, qui s'efface toute seule ---
   const zoneEtat = $('#bk-etat');
@@ -129,9 +118,10 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   if (maBoutique) {
     const nom = bureau.brouillon(maBoutique)?.nom ?? '';
     $('#bk-porte-commercant').textContent = 'Mon Espace boutique';
-    $('#bk-commercant-titre').textContent = nom ? `Votre boutique : ${nom}` : 'Votre boutique';
-    $('#bk-commercant-texte').textContent = 'Retrouvez vos articles, vos demandes et votre aménagement.';
+    $('#bk-lien-commercant').href = 'espace-boutique/';
+    $('#bk-commercant-texte').textContent = nom ? `Votre boutique : ${nom}.` : 'Votre boutique.';
     $('#bk-commercant-bouton').textContent = 'Ouvrir mon Espace boutique';
+    $('#bk-commercant-lien').href = 'espace-boutique/';
   }
 
   // --- Compte et avatar ---
@@ -140,37 +130,81 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     porteCommercant: !maBoutique,
     surChangement: (etat) => {
       afficherCompte();
-      scene3D?.habiller(etat.avatar);
       window.dispatchEvent(new CustomEvent('boutik:avatar', { detail: { ...etat.avatar } }));
     },
   });
 
+  // --- L'essai : le personnage, un vêtement, sa taille conseillée ---
+  const aEssayer = A_ESSAYER.map((id) => CATALOGUE.find((p) => p.id === id)).filter(Boolean);
+  let essaye = aEssayer[0] ?? null;
+  const cadrePerso = $('#bk-essai-perso');
+
+  // Le personnage : d'abord son dessin schématique ; la 3D le remplace quand elle est possible (src/avatar-3d.js).
+  function montrerPersonnage() {
+    const { avatar } = compte.etat;
+    if (!cadrePerso.querySelector('canvas')) cadrePerso.innerHTML = apercuAvatar(avatar, { fond: 'none' });
+    window.dispatchEvent(new CustomEvent('boutik:apercu-avatar', { detail: { cadre: cadrePerso, avatar, balance: true, haut: essaye?.couleur ?? null } }));
+  }
+
+  function afficherEssai() {
+    const { avatar, avatarRegle } = compte.etat;
+    const posture = avatar.posture === 'fauteuil' ? 'fauteuil' : 'debout';
+    $('#bk-essai-posture').innerHTML = `
+      <span class="bk-bascule-nom" aria-hidden="true">Personnage</span>
+      <button type="button" data-posture="debout" aria-pressed="${posture === 'debout'}">Debout</button>
+      <button type="button" data-posture="fauteuil" aria-pressed="${posture === 'fauteuil'}">En fauteuil</button>`;
+    $('#bk-essai-choix').innerHTML = '<span class="bk-bascule-nom" aria-hidden="true">Essayer</span>' + aEssayer.map((p) => `
+      <button type="button" data-essayer="${p.id}" aria-pressed="${p === essaye}"><span class="bk-pastille" style="background:${p.couleur}"></span>${echapper(p.nom.split(' ')[0])}</button>`).join('');
+    if (!essaye) return;
+    const conseil = conseillerTaille(essaye, avatar);
+    $('#bk-essai-fiche').innerHTML = `
+      <div class="bk-essai-vetement">${svgVetement(essaye.forme, essaye.couleur)}</div>
+      <p class="bk-essai-nom">${echapper(essaye.nom)}</p>
+      <p class="bk-essai-marque">${echapper([essaye.nomBoutique, essaye.nomCouleur].filter(Boolean).join(' · '))}</p>
+      <ul class="bk-essai-tailles" aria-label="Tailles de cet article">
+        ${essaye.tailles.map((t) => `<li class="${conseil?.taille === t ? 'conseillee' : ''}">${t}${conseil?.taille === t ? '<span class="bk-masque"> (conseillée)</span>' : ''}</li>`).join('')}
+      </ul>
+      ${conseil ? `<p class="bk-essai-conseil">${icone('valide', { taille: 20 })}<span>Taille conseillée${avatarRegle ? ' pour vous' : ''} : <b>${conseil.taille}</b></span></p>` : ''}
+      <p class="bk-essai-note">${avatarRegle ? 'D’après votre personnage.' : 'Avec un personnage d’exemple. Créez le vôtre pour avoir votre taille.'}</p>`;
+  }
+
+  // Le bouton vert et ses liens. Sans personnage : « Créer mon personnage », et un lien pour entrer sans lui.
+  // Avec : « Entrer dans la rue », et un lien pour le modifier. `#entrer` fait toujours entrer dans la rue.
+  function afficherDepart() {
+    const { avatarRegle } = compte.etat;
+    const simple = (id) => `<button type="button" class="bk-lien bk-simple" ${id ? `id="${id}"` : ''} data-action="simple" aria-describedby="bk-simple-aide">Version simple, sans 3D</button>`;
+    const boutons = (haut) => (avatarRegle
+      ? `<button type="button" class="bk-bouton principal bk-entrer" ${haut ? 'id="entrer"' : ''} data-action="entrer">${icone('fleche-droite')}Entrer dans la rue</button>
+         <div class="bk-depart-liens"><button type="button" class="bk-lien" data-action="avatar">${icone('crayon', { taille: 20 })}Modifier mon personnage</button>${simple(haut ? 'entrer-classique' : '')}</div>`
+      : `<button type="button" class="bk-bouton principal bk-entrer" data-action="creer">${icone('utilisateur')}Créer mon personnage</button>
+         <div class="bk-depart-liens"><button type="button" class="bk-lien" ${haut ? 'id="entrer"' : ''} data-action="entrer">Entrer dans la rue sans personnage</button>${simple(haut ? 'entrer-classique' : '')}</div>`);
+    $('#bk-depart').innerHTML = boutons(true);
+    $('#bk-depart-fin').innerHTML = boutons(false);
+  }
+
   function afficherCompte() {
-    const { user, avatar } = compte.etat;
+    const { user } = compte.etat;
     const connecte = Boolean(user && !user.invite);
     // Un seul bouton, au même endroit : « Mon compte » ouvre la connexion ; connecté, il porte le prénom
     // et ouvre le compte (avatar, déconnexion).
     $('#bk-compte-haut').innerHTML = connecte
       ? `<button type="button" class="bk-bouton bk-connecte" data-action="compte" aria-label="Mon compte : ${echapper(user.prenom)}, connecté">${icone('utilisateur')}${echapper(user.prenom)}</button>`
       : `<button type="button" class="bk-bouton" data-action="connexion">${icone('utilisateur')}Mon compte</button>`;
-    const posture = avatar.posture === 'fauteuil' ? 'fauteuil' : 'debout';
-    $('#bk-carte-avatar').innerHTML = `
-      <div class="bk-carte-avatar-dessin">${apercuAvatar(avatar, { serre: true })}</div>
-      <div class="bk-carte-avatar-texte">
-        <h2 class="bk-carte-titre">${connecte ? `Bonjour ${echapper(user.prenom)}` : 'Votre avatar'}</h2>
-        <p>${connecte ? decrireAvatar(avatar) : 'Il se promène dans la rue à votre place, debout ou en fauteuil.'}</p>
-        <div class="bk-bascule" role="group" aria-label="Posture de l'avatar">
-          <button type="button" data-posture="debout" aria-pressed="${posture === 'debout'}">Debout</button>
-          <button type="button" data-posture="fauteuil" aria-pressed="${posture === 'fauteuil'}">En fauteuil</button>
-        </div>
-        <div class="bk-carte-avatar-liens">
-          <button type="button" class="bk-lien" data-action="avatar">${icone('crayon', { taille: 20 })}Régler mon avatar</button>
-          ${connecte ? '<button type="button" class="bk-lien" data-action="deconnexion">Se déconnecter</button>' : ''}
-        </div>
-      </div>`;
+    // Le bouton qui a le focus est redessiné : on le lui rend.
+    const focus = document.activeElement?.closest?.('#bk-depart, #bk-depart-fin, #bk-essai-choix, #bk-essai-posture');
+    const repere = focus ? ['data-action', 'data-essayer', 'data-posture'].map((a) => (document.activeElement.hasAttribute(a) ? `[${a}="${document.activeElement.getAttribute(a)}"]` : '')).join('') : '';
+    afficherDepart();
+    afficherEssai();
+    if (focus && repere) focus.querySelector(repere)?.focus();
+    montrerPersonnage();
   }
   afficherCompte();
-  scene3D?.habiller(compte.etat.avatar);
+  // L'aperçu 3D se branche juste après la création de cette page (src/main.js) : on le redemande une fois qu'il est là.
+  setTimeout(montrerPersonnage, 0);
+  // La fenêtre du compte prend l'aperçu 3D pour elle quand on règle l'avatar : à sa fermeture, il revient ici.
+  document.addEventListener('close', (e) => {
+    if (e.target.matches?.('dialog') && accueil.dataset.ferme === undefined) montrerPersonnage();
+  }, true);
 
   // --- Entrer ---
   let enCours = false;
@@ -180,49 +214,35 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     const { user, avatar } = compte.etat;
     const detail = { user: user ?? { prenom: '', email: '', invite: true }, avatar, simpleMode, boutique };
     document.body.dataset.boutikTransition = '';
-    accueil.scrollTo({ top: 0, behavior: 'instant' });
     if (simpleMode) {
       await accueil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }).finished.catch(() => {});
       fermer();
       delete document.body.dataset.titre;
       surClassique(detail);
     } else {
-      // 1. Tout le HUD s'efface : il ne reste que la planète, qui grossit (avec un souffle qui monte).
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) sons?.envol();
-      replier();
-      await scene3D?.grossir();
-      // 2. L'écran de transition revient, comme à l'arrivée sur le site : les carrés et le logo.
+      // 1. L'écran de transition couvre la page : les carrés et le logo (avec un souffle qui monte).
+      if (!reduit) sons?.envol();
       const voile = await voiler();
-      // 3. Derrière, l'écran titre laisse place à la rue ; la caméra se place très haut au-dessus.
+      // 2. Derrière, la page laisse place à la rue ; la caméra se place très haut au-dessus.
       fermer();
       delete document.body.dataset.titre;
       surEntrer(detail);
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); // la rue a sa première image
-      // 4. Les carrés s'ouvrent sur la rue, pendant que la caméra plonge jusque derrière l'avatar.
+      // 3. Les carrés s'ouvrent sur la rue, pendant que la caméra plonge jusque derrière l'avatar.
       await voile.lever();
     }
     delete document.body.dataset.boutikTransition;
     enCours = false;
   }
 
-  // On entre par le bouton « Entrer dans la rue », ou en cliquant sur la planète.
-  // Au survol de l'un ou de l'autre (ou au focus clavier du bouton), la planète grossit un peu et tourne plus vite.
-  const planete = $('#entrer');
-  const boutonEntrer = $('#entrer-bouton');
-  for (const cible of [planete, boutonEntrer]) {
-    cible.addEventListener('click', () => entrer());
-    for (const [type, oui] of [['pointerenter', true], ['pointerleave', false], ['focus', true], ['blur', false]]) {
-      cible.addEventListener(type, () => scene3D?.survoler(oui));
-    }
-  }
-  $('#entrer-classique').addEventListener('click', () => entrer({ simpleMode: true }));
-
   accueil.addEventListener('click', (e) => {
-    if (e.target.closest('button, a')) sons?.tic(); // un « tic » discret sur les boutons et les liens de la page
+    if (e.target.closest('button, a, summary')) sons?.tic(); // un « tic » discret sur les boutons et les liens de la page
     const posture = e.target.closest('[data-posture]')?.dataset.posture;
-    if (posture) {
-      compte.modifierAvatar({ posture });
-      accueil.querySelector(`[data-posture="${posture}"]`)?.focus();
+    if (posture) return void compte.modifierAvatar({ posture });
+    const essayer = e.target.closest('[data-essayer]')?.dataset.essayer;
+    if (essayer) {
+      essaye = aEssayer.find((p) => p.id === essayer) ?? essaye;
+      afficherCompte();
       return;
     }
     const chez = e.target.closest('[data-boutique]')?.dataset.boutique;
@@ -230,35 +250,53 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     const action = e.target.closest('[data-action]')?.dataset.action;
     if (action === 'entrer') entrer();
     if (action === 'simple') entrer({ simpleMode: true });
+    // Créer son personnage, puis entrer dans la rue avec lui. Fermer la fenêtre sans finir : on reste ici.
+    if (action === 'creer') compte.ouvrir('avatar', () => entrer());
     // Se connecter ou créer un compte ne fait pas entrer dans la rue : on reste ici, le bouton vert est juste là.
     if (action === 'connexion' || action === 'creation' || action === 'compte') compte.ouvrir('compte');
     if (action === 'avatar') compte.ouvrir('avatar');
     if (action === 'deconnexion') compte.deconnecter();
   });
 
-  // Comme dans un jeu : la touche Entrée lance la visite, quand rien d'autre n'a le focus.
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || accueil.inert || document.querySelector('dialog[open]')) return;
-    if (document.activeElement && document.activeElement !== document.body) return;
-    e.preventDefault();
-    entrer();
-  });
-
-  accueillir({ ecran: accueil, tuiles: $('#bk-tuiles'), quandPret: () => scene3D?.demarrer() });
-
-  // Les panneaux s'écartent vers les bords quand on entre.
-  function replier() {
-    if (reduit) return;
-    const sens = { gauche: 'translateX(-120%)', droite: 'translateX(120%)', haut: 'translateY(-180%)', bas: 'translateY(180%)' };
-    for (const el of accueil.querySelectorAll('[data-glisse]')) {
-      el.animate([{ transform: 'none' }, { transform: sens[el.dataset.glisse] }], { duration: 560, easing: 'cubic-bezier(0.5, 0, 0.75, 0)', fill: 'forwards' });
+  // --- L'arrivée : à la toute première visite, la planète tourne pendant le chargement, puis laisse la place ---
+  (async () => {
+    const voile = $('#bk-chargement');
+    let dejaVu = true;
+    try {
+      dejaVu = localStorage.getItem(CLE_VU) === 'oui';
+      localStorage.setItem(CLE_VU, 'oui');
+    } catch { /* stockage fermé : pas d'écran de chargement */ }
+    if (dejaVu || reduit) {
+      voile.remove();
+      accueil.dataset.pret = '';
+      return;
     }
-  }
+    voile.hidden = false;
+    $('#bk-chargement-logo').innerHTML = logoBoutik({ hauteur: 40 });
+    let planete = null;
+    try {
+      const { creerSceneTitre } = await import('./boutik/scene-titre.js');
+      const toile = $('#bk-scene-titre');
+      planete = creerSceneTitre({ canvas: toile, boutiques: BOUTIQUES });
+      // La planète et ses anneaux tiennent au-dessus du logo et de la phrase de bienvenue.
+      const cadrer = () => {
+        const l = toile.clientWidth, h = toile.clientHeight;
+        planete.cadrer({ left: l * 0.14, top: h * 0.1, width: l * 0.72, height: h * 0.56 });
+      };
+      cadrer();
+      window.addEventListener('resize', cadrer, { once: true });
+      planete.demarrer();
+    } catch { /* pas de WebGL : le logo et la phrase suffisent */ }
+    accueil.dataset.pret = ''; // la page est prête, sous la planète
+    await new Promise((r) => setTimeout(r, planete ? 3200 : 1200));
+    await voile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+    planete?.arreter();
+    voile.remove();
+  })();
 
   function fermer() {
     accueil.dataset.ferme = '';
     accueil.inert = true;
-    scene3D?.arreter();
   }
 
   return {
