@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { LOT } from './rue.js';
+import { FORMAT_PRESENTOIR, cadrage, formatVitre } from './affiches-formats.js';
 
 // Les affiches qu'un commerçant colle sur sa devanture depuis son Espace boutique (carte « Affiches de la devanture ») :
-// une affiche A3 sur chaque vitre, en paysage ou en portrait, et une affiche A4 sur le présentoir (le chevalet) devant la porte.
+// une affiche par vitre, au format qu'il choisit (A3 portrait ou paysage, un carreau entier, toute la vitre), et une
+// affiche A4 sur le présentoir (le chevalet) devant la porte. Formats et mesures : src/affiches-formats.js.
 //
-// - Les formats sont ceux du papier (A3 : 42 × 29,7 cm ; A4 : 21 × 29,7 cm), montrés environ deux fois plus grands
-//   que nature : dans la rue, on doit pouvoir les lire sans coller le nez à la vitre (`GROSSI`).
+// - Sur une vitre, l'affiche est posée contre le verre, en retrait du cadre : le cadre et le montant de la vitrine
+//   passent devant elle. Une affiche qui couvre le verre déborde un peu sous le cadre, pour ne laisser aucun jour.
 // - Les boutiques d'origine ont déjà leur chevalet, dans le modèle de la rue : l'affiche vient se poser dessus.
 //   Une boutique installée dans un local à louer n'en a pas : il est fabriqué ici, quand elle a une affiche à y mettre.
 // - Rue du style dessin seulement (comme les locaux à louer, voir src/locaux.js).
@@ -16,26 +18,33 @@ const NUIT = '#181d30';
 const BLANC = '#f3f3f1';
 const F = LOT.facade;
 const VITRE = F - 0.13;            // le verre des vitrines (blender/rue.py)
-const GROSSI = 2.3;                // les affiches des vitres, par rapport au papier
-const A3 = { paysage: [0.42 * GROSSI, 0.297 * GROSSI], portrait: [0.297 * GROSSI, 0.42 * GROSSI] };
-const A4 = [0.42, 0.594];          // sur le chevalet : deux fois le papier, ce que son panneau peut porter
-const X_VITRE = 2.175;             // le milieu du carreau le plus proche de la porte
-const Y_VITRE = 1.72;              // à hauteur d'yeux, au-dessus des jardinières
+const SOUS_LE_CADRE = 0.035;       // ce dont une affiche pleine vitre déborde sous le cadre
 const CHEVALET = { x: 2.6, z: F + 0.75, ecart: 0.21, pente: THREE.MathUtils.degToRad(13) }; // comme blender/rue.py
 
 const aplat = (couleur) => new THREE.MeshStandardMaterial({ color: couleur, roughness: 1, metalness: 0 });
 const papier = new THREE.MeshBasicMaterial({ color: BLANC, side: THREE.DoubleSide });
 
-// Une feuille : un fond blanc qui dépasse un peu (la marge du papier, et le dos vu de l'intérieur), et l'image devant.
-function feuille(source, largeur, hauteur, surPret) {
+// Une feuille : un fond blanc (la marge du papier, et le dos vu de l'intérieur) et l'image devant, entière ou rognée
+// pour remplir la feuille. `marge` : ce dont le papier dépasse autour de l'image.
+function feuille(affiche, largeur, hauteur, { marge = 0.02 } = {}, surPret) {
   const groupe = new THREE.Group();
-  groupe.add(new THREE.Mesh(new THREE.PlaneGeometry(largeur + 0.04, hauteur + 0.04), papier));
-  const texture = new THREE.TextureLoader().load(source, () => surPret?.());
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  const image = new THREE.Mesh(new THREE.PlaneGeometry(largeur, hauteur), new THREE.MeshBasicMaterial({ map: texture }));
+  groupe.add(new THREE.Mesh(new THREE.PlaneGeometry(largeur + 2 * marge, hauteur + 2 * marge), papier));
+  const image = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff' }));
   image.position.z = 0.004;
+  image.visible = false; // jusqu'à ce que l'image soit lue : on connaît alors ses proportions
   groupe.add(image);
+  new THREE.TextureLoader().load(affiche.image, (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = 4;
+    const { occupe, vu } = cadrage(texture.image.width, texture.image.height, largeur, hauteur, affiche.remplir);
+    texture.repeat.set(vu[0], vu[1]);
+    texture.offset.set((1 - vu[0]) / 2, (1 - vu[1]) / 2);
+    image.material.map = texture;
+    image.material.needsUpdate = true;
+    image.scale.set(largeur * occupe[0], hauteur * occupe[1], 1);
+    image.visible = true;
+    surPret?.();
+  });
   return groupe;
 }
 
@@ -51,13 +60,14 @@ export function poserAffiches(kit, lot, boutique, { installee = false, libre = (
   groupe.name = `affiches-${boutique.id}`;
   lot.add(groupe);
 
-  // --- Sur les vitres : collées derrière le cadre, tournées vers la rue ---
+  // --- Sur les vitres ---
   for (const [place, sens] of [['gauche', -1], ['droite', 1]]) {
     const affiche = affiches[place];
     if (!affiche?.image) continue;
-    const [largeur, hauteur] = A3[affiche.sens === 'paysage' ? 'paysage' : 'portrait'];
-    const pose = feuille(affiche.image, largeur, hauteur, surPret);
-    pose.position.set(sens * X_VITRE, Y_VITRE, VITRE + 0.012);
+    const format = formatVitre(affiche.format);
+    const plus = format.plein ? 2 * SOUS_LE_CADRE : 0;
+    const pose = feuille(affiche, format.largeur + plus, format.hauteur + plus, { marge: format.plein ? 0 : 0.02 }, surPret);
+    pose.position.set(sens * format.x, format.y, VITRE + 0.012);
     groupe.add(pose);
   }
 
@@ -74,7 +84,7 @@ export function poserAffiches(kit, lot, boutique, { installee = false, libre = (
         planche.position.y = 0.475;
         panneau.add(planche);
       }
-      const pose = feuille(affiches.presentoir.image, A4[0], A4[1], surPret);
+      const pose = feuille(affiches.presentoir, FORMAT_PRESENTOIR.largeur, FORMAT_PRESENTOIR.hauteur, {}, surPret);
       pose.position.set(0, 0.51, cote * 0.026);
       if (cote < 0) pose.rotation.y = Math.PI;
       panneau.add(pose);

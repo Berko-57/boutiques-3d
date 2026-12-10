@@ -4,6 +4,7 @@ import { BOUTIQUES_DE_BASE, prixFormate } from '../produits.js';
 import {
   COULEURS_MARQUE, FORMES, PLACES_AFFICHES, changerEtatCommande, commandesDe, creerBureau, etatGarde, ficheNeuve, initialesDe, taillesPour, vues,
 } from '../commerce.js';
+import { FORMATS_VITRE, VERRE, formatVitre } from '../affiches-formats.js';
 import { svgVetement } from '../formes.js';
 import { picto } from '../pictos.js';
 import { logoBoutik } from '../boutik/logo.js';
@@ -85,22 +86,25 @@ async function reduire(fichier, cote, { fond = '' } = {}) {
   dessin.drawImage(image, 0, 0, toile.width, toile.height);
   return fond ? toile.toDataURL('image/jpeg', 0.82) : toile.toDataURL('image/png');
 }
-// Une affiche : l'image entière est posée sur une feuille au format du papier (A3 ou A4, rapport 1,414), dans le sens
-// qu'elle a déjà, sur fond blanc. Rien n'est rogné : un texte près du bord reste lisible.
-// Sur le présentoir (`a4`), toujours en portrait.
-async function preparerAffiche(fichier, a4) {
+// L'image d'une affiche : réduite pour tenir dans le navigateur, sur fond blanc. Le format et le cadrage se règlent
+// ensuite, sans la redonner : c'est l'image entière qui est gardée.
+async function preparerAffiche(fichier) {
   if (!fichier?.type.startsWith('image/')) throw new Error('pas une image');
   const image = await createImageBitmap(fichier);
-  const sens = !a4 && image.width >= image.height ? 'paysage' : 'portrait';
   const toile = document.createElement('canvas');
-  [toile.width, toile.height] = sens === 'paysage' ? [900, 636] : [636, 900];
   const dessin = toile.getContext('2d');
-  dessin.fillStyle = '#ffffff';
-  dessin.fillRect(0, 0, toile.width, toile.height);
-  const echelle = Math.min(toile.width / image.width, toile.height / image.height); // l'image tient tout entière
-  const l = image.width * echelle, h = image.height * echelle;
-  dessin.drawImage(image, (toile.width - l) / 2, (toile.height - h) / 2, l, h);
-  return { image: toile.toDataURL('image/jpeg', 0.8), sens };
+  let url = '';
+  for (const cote of [1200, 900, 640]) { // on réduit encore si l'image pèse trop
+    const echelle = Math.min(1, cote / Math.max(image.width, image.height));
+    toile.width = Math.max(1, Math.round(image.width * echelle));
+    toile.height = Math.max(1, Math.round(image.height * echelle));
+    dessin.fillStyle = '#ffffff';
+    dessin.fillRect(0, 0, toile.width, toile.height);
+    dessin.drawImage(image, 0, 0, toile.width, toile.height);
+    url = toile.toDataURL('image/jpeg', 0.8);
+    if (url.length < 420000) break;
+  }
+  return { image: url, large: image.width >= image.height };
 }
 const IMAGE_ILLISIBLE = 'Cette image n’a pas pu être lue. Essayez un fichier JPG ou PNG.';
 const PLUS_DE_PLACE = 'Le navigateur n’a plus de place pour enregistrer. Retirez une photo, puis réessayez.';
@@ -688,8 +692,20 @@ function ecranBoutique(zone) {
   majAffiches();
 }
 
-// La carte « Affiches de la devanture » : une affiche A3 par vitre, une affiche A4 sur le présentoir devant la porte.
-// Le sens (paysage ou portrait) n'est pas à choisir : c'est celui de l'image donnée.
+// La carte « Affiches de la devanture » : une affiche par vitre (A3 portrait ou paysage, un carreau entier, toute la
+// vitre) et une affiche A4 sur le présentoir devant la porte. Chaque vitre est dessinée à l'échelle, avec son affiche
+// là où elle sera dans la rue. À l'arrivée d'une image, le format suit son sens ; le commerçant le change ensuite.
+const pourCent = (part) => `${(part * 100).toFixed(2)}%`;
+function apercuAffiche(place, affiche) {
+  const image = affiche ? `<img src="${affiche.image}" class="${affiche.remplir ? 'remplir' : ''}" alt="">` : '';
+  if (place.a4) return `<div class="es-chevalet"><div class="es-pose ${affiche ? '' : 'vide'}">${image || '<span>A4</span>'}</div></div>`;
+  const format = formatVitre(affiche?.format ?? 'paysage');
+  const largeur = VERRE.x2 - VERRE.x1, hauteur = VERRE.y2 - VERRE.y1;
+  const gauche = (format.x - format.largeur / 2 - VERRE.x1) / largeur; // sur la vitre de droite ; celle de gauche est son miroir
+  const cote = place.id === 'gauche' ? 1 - gauche - format.largeur / largeur : gauche;
+  const style = `left:${pourCent(cote)};top:${pourCent((VERRE.y2 - format.y - format.hauteur / 2) / hauteur)};width:${pourCent(format.largeur / largeur)};height:${pourCent(format.hauteur / hauteur)}`;
+  return `<div class="es-vitrine"><div class="es-pose ${affiche ? '' : 'vide'} ${format.plein ? 'plein' : ''}" style="${style}">${image || '<span>A3</span>'}</div></div>`;
+}
 function majAffiches() {
   const affiches = bureau.brouillon(id).affiches;
   racine.querySelector('#es-affiches').innerHTML = `
@@ -698,27 +714,32 @@ function majAffiches() {
     <ul class="es-affiches-liste">
       ${PLACES_AFFICHES.map((place) => {
     const affiche = affiches[place.id];
-    const format = place.a4 ? 'A4' : 'A3';
     return `
         <li class="es-affiche">
-          <div class="es-affiche-feuille ${affiche ? affiche.sens : (place.a4 ? 'portrait' : 'paysage')} ${affiche ? '' : 'vide'}">
-            ${affiche ? `<img src="${affiche.image}" alt="">` : `<span>${format}</span>`}
-          </div>
-          <div class="es-affiche-texte">
-            <h3 id="affiche-${place.id}-nom">${place.nom}</h3>
-            <p class="bk-aide">${affiche
-    ? `Affiche ${format}, en ${affiche.sens}.`
-    : place.a4 ? 'Une affiche A4, en portrait.' : 'Une affiche A3, en paysage ou en portrait : le sens de votre image est repris.'}</p>
-            <div class="es-affiche-gestes">
-              <label class="bk-bouton es-fichier">${picto('image')}${affiche ? 'Changer l’image' : 'Choisir une image'}<input type="file" data-affiche="${place.id}" accept="image/png,image/jpeg,image/webp" aria-labelledby="affiche-${place.id}-nom"></label>
-              ${affiche ? `<button type="button" class="bk-lien es-danger" data-retirer-affiche="${place.id}">Retirer<span class="bk-masque"> l’affiche : ${place.nom}</span></button>` : ''}
+          <div class="es-affiche-apercu" aria-hidden="true">${apercuAffiche(place, affiche)}</div>
+          <h3 id="affiche-${place.id}-nom">${place.nom}</h3>
+          ${affiche ? '' : `<p class="bk-aide">${place.a4 ? 'Une affiche A4, en portrait.' : 'Une affiche A3, un carreau ou toute la vitre : vous choisissez après avoir donné l’image.'}</p>`}
+          ${affiche && !place.a4 ? `
+          <fieldset class="bk-groupe es-affiche-format">
+            <legend>Format</legend>
+            <div class="bk-choix">
+              ${FORMATS_VITRE.map((f) => `<label><input type="radio" name="affiche-format-${place.id}" value="${f.id}" data-affiche-format="${place.id}" ${affiche.format === f.id ? 'checked' : ''}>${f.nom}</label>`).join('')}
             </div>
-            <p class="bk-erreur-champ" id="affiche-${place.id}-erreur" role="alert"></p>
+          </fieldset>` : ''}
+          ${affiche ? `
+          <label class="es-case">
+            <input type="checkbox" data-affiche-remplir="${place.id}" ${affiche.remplir ? 'checked' : ''}>
+            <span><b>Remplir toute ${!place.a4 && formatVitre(affiche.format).plein ? 'la surface' : 'la feuille'}</b><small>${affiche.remplir ? 'Ce qui dépasse est rogné sur les bords.' : 'Votre image est entière, avec une marge blanche si besoin.'}</small></span>
+          </label>` : ''}
+          <div class="es-affiche-gestes">
+            <label class="bk-bouton es-fichier">${picto('image')}${affiche ? 'Changer l’image' : 'Choisir une image'}<input type="file" data-affiche="${place.id}" accept="image/png,image/jpeg,image/webp" aria-labelledby="affiche-${place.id}-nom"></label>
+            ${affiche ? `<button type="button" class="bk-lien es-danger" data-retirer-affiche="${place.id}">Retirer<span class="bk-masque"> l’affiche : ${place.nom}</span></button>` : ''}
           </div>
+          <p class="bk-erreur-champ" id="affiche-${place.id}-erreur" role="alert"></p>
         </li>`;
   }).join('')}
     </ul>
-    <p class="bk-aide">Votre image tient tout entière sur la feuille, sans être rognée. Format JPG ou PNG.</p>`;
+    <p class="bk-aide">Format JPG ou PNG.</p>`;
 }
 
 function majApercuBoutique() {
@@ -969,16 +990,33 @@ racine.addEventListener('change', async (event) => {
   if (cible.dataset.affiche) {
     const place = cible.dataset.affiche;
     try {
-      const affiche = await preparerAffiche(cible.files[0], place === 'presentoir');
+      const { image, large } = await preparerAffiche(cible.files[0]);
+      // Une image qui en remplace une autre garde le format déjà choisi ; sinon, le format suit le sens de l'image.
+      const avant = bureau.brouillon(id).affiches[place];
+      const affiche = { image, format: avant?.format ?? (large ? 'paysage' : 'portrait'), remplir: avant?.remplir ?? false };
       const ok = bureau.modifier(id, (fiche) => { fiche.affiches[place] = affiche; });
       if (!ok) return montrerErreurs({ [`affiche-${place}`]: PLUS_DE_PLACE });
       apresEnregistrement(ok);
       majAffiches();
       racine.querySelector(`[data-affiche="${place}"]`).focus();
-      annoncer(`Affiche ajoutée, en ${affiche.sens}.`);
+      annoncer(place === 'presentoir' ? 'Affiche ajoutée sur le présentoir.' : `Affiche ajoutée : ${formatVitre(affiche.format).nom}.`);
     } catch {
       montrerErreurs({ [`affiche-${place}`]: IMAGE_ILLISIBLE });
     }
+    return;
+  }
+  if (cible.dataset.afficheFormat || cible.dataset.afficheRemplir) {
+    const place = cible.dataset.afficheFormat ?? cible.dataset.afficheRemplir;
+    const format = cible.dataset.afficheFormat ? cible.value : null;
+    apresEnregistrement(bureau.modifier(id, (fiche) => {
+      const affiche = fiche.affiches[place];
+      if (!affiche) return;
+      // Une affiche qui couvre un carreau ou la vitre remplit sa surface, sauf si le commerçant le décoche ensuite.
+      if (format) Object.assign(affiche, { format, remplir: Boolean(formatVitre(format).plein) });
+      else affiche.remplir = cible.checked;
+    }));
+    majAffiches();
+    racine.querySelector(format ? `[data-affiche-format="${place}"]:checked` : `[data-affiche-remplir="${place}"]`)?.focus();
     return;
   }
   if (cible.dataset.auto) {

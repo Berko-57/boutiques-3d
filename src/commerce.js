@@ -9,10 +9,12 @@
 // réponses, articles). Elle existe en deux exemplaires : le `brouillon`, qu'il modifie tranquillement,
 // et la version `publie`, celle que voient les visiteurs. « Publier » recopie le brouillon dans la version publiée.
 //
-// Ce fichier n'importe rien du site, sauf les règles d'aménagement (src/plan-boutique.js, des données seulement) :
+// Ce fichier n'importe rien du site, sauf les règles d'aménagement (src/plan-boutique.js) et les formats des affiches
+// (src/affiches-formats.js), des données seulement :
 // produits.js s'en sert pour appliquer les fiches publiées.
 
 import { amenagementDeDepart, amenagementSur, articlesExposes } from './plan-boutique.js';
+import { FORMATS_VITRE } from './affiches-formats.js';
 
 const CLE = 'boutik.commerce';
 const CLE_SESSION = 'boutik.commerce.session';
@@ -72,11 +74,14 @@ function articleSur(brut) {
   };
 }
 
-// Une affiche de la devanture : son image (déjà recadrée au format par l'Espace boutique) et son sens.
-// `a4` : l'affiche du présentoir, toujours en portrait. Rien : pas d'affiche à cet endroit.
+// Une affiche de la devanture : son image, son format (src/affiches-formats.js) et son cadrage (`remplir` : l'image
+// couvre toute la feuille, quitte à être rognée ; sinon elle y tient entière). `a4` : l'affiche du présentoir,
+// toujours en portrait. Rien : pas d'affiche à cet endroit. `sens` : l'ancien nom du format, encore lu.
 const afficheSure = (brut, a4 = false) => {
   const image = imageSure(brut?.image);
-  return image ? { image, sens: !a4 && brut.sens === 'paysage' ? 'paysage' : 'portrait' } : null;
+  if (!image) return null;
+  const format = a4 ? 'portrait' : FORMATS_VITRE.some((f) => f.id === brut.format) ? brut.format : brut.sens === 'paysage' ? 'paysage' : 'portrait';
+  return { image, format, remplir: brut.remplir === true };
 };
 export const PLACES_AFFICHES = [
   { id: 'gauche', nom: 'Vitre de gauche', a4: false },
