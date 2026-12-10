@@ -7,6 +7,7 @@ import { icone } from './boutik/icones.js';
 import { apercuAvatar } from './boutik/avatar.js';
 import { creerCompte } from './boutik/compte.js';
 import { voiler } from './boutik/transition.js';
+import { titreMotParMot, entrerEnScene } from './boutik/mouvement.js';
 import { logoMarque } from './logo-marque.js';
 import { poserPictos } from './pictos.js';
 import { svgVetement } from './formes.js';
@@ -55,20 +56,14 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   // Tant que la page d'arrivée est là, la rue 3D derrière ne se dessine pas (voir main.js) : une seule scène à la fois.
   document.body.dataset.titre = '';
 
-  // Les blocs du bas entrent en scène quand ils arrivent à l'écran.
+  // --- Le mouvement de la page (src/boutik/mouvement.js) ---
+  // Le titre arrive mot par mot quand la page se montre (voir `montrer`, plus bas).
+  const jouerTitre = titreMotParMot($('#bk-titre'));
+  // Le bandeau qui défile sous le premier écran : les trois étapes, répétées (deux groupes égaux, pour boucler sans saut).
+  const groupe = `<span class="bk-bandeau-groupe">${['Créez votre personnage', 'Essayez dans les boutiques', 'Commandez la bonne taille']
+    .map((phrase) => `<span>${phrase}</span><i></i>`).join('').repeat(4)}</span>`;
+  $('#bk-bandeau').innerHTML = `<div class="bk-bandeau-piste">${groupe}${groupe}</div>`;
   const infos = $('#bk-infos');
-  if ('IntersectionObserver' in window && !reduit) {
-    const vus = new IntersectionObserver((entrees) => {
-      for (const e of entrees) {
-        if (!e.isIntersecting) continue;
-        e.target.dataset.vu = '';
-        vus.unobserve(e.target);
-      }
-    }, { threshold: 0.08 });
-    for (const bloc of infos.children) vus.observe(bloc);
-  } else {
-    for (const bloc of infos.children) bloc.dataset.vu = '';
-  }
 
   // --- Les boutiques : chacune est un bouton, qui fait entrer directement chez elle ---
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
@@ -79,6 +74,9 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
       <span class="bk-boutique-texte"><span class="bk-boutique-nom">${echapper(b.nom)}</span><span class="bk-boutique-genre">${echapper(b.genre.split('·')[0].trim())}</span></span>
       <span class="bk-boutique-entrer">Entrer${icone('fleche-droite', { taille: 20 })}</span>
     </button></li>`).join('');
+
+  // Plus bas, chaque titre, chaque carte et chaque étape entre en scène quand on y arrive ; ceux d'une même rangée se suivent.
+  entrerEnScene(infos.querySelectorAll('.bk-bloc-tete, .bk-soucis > li, .bk-reponse, .bk-pas, .bk-pas > li, #bk-boutiques > li, .bk-bloc > .bk-aide, .bk-questions > details, .bk-pro, .bk-fin-titre, .bk-fin-chapo, #bk-depart-fin'));
 
   // --- La page s'ouvre toujours tout en haut ---
   // Sans cela, un retour depuis la rue (« Quitter le monde », déconnexion) peut rouvrir la page là où on l'avait
@@ -130,13 +128,16 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   // --- L'essai : le personnage, un vêtement, sa taille conseillée ---
   const aEssayer = A_ESSAYER.map((id) => CATALOGUE.find((p) => p.id === id)).filter(Boolean);
   let essaye = aEssayer[0] ?? null;
+  let nouveauVetement = true; // la fiche vient de changer de vêtement : elle arrive en glissant, la taille conseillée s'allume
+  let unTour = false; // le personnage fait un tour sur lui-même pour montrer le vêtement qu'on vient de choisir
   const cadrePerso = $('#bk-essai-perso');
 
   // Le personnage : d'abord son dessin schématique ; la 3D le remplace quand elle est possible (src/avatar-3d.js).
   function montrerPersonnage() {
     const { avatar } = compte.etat;
     if (!cadrePerso.querySelector('canvas')) cadrePerso.innerHTML = apercuAvatar(avatar, { fond: 'none' });
-    window.dispatchEvent(new CustomEvent('boutik:apercu-avatar', { detail: { cadre: cadrePerso, avatar, balance: true, haut: essaye?.couleur ?? null } }));
+    window.dispatchEvent(new CustomEvent('boutik:apercu-avatar', { detail: { cadre: cadrePerso, avatar, balance: true, haut: essaye?.couleur ?? null, tour: unTour } }));
+    unTour = false;
   }
 
   function afficherEssai() {
@@ -155,10 +156,13 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
       <p class="bk-essai-nom">${echapper(essaye.nom)}</p>
       <p class="bk-essai-marque">${echapper([essaye.nomBoutique, essaye.nomCouleur].filter(Boolean).join(' · '))}</p>
       <ul class="bk-essai-tailles" aria-label="Tailles de cet article">
-        ${essaye.tailles.map((t) => `<li class="${conseil?.taille === t ? 'conseillee' : ''}">${t}${conseil?.taille === t ? '<span class="bk-masque"> (conseillée)</span>' : ''}</li>`).join('')}
+        ${essaye.tailles.map((t, i) => `<li style="--rang:${i}" class="${conseil?.taille === t ? 'conseillee' : ''}">${t}${conseil?.taille === t ? '<span class="bk-masque"> (conseillée)</span>' : ''}</li>`).join('')}
       </ul>
       ${conseil ? `<p class="bk-essai-conseil">${icone('valide', { taille: 20 })}<span>Taille conseillée${avatarRegle ? ' pour vous' : ''} : <b>${conseil.taille}</b></span></p>` : ''}
       <p class="bk-essai-note">${avatarRegle ? 'D’après votre personnage.' : 'Avec un personnage d’exemple. Créez le vôtre pour avoir votre taille.'}</p>`;
+    // L'arrivée animée ne joue que pour un nouveau vêtement (et la première fois, quand la page se montre).
+    $('#bk-essai-fiche').classList.toggle('bk-change', nouveauVetement || accueil.dataset.montre === undefined);
+    nouveauVetement = false;
   }
 
   // Le bouton vert et ses liens. Sans personnage : « Créer mon personnage », et un lien pour entrer sans lui.
@@ -240,7 +244,9 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     if (posture) return void compte.modifierAvatar({ posture });
     const essayer = e.target.closest('[data-essayer]')?.dataset.essayer;
     if (essayer) {
-      essaye = aEssayer.find((p) => p.id === essayer) ?? essaye;
+      const choisi = aEssayer.find((p) => p.id === essayer) ?? essaye;
+      nouveauVetement = unTour = choisi !== essaye;
+      essaye = choisi;
       afficherCompte();
       return;
     }
@@ -258,6 +264,11 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
   });
 
   // --- L'arrivée : à la toute première visite, la planète tourne pendant le chargement, puis laisse la place ---
+  // La page se montre : le premier écran entre en scène (le titre mot par mot, puis le texte, le bouton et l'essai).
+  const montrer = () => {
+    accueil.dataset.montre = '';
+    jouerTitre();
+  };
   (async () => {
     const voile = $('#bk-chargement');
     let dejaVu = true;
@@ -268,6 +279,7 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     if (dejaVu || reduit) {
       voile.remove();
       accueil.dataset.pret = '';
+      montrer();
       return;
     }
     voile.hidden = false;
@@ -288,6 +300,7 @@ export function creerAccueil({ surEntrer, surClassique, sons }) {
     } catch { /* pas de WebGL : le logo et la phrase suffisent */ }
     accueil.dataset.pret = ''; // la page est prête, sous la planète
     await new Promise((r) => setTimeout(r, planete ? 3200 : 1200));
+    montrer(); // sous la planète qui s'efface
     await voile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
     planete?.arreter();
     voile.remove();

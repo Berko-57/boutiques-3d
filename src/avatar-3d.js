@@ -78,6 +78,8 @@ export function brancherApercuAvatar() {
     let largeur = 0, hauteur = 0;
     let enMarche = false;
     let balance = false; // la personne se tourne doucement d'un côté puis de l'autre (page d'arrivée)
+    let tour = null; // un tour complet sur elle-même, pour montrer le vêtement qu'on vient de choisir : { t, depart }
+    const DUREE_TOUR = 1.1;
 
     function dessiner(temps) {
       if (!toile.isConnected) { // la fenêtre est fermée, ou l'étape a changé : on s'arrête jusqu'au prochain aperçu
@@ -100,6 +102,16 @@ export function brancherApercuAvatar() {
       }
       if (calme.matches && !aDessiner) return; // sans animation : une image suffit, refaite à chaque changement
       if (balance && !prise && dt > 0) perso.groupe.rotation.y = 0.3 + Math.sin(horloge.getElapsed() * 0.55) * 0.5;
+      if (tour && dt > 0) {
+        // Le tour part vite et se pose doucement ; il s'ajoute au balancement, et finit là où il a commencé.
+        tour.t = Math.min(1, tour.t + dt / DUREE_TOUR);
+        const avance = (1 - (1 - tour.t) ** 3) * Math.PI * 2;
+        perso.groupe.rotation.y = (balance ? perso.groupe.rotation.y : tour.depart) + avance;
+        if (tour.t >= 1) {
+          if (!balance) perso.groupe.rotation.y = tour.depart;
+          tour = null;
+        }
+      }
       perso.actualiser(dt);
       scene.traverse((objet) => { if (objet.isMesh) objet.material = matiereDessin(objet.material); });
       trait.rendre(scene);
@@ -111,6 +123,7 @@ export function brancherApercuAvatar() {
     toile.addEventListener('pointerdown', (e) => {
       prise = { x: e.clientX, angle: perso.groupe.rotation.y };
       balance = false; // la personne a pris la main : on ne la lui reprend pas
+      tour = null;
       toile.setPointerCapture(e.pointerId);
     });
     toile.addEventListener('pointermove', (e) => {
@@ -123,7 +136,7 @@ export function brancherApercuAvatar() {
     toile.addEventListener('pointercancel', lacher);
 
     return {
-      montrer(cadre, avatar, { balance: seBalance = false, haut = null } = {}) {
+      montrer(cadre, avatar, { balance: seBalance = false, haut = null, tour: unTour = false } = {}) {
         const reglages = reglagesPersonnage(avatar);
         if (haut) reglages.couleurs.haut = haut;
         perso.habiller(reglages);
@@ -131,6 +144,7 @@ export function brancherApercuAvatar() {
           balance = seBalance;
           if (!seBalance) perso.groupe.rotation.y = 0.4; // de trois quarts, comme à l'ouverture
         }
+        if (unTour && !prise && !calme.matches) tour = { t: 0, depart: tour?.depart ?? perso.groupe.rotation.y };
         toile.setAttribute('aria-label', decrireAvatar(avatar));
         aDessiner = true;
         if (toile.parentElement !== cadre) {
@@ -147,11 +161,11 @@ export function brancherApercuAvatar() {
   }
 
   window.addEventListener('boutik:apercu-avatar', (e) => {
-    const { cadre, avatar, balance, haut } = e.detail ?? {};
+    const { cadre, avatar, balance, haut, tour } = e.detail ?? {};
     if (impossible || !cadre || !avatar || 'sans3d' in document.body.dataset) return;
     try {
       atelier ??= ouvrirAtelier();
-      atelier.montrer(cadre, avatar, { balance, haut });
+      atelier.montrer(cadre, avatar, { balance, haut, tour });
     } catch (erreur) {
       // Pas de seconde image 3D sur cet appareil : le dessin schématique reste en place.
       impossible = true;

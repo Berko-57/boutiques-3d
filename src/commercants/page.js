@@ -5,9 +5,11 @@ import { creerBureau } from '../commerce.js';
 import { logoBoutik } from '../boutik/logo.js';
 import { icone } from '../boutik/icones.js';
 import { poserPictos } from '../pictos.js';
+import { titreMotParMot, entrerEnScene, compter } from '../boutik/mouvement.js';
 
 // La page des commerçants (commercants/index.html) : tout son texte est dans le HTML.
-// Ici : le logo, les icônes, et un commerçant déjà connecté sur cet appareil, à qui la page parle de sa boutique.
+// Ici : le logo, les icônes, un commerçant déjà connecté sur cet appareil, à qui la page parle de sa boutique,
+// et le mouvement de la page (src/boutik/mouvement.js).
 
 document.querySelector('#pro-logo').innerHTML = logoBoutik({ hauteur: 36 });
 document.querySelectorAll('[data-icone]').forEach((el) => { el.outerHTML = icone(el.dataset.icone); });
@@ -23,3 +25,15 @@ if (bureau.session) {
   for (const lien of document.querySelectorAll('[data-deja]')) lien.remove();
   document.querySelector('#pro-connexion').lastElementChild.textContent = 'Mon Espace boutique';
 }
+
+// --- Le mouvement ---
+// Le titre arrive mot par mot dès l'ouverture ; plus bas, chaque titre, carte, étape et capture entre en scène
+// quand on y arrive, et les chiffres du prix se comptent quand leur carte apparaît.
+const jouerTitre = titreMotParMot(document.querySelector('#pro-titre'));
+document.body.dataset.montre = '';
+requestAnimationFrame(jouerTitre);
+entrerEnScene(
+  document.querySelectorAll('.pro-bloc-tete, .pro-cartes > li, .pro-etapes > li, .pro-captures > li, .pro-prix-carte, .pro-pourquoi, .pro-questions > details, .pro-fin > *'),
+  { surVu: (element) => element.querySelectorAll('[data-compte]').forEach((nombre) => compter(nombre)) },
+);
+

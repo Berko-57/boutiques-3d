@@ -1,0 +1,24 @@
+/* Le mouvement commun aux pages de Boutik (page d'arrivée, page des commerçants). Voir src/boutik/mouvement.js.
+   Tout est court, joué une seule fois, et ne touche que la position et le découpage (jamais la mise en page).
+   Avec « réduire les animations », rien de tout cela ne joue : mouvement.js ne pose aucun repère. */
+
+/* Un titre qui arrive mot par mot. Chaque mot est un bloc en ligne : il garde sa place et sa ligne de base. */
+.mv-mot { display: inline-block; }
+[data-mots="pret"] .mv-mot { visibility: hidden; }
+[data-mots="joue"] .mv-mot { animation: mv-monter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--rang) * 45ms) both; }
+
+/* Un aplat de couleur qui se déroule derrière des mots (le dégradé n'a qu'une couleur : c'est un aplat qu'on peut étirer). */
+.mv-aplat { background-image: linear-gradient(var(--mv-aplat, #b180ff), var(--mv-aplat, #b180ff)); background-repeat: no-repeat; background-size: 100% 100%; }
+[data-mots="pret"] .mv-aplat { background-size: 0% 100%; }
+[data-mots="joue"] .mv-aplat { animation: mv-derouler 0.6s cubic-bezier(0.65, 0, 0.35, 1) 0.45s both; }
+
+/* Ce qui entre en scène quand on y arrive en faisant défiler. `--delai` décale ceux qui arrivent ensemble. */
+[data-entree]:not([data-vu]) { visibility: hidden; }
+[data-entree][data-vu] { animation: mv-monter 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) var(--delai, 0ms) both; }
+
+@keyframes mv-monter { from { transform: translateY(22px); clip-path: inset(0 0 100% 0); } to { clip-path: inset(-30% -30% -30% -30%); } }
+@keyframes mv-derouler { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mv-mot, .mv-aplat, [data-entree] { visibility: visible !important; animation: none !important; background-size: 100% 100% !important; }
+}

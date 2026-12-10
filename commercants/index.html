@@ -17,7 +17,8 @@
   <!-- PAGE DES COMMERÇANTS : tout ce qu'un commerçant doit savoir avant d'ouvrir sa boutique.
        Ce que ça apporte, les étapes, l'aperçu de l'Espace boutique, le prix, les questions fréquentes.
        Tout mène au même geste : « Ouvrir ma boutique » (espace-boutique/#ouvrir).
-       Le texte est ici ; src/commercants/page.js pose le logo et les icônes, et reconnaît un commerçant déjà connecté.
+       Le texte est ici ; src/commercants/page.js pose le logo et les icônes, reconnaît un commerçant déjà connecté,
+       et met la page en mouvement (titre mot par mot, entrées au défilement, taux qui se comptent).
        Styles : src/commercants/page.css et la charte (src/boutik/charte.css). Aucun chiffre inventé :
        les seuls chiffres sont ceux de l'offre, donnés par l'équipe. -->
   <a class="pro-evitement" href="#pro-contenu">Aller au contenu</a>
@@ -34,7 +35,7 @@
     <section class="pro-hero" aria-labelledby="pro-titre">
       <div class="pro-hero-texte">
         <p class="pro-surtitre">Pour les commerçants</p>
-        <h1 id="pro-titre">Ouvrez votre boutique <span class="pro-aplat">dans la rue Boutik.</span></h1>
+        <h1 id="pro-titre">Ouvrez votre boutique <span class="pro-aplat mv-aplat">dans la rue Boutik.</span></h1>
         <p class="pro-chapo">Vos clients créent un personnage à leur morphologie, essaient vos vêtements et commandent la bonne taille. Vous réglez tout vous-même, sans connaître la 3D.</p>
         <div class="pro-depart">
           <a class="bk-bouton principal pro-ouvrir" href="../espace-boutique/#ouvrir" data-ouvrir><span data-icone="boutique"></span><span>Ouvrir ma boutique</span></a>
@@ -108,9 +109,9 @@
             <caption class="bk-masque">Commission selon l'emplacement de la boutique</caption>
             <thead><tr><th scope="col">Emplacement</th><th scope="col">Commission</th></tr></thead>
             <tbody>
-              <tr><th scope="row">Premier emplacement<small>À l'entrée de la rue, en tête de la liste des marques</small></th><td>10 %</td></tr>
-              <tr><th scope="row">Milieu de la rue</th><td>8 %</td></tr>
-              <tr><th scope="row">Fond de la rue</th><td>5 %</td></tr>
+              <tr><th scope="row">Premier emplacement<small>À l'entrée de la rue, en tête de la liste des marques</small></th><td><span data-compte>10</span> %</td></tr>
+              <tr><th scope="row">Milieu de la rue</th><td><span data-compte>8</span> %</td></tr>
+              <tr><th scope="row">Fond de la rue</th><td><span data-compte>5</span> %</td></tr>
             </tbody>
           </table>
           <p class="bk-aide">Entre ces emplacements, le taux descend par paliers.</p>

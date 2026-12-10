@@ -25,12 +25,26 @@ body.pro { --marge: clamp(14px, 2.5vw, 40px); margin: 0; background: var(--bk-bl
 }
 .pro-hero-texte { display: grid; justify-items: start; gap: clamp(14px, 2.2vh, 24px); }
 .pro h1 { margin: 0; font: 700 clamp(36px, 4.4vw, 64px) / 1.06 var(--bk-titre); letter-spacing: -0.035em; text-wrap: balance; }
-.pro-aplat { padding: 0 0.16em 0.06em; background: var(--bk-violet); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* L'aplat violet se déroule derrière les mots à l'arrivée (classe mv-aplat, src/boutik/mouvement.css). */
+.pro-aplat { --mv-aplat: var(--bk-violet); padding: 0 0.16em 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .pro-chapo { margin: 0; max-width: 48ch; font: 400 20px / 30px var(--bk-texte); color: var(--bk-gris-texte); }
 .pro-surtitre { justify-self: start; margin: 0; padding: 6px 16px; border-radius: 999px; background: var(--bk-violet-clair); color: var(--bk-violet-fonce); font: 600 16px / 24px var(--bk-titre); }
 .pro-depart { display: grid; justify-items: start; gap: 8px; }
 .pro-depart .bk-lien, .pro-fin .bk-lien { font-size: 16px; }
-.pro-ouvrir { min-height: 60px; padding: 0 30px; font: 600 20px / 26px var(--bk-titre); }
+.pro-ouvrir { min-height: 60px; padding: 0 30px; font: 600 20px / 26px var(--bk-titre); transition: translate 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s, border-color 0.2s, transform 0.15s; }
+.pro-ouvrir svg { transition: scale 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (hover: hover) {
+  .pro-ouvrir:hover { translate: 0 -3px; }
+  .pro-ouvrir:hover svg { scale: 1.15; }
+}
+
+/* Le premier écran entre en scène : le titre mot par mot (src/boutik/mouvement.js), puis le reste. */
+body[data-montre] .pro-hero .pro-surtitre { animation: mv-monter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+body[data-montre] .pro-chapo { animation: mv-monter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.4s both; }
+body[data-montre] .pro-depart { animation: mv-monter 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.52s both; }
+body[data-montre] .pro-hero-image { animation: mv-monter 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both; }
+.pro-etapes > li[data-vu] .pro-numero { animation: pro-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) calc(var(--delai, 0ms) + 0.3s) both; }
+@keyframes pro-pop { from { transform: scale(0); } }
 .pro figure { margin: 0; }
 .pro-hero-image img { width: 100%; border: 2px solid var(--bk-bleu-nuit); border-radius: 24px; }
 .pro figcaption { margin-top: 10px; font: var(--bk-legende); color: var(--bk-gris-texte); }
@@ -89,7 +103,9 @@ body.pro { --marge: clamp(14px, 2.5vw, 40px); margin: 0; background: var(--bk-bl
 .pro-questions details { border-radius: 16px; background: var(--bk-blanc); }
 .pro-questions summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 60px; padding: 8px 20px; border-radius: 16px; font: 600 18px / 24px var(--bk-titre); cursor: pointer; list-style: none; }
 .pro-questions summary::-webkit-details-marker { display: none; }
-.pro-questions summary::after { content: "+"; flex: none; font: 400 28px / 1 var(--bk-titre); color: var(--bk-violet-fonce); }
+.pro-questions summary::after { content: "+"; flex: none; font: 400 28px / 1 var(--bk-titre); color: var(--bk-violet-fonce); transition: rotate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pro-questions details[open] summary::after { rotate: 180deg; }
+.pro-questions details[open] p { animation: mv-monter 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .pro-questions details[open] summary::after { content: "–"; }
 .pro-questions p { margin: 0; padding: 0 20px 20px; max-width: 62ch; }
 
