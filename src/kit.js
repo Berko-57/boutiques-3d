@@ -71,7 +71,8 @@ export function creerKit(renderer) {
   // Charge une image de lumière fabriquée dans Blender. Elle est décodée à part,
   // puis envoyée à la carte graphique dès son arrivée, et non au moment où on en a besoin.
   // À utiliser au démarrage : l'envoi d'une grande image arrête l'affichage un instant.
-  const chargerImage = async (url) => {
+  // `donnee` : l'image porte une mesure et non une couleur (la part de soleil du style dessin) ; un seul canal est gardé, lu tel quel.
+  const chargerImage = async (url, { donnee = false } = {}) => {
     let image;
     try {
       image = await new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'none', premultiplyAlpha: 'none' }).loadAsync(url);
@@ -81,7 +82,8 @@ export function creerKit(renderer) {
     }
     const texture = new THREE.Texture(image);
     texture.flipY = false; // même sens que les coordonnées du modèle
-    texture.colorSpace = THREE.SRGBColorSpace;
+    if (donnee) texture.format = THREE.RedFormat;
+    else texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = anisotropie;
     texture.needsUpdate = true;
     renderer.initTexture(texture);

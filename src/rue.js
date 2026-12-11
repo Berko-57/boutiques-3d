@@ -65,7 +65,12 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
   // La rue existe en deux versions : réaliste (public/rue) et dessin (public/rue-dessin).
   const dossier = `${import.meta.env.BASE_URL}${DESSIN ? 'rue-dessin' : 'rue'}/`;
   const taille = leger ? 'petite' : 'grande';
-  const chargerLumiere = (nom) => kit.chargerImage(DESSIN ? `${dossier}dessin-${nom}-${taille}.png` : `${dossier}lumiere-${nom}-${taille}.webp`);
+  // Style dessin : deux images par moitié de rue, la couleur franche et la part de soleil. Elles sont séparées parce que
+  // Safari multiplie la couleur d'une image par sa transparence : rangé dans la transparence, le soleil noircissait toute l'ombre.
+  const chargerLumiere = (nom) => (DESSIN
+    ? Promise.all([kit.chargerImage(`${dossier}couleur-${nom}-${taille}.png`), kit.chargerImage(`${dossier}soleil-${nom}-${taille}.png`, { donnee: true })])
+      .then(([couleur, soleil]) => ({ couleur, soleil }))
+    : kit.chargerImage(`${dossier}lumiere-${nom}-${taille}.webp`));
 
   // Le modèle est compressé : il faut le décodeur Draco (public/draco, copié depuis three).
   const draco = new DRACOLoader().setDecoderPath(`${import.meta.env.BASE_URL}draco/`);
@@ -83,7 +88,7 @@ export function construireRue(kit, scene, { largeur, zDebut, zFin, leger, surPre
       // Certaines matières portent leur couleur à la fin de leur nom : textes, ampoules, garde-corps.
       const couleur = nom.match(/#[0-9a-f]{6}$/i)?.[0];
       if (DESSIN && (nom === 'decor bas' || nom === 'decor haut')) {
-        // Style dessin : l'image porte la couleur franche et la part de soleil, la matière en tire des tons nets.
+        // Style dessin : une image porte la couleur franche, l'autre la part de soleil, la matière en tire des tons nets.
         objet.material = matiereDecorDessin(nom === 'decor bas' ? bas : haut);
       } else if (DESSIN && nom.startsWith('tirage')) {
         const geometrie = objet.geometry;

@@ -32,10 +32,10 @@ const SOMMETS = /* glsl */`
   }
 `;
 
-// L'image de la rue porte, pour chaque point, sa couleur franche et la part de soleil qu'il reçoit (0 à l'ombre, 1 face au soleil).
+// La rue a deux images : pour chaque point, sa couleur franche, et la part de soleil qu'il reçoit (0 à l'ombre, 1 face au soleil).
 // On en tire des tons nets : trois au soleil selon l'angle, un à l'ombre, tiré vers le violet.
 const TONS = /* glsl */`
-  uniform sampler2D uAtlas;
+  uniform sampler2D uSoleil;
   uniform vec3 uTeinteOmbre;
   varying vec2 vUv;
   varying vec3 vMonde;
@@ -52,15 +52,16 @@ const TONS = /* glsl */`
   }
 `;
 
+// `atlas` : les deux images d'une moitié de rue, { couleur, soleil } (voir src/rue.js).
 export function matiereDecorDessin(atlas) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...communs, uAtlas: { value: atlas } },
+    uniforms: { ...communs, uAtlas: { value: atlas.couleur }, uSoleil: { value: atlas.soleil } },
     vertexShader: SOMMETS,
     fragmentShader: /* glsl */`
       ${TONS}
+      uniform sampler2D uAtlas;
       void main() {
-        vec4 point = texture2D( uAtlas, vUv );
-        gl_FragColor = vec4( tons( point.rgb, point.a, 0.0 ), 1.0 );
+        gl_FragColor = vec4( tons( texture2D( uAtlas, vUv ).rgb, texture2D( uSoleil, vUv ).r, 0.0 ), 1.0 );
         #include <colorspace_fragment>
       }
     `,
@@ -70,7 +71,7 @@ export function matiereDecorDessin(atlas) {
 // Le sol : une seule couleur claire, de grandes dalles tracées d'un trait fin, et l'ombre du personnage.
 export function matiereSolDessin(atlas) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...communs, uAtlas: { value: atlas }, uSol: { value: new THREE.Color(SOL) } },
+    uniforms: { ...communs, uSoleil: { value: atlas.soleil }, uSol: { value: new THREE.Color(SOL) } },
     vertexShader: SOMMETS,
     fragmentShader: /* glsl */`
       ${TONS}
@@ -93,7 +94,7 @@ export function matiereSolDessin(atlas) {
           float marge = max( fwidth( silhouette ), 0.0001 ) * 0.75;
           cache = smoothstep( 0.5 - marge, 0.5 + marge, silhouette );
         }
-        gl_FragColor = vec4( tons( couleur, texture2D( uAtlas, vUv ).a, cache ), 1.0 );
+        gl_FragColor = vec4( tons( couleur, texture2D( uSoleil, vUv ).r, cache ), 1.0 );
         #include <colorspace_fragment>
       }
     `,

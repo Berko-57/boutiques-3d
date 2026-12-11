@@ -1872,16 +1872,22 @@ def ecrire_dessin(nom, lumiere, teintes, soleil_, valide, taille):
             a_remplir = ~plein_ & voisin_plein
             points[a_remplir] = voisin[a_remplir]
             plein_ |= a_remplir
-    image = bpy.data.images.new('dessin-' + nom, taille, taille, alpha=True)
-    image.alpha_mode = 'STRAIGHT'
-    image.pixels.foreach_set(points.ravel())
-    image.file_format = 'PNG'
-    image.filepath_raw = os.path.join(SORTIE_WEB, f'dessin-{nom}-grande.png')
-    image.save()
-    image.scale(taille // 2, taille // 2)
-    image.filepath_raw = os.path.join(SORTIE_WEB, f'dessin-{nom}-petite.png')
-    image.save()
-    bpy.data.images.remove(image)
+    # Deux images pleines, la couleur et la part de soleil, et non une seule avec le soleil dans la transparence :
+    # Safari multiplie la couleur par la transparence, et tout ce qui était à l'ombre sortait noir sur iPhone.
+    soleil_plein = points[..., 3].copy()
+    points[..., 3] = 1.0
+    gris = np.ones_like(points)
+    gris[..., :3] = soleil_plein[..., None]
+    for role, contenu in (('couleur', points), ('soleil', gris)):
+        image = bpy.data.images.new(f'{role}-{nom}', taille, taille, alpha=False)
+        image.pixels.foreach_set(contenu.ravel())
+        image.file_format = 'PNG'
+        image.filepath_raw = os.path.join(SORTIE_WEB, f'{role}-{nom}-grande.png')
+        image.save()
+        image.scale(taille // 2, taille // 2)
+        image.filepath_raw = os.path.join(SORTIE_WEB, f'{role}-{nom}-petite.png')
+        image.save()
+        bpy.data.images.remove(image)
 
 
 def finir_modele(nom, cuit, sol, tous):
