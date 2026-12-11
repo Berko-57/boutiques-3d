@@ -20,7 +20,7 @@ Le terminal affiche une adresse (`http://localhost:5173`) à ouvrir dans le navi
 | Partie | Fichiers |
 | --- | --- |
 | **Écran d'entrée du site** | `src/accueil.css`, `src/accueil.js`, et le bloc « ÉCRAN D'ENTRÉE » à la fin de `index.html` |
-| Barre du haut (logo ; outils en colonne à droite dans le monde 3D, chacun avec son icône et son nom : Marques, Avatar, Panier, Menu), repères, fiche produit, panier (retrait en boutique ou livraison, puis confirmation) | `index.html`, `src/style.css`, `src/interface.js` |
+| Barre du haut (logo ; outils en colonne à droite dans le monde 3D, chacun avec son icône et son nom : Marques, Avatar, Panier, Son, Menu ; sur téléphone, les mêmes outils sur une ligne en haut à côté du logo, et sous 380 px de large les icônes seules), repères, fiche produit, panier (retrait en boutique ou livraison, puis confirmation) | `index.html`, `src/style.css`, `src/interface.js` |
 | **Premiers pas dans la rue** : trois consignes dans la bulle du bas, une à la fois (avancer, entrer dans une boutique, regarder un article). Une consigne dont le geste est déjà fait ne s'affiche pas, et aucune ne reste collée à l'écran. Ce qui est appris est retenu sur l'appareil (`boutik.guide`) ; « Revoir les consignes dans la rue », dans le menu, repart du début | `src/guide.js`, branché dans `src/interface.js` et `src/main.js` |
 | Joystick des écrans tactiles | `src/manette.js`, et la partie « Joystick » de `src/style.css` |
 | Vue simple, en trois écrans : les marques (trois articles chacune, leur note, « Tout voir »), le catalogue d'une marque, « Découvrir » (toutes les marques mélangées, et la recherche) ; « Filtrer et trier » pour les rayons et le tri | `src/catalogue.js`, et le bloc « VUE SIMPLE » de `index.html` |

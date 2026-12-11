@@ -1254,6 +1254,55 @@ body:not([data-mode="3d"]) #ouvrir-son { display: none; }
 /* Sans 3D, il n'y a que la liste : l'avatar garde ses mots sur grand écran seulement. */
 #ouvrir-avatar { padding: 0; width: 48px; }
 
+/* Sur téléphone, la colonne cachait la moitié de la vue : les mêmes tuiles, plus petites, sur une ligne en haut,
+   à côté du logo. Elles se partagent la largeur qui reste. */
+@media (max-width: 759px) {
+  body[data-mode="3d"] .barre { align-items: center; }
+
+  body[data-mode="3d"] .barre-outils {
+    flex: 1;
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  body[data-mode="3d"] .barre-outils .barre-bouton,
+  body[data-mode="3d"] #ouvrir-avatar,
+  body[data-mode="3d"] #ouvrir-panier,
+  body[data-mode="3d"] #ouvrir-menu {
+    flex: 1 1 0;
+    gap: 1px;
+    width: auto;
+    max-width: 62px;
+    height: 54px;
+    border-radius: 12px;
+    font: 600 10px / 13px var(--bk-titre);
+  }
+
+  body[data-mode="3d"] .barre-outils .bk-icone { width: 22px; height: 22px; }
+
+  body[data-mode="3d"] #compteur {
+    top: -7px;
+    right: -5px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+
+/* Petit téléphone : les noms ne tiennent plus, les icônes restent (chaque bouton garde son nom pour les lecteurs d'écran). */
+@media (max-width: 379px) {
+  body[data-mode="3d"] .barre-outils .barre-mot,
+  body[data-mode="3d"] .bascule span { display: none; }
+
+  body[data-mode="3d"] .barre-outils .barre-bouton,
+  body[data-mode="3d"] #ouvrir-avatar,
+  body[data-mode="3d"] #ouvrir-panier,
+  body[data-mode="3d"] #ouvrir-menu { height: 48px; }
+}
+
 /* ---------- Écrans larges ---------- */
 
 @media (min-width: 760px) {
